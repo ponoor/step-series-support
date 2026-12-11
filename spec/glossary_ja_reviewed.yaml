@@ -270,3 +270,36 @@
   term: 無視
   text: "隠してしまうので、無視します。"
   note: ファイルを読み飛ばす。エラーを送らない（2-11 で文を直して 2 つ目の「無視」になった）
+# 2026-12-11: TASK_hw_3d_model_followup（ハードウェアの3Dモデルの節、トップページ）
+- where: "docs/ja/hardware/step400.md"
+  term: 基板
+  text: "組み立て済みの基板の3Dモデル（STEP形式）です"
+  note: 物としての基板（寸法・穴・外形・端子・印刷・回路）の話
+- where: "docs/ja/hardware/step400.md"
+  term: 基板
+  text: "捨て基板、製品で実装しない部品、コネクタの相手側"
+  note: 物としての基板（寸法・穴・外形・端子・印刷・回路）の話
+- where: "docs/ja/hardware/step400.md"
+  term: 基板
+  text: "データシートと実物の基板で確かめてください。"
+  note: 物としての基板（寸法・穴・外形・端子・印刷・回路）の話
+- where: "docs/ja/hardware/step800.md"
+  term: 基板
+  text: "Ethernetコネクタが基板の端からはみ出している"
+  note: 物としての基板（寸法・穴・外形・端子・印刷・回路）の話
+- where: "docs/ja/hardware/step800.md"
+  term: 基板
+  text: "組み立て済みの基板の3Dモデル（STEP形式）です"
+  note: 物としての基板（寸法・穴・外形・端子・印刷・回路）の話
+- where: "docs/ja/hardware/step800.md"
+  term: 基板
+  text: "捨て基板、製品で実装しない部品、コネクタの相手側"
+  note: 物としての基板（寸法・穴・外形・端子・印刷・回路）の話
+- where: "docs/ja/hardware/step800.md"
+  term: 基板
+  text: "データシートと実物の基板で確かめてください。"
+  note: 物としての基板（寸法・穴・外形・端子・印刷・回路）の話
+- where: "docs/ja/index.md"
+  term: 基板
+  text: "仕様、基板外形図、回路図、付属品"
+  note: 物としての基板（寸法・穴・外形・端子・印刷・回路）の話

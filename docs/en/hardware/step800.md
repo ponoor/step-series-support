@@ -12,12 +12,26 @@ The hardware of the STEP800: the board, its main components, the pin assignment,
 
 120 x 80 mm, thickness 1.6 mm.
 
+The Ethernet connector extends beyond the board edge, so the overall width is 122 mm.
+
 There are five M3 mounting holes: one at each corner and one near the middle.
 
 ![](../../assets/images/step800_r1_0_0_dimension-1.png)  
-The long parts at the top and the bottom of this picture are waste boards, and are removed after the production.
+The long parts at the top and the bottom of this picture are the production rails, which are removed after production.
 
 Actual size PDF: [step800_r1_0_0_dimension.pdf](https://github.com/ponoor/STEP800/blob/main/hardware/step800_r1_0_0_dimension.pdf)
+
+### 3D model {#3d-model}
+
+A 3D model (STEP format) of the assembled board, for designing enclosures, mounting plates and jigs.
+
+3D model: [step800_r1_3d.step](https://github.com/ponoor/STEP800/blob/main/hardware/step800_r1_3d.step)
+
+- The production rails, the parts that are not mounted on production boards, and the mating plugs are not included.
+- The part models are from the KiCad standard library or were made from the manufacturers' datasheets. In the latter, hidden details are simplified. Check critical dimensions against the datasheets and an actual board.
+- The pins of the DC-DC converter are approximate.
+
+For details, see the [README](https://github.com/ponoor/STEP800/tree/main#3d-model) of the repository.
 
 ### System {#system}
 

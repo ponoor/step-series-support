@@ -12,12 +12,26 @@ STEP800のハードウェアです。基板、主な部品、ピン割り振り�
 
 120 x 80mm、板厚1.6mm。
 
+Ethernetコネクタが基板の端からはみ出しているので、全体の幅は122mmです。
+
 M3用の取付穴が、基板の各隅と中央付近の5か所にあります。
 
 ![](../../assets/images/step800_r1_0_0_dimension-1.png)  
 この画像の上下の細長い部分は捨て基板で、製造後に切り離されています。
 
 原寸PDF: [step800_r1_0_0_dimension.pdf](https://github.com/ponoor/STEP800/blob/main/hardware/step800_r1_0_0_dimension.pdf)
+
+### 3Dモデル {#3d-model}
+
+組み立て済みの基板の3Dモデル（STEP形式）です。ケースや取付板、治具の設計に使えます。
+
+3Dモデル: [step800_r1_3d.step](https://github.com/ponoor/STEP800/blob/main/hardware/step800_r1_3d.step)
+
+- 捨て基板、製品で実装しない部品、コネクタの相手側のプラグは含みません。
+- 部品のモデルは、KiCadの標準ライブラリのものか、メーカーのデータシートから作ったものです。データシートから作ったモデルは、外から見えない細部を簡略化しています。重要な寸法は、データシートと実物の基板で確かめてください。
+- DC-DCコンバータのピンの位置はおおよそです。
+
+詳しくは、リポジトリの[README](https://github.com/ponoor/STEP800/tree/main#3d-model)をご覧ください。
 
 ### 構成 {#system}
 
