@@ -19,6 +19,17 @@ The long parts at the top and the bottom of this picture are waste boards, and a
 
 Actual size PDF: [step400_r1_dimension.pdf](https://github.com/ponoor/STEP400/blob/master/hardware/step400_r1_dimension.pdf)
 
+### 3D model {#3d-model}
+
+A 3D model (STEP format) of the assembled board, for designing enclosures, mounting plates and jigs.
+
+3D model: [step400_r1_3d.step](https://github.com/ponoor/STEP400/blob/master/hardware/step400_r1_3d.step)
+
+- The production rails, the parts that are not mounted on production boards, and the mating plugs are not included.
+- The part models were made from the manufacturers' datasheets, and hidden details are simplified. Check critical dimensions against the datasheets and an actual board.
+
+For details, see the [README](https://github.com/ponoor/STEP400/tree/master#3d-model) of the repository.
+
 ### System {#system}
 
 ![diagram](../../assets/images/image-1648386258465.png)

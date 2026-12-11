@@ -19,6 +19,17 @@ M3用の取付穴が、基板の各隅と中央付近の5か所にあります�
 
 原寸PDF: [step400_r1_dimension.pdf](https://github.com/ponoor/STEP400/blob/master/hardware/step400_r1_dimension.pdf)
 
+### 3Dモデル {#3d-model}
+
+組み立て済みの基板の3Dモデル（STEP形式）です。ケースや取付板、治具の設計に使えます。
+
+3Dモデル: [step400_r1_3d.step](https://github.com/ponoor/STEP400/blob/master/hardware/step400_r1_3d.step)
+
+- 捨て基板、製品で実装しない部品、コネクタの相手側のプラグは含みません。
+- 部品のモデルはメーカーのデータシートから作ったもので、外から見えない細部は簡略化しています。重要な寸法は、データシートと実物の基板で確かめてください。
+
+詳しくは、リポジトリの[README](https://github.com/ponoor/STEP400/tree/master#3d-model)をご覧ください。
+
 ### 構成 {#system}
 
 ![diagram](../../assets/images/image-1648386258465.png)
