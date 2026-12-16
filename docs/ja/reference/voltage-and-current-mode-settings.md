@@ -533,12 +533,12 @@ STEP400のみ。
 
 出力は無励磁でなければなりません。そうでないときは`MotorNotHiZ`を返し、何も適用されません。
 
-TON_MINとTOFF_MINは7ビット（0〜127）です。範囲外の値には`CommandIgnored`を返し、何も適用されません。0〜255の範囲外のT_FASTは0〜255に制限されます。
+TON_MINとTOFF_MINは7ビット（0〜127）です。範囲外の値には`ArgumentOutOfRange`を返し、何も適用されません。0〜255の範囲外のT_FASTは0〜255に制限されます。
 
 #### エラー
 
 - `MotorNotHiZ`: ドライバのレジスタのうち、出力が無励磁のときだけ書き込めるものをコマンドが書き込もうとしたが、モータが無励磁ではなかった。励磁して位置を保っているモータは無励磁ではない。先に`/softHiZ`か`/hardHiZ`を送る。何も適用されない。v2.2.0で追加。
-- `CommandIgnored`: コマンドが実行可能なタイミングではない（モータやドライバの状態がコマンドを拒否した）。タイミング参照。
+- `ArgumentOutOfRange`: 値がコマンドの範囲外である。何も適用されない。モータID 255で送ったときは、モータごとに1回送信される（`/setPositionListReportInterval`はモータID 255で1回）。v2.3.0で追加。
 
 #### 初期値
 
@@ -554,6 +554,7 @@ TON_MINとTOFF_MINは7ビット（0〜127）です。範囲外の値には`Comma
 
 - **v2.2.0**: TON_MINとTOFF_MINは0〜127（7ビット）です。範囲外の値には`/error/command CommandIgnored`を返し、何も適用されません。以前は、128〜255はドライバで128の剰余として扱われる一方、保存される値は128〜255のままでした。T_FASTは以前と同じく0〜255です。
 - **v2.2.0**: 出力は無励磁でなければなりません。そうでないときは`/error/command MotorNotHiZ`を返し、何も適用されません。
+- **v2.3.0**: 0〜127の範囲外のTON_MINとTOFF_MINには、`CommandIgnored`の代わりに`/error/command ArgumentOutOfRange`を返します。
 <!-- generated:end osc /setDecayModeParam -->
 
 <!-- osc: /getDecayModeParam -->

@@ -194,11 +194,11 @@ title: 電磁ブレーキ
 
 電磁ブレーキの保持・解放時に、モータを励磁したままにしておく移行時間を指定します。これは物理的にブレーキ機構が動作する時間がかかるため、ブレーキの動作が完了するまでモータ軸を励磁したまま保っておくために必要な時間です。
 
-0〜65535の範囲外の値には`CommandIgnored`を返し、設定は変わりません。ブレーキは5msごとに処理されるため、[`/activate`](brake.md#activate)の後の解放は、設定した時間の0〜5ms後になります。
+0〜65535の範囲外の値には`ArgumentOutOfRange`を返し、設定は変わりません。ブレーキは5msごとに処理されるため、[`/activate`](brake.md#activate)の後の解放は、設定した時間の0〜5ms後になります。
 
 #### エラー
 
-- `CommandIgnored`: コマンドが実行可能なタイミングではない（モータやドライバの状態がコマンドを拒否した）。タイミング参照。
+- `ArgumentOutOfRange`: 値がコマンドの範囲外である。何も適用されない。モータID 255で送ったときは、モータごとに1回送信される（`/setPositionListReportInterval`はモータID 255で1回）。v2.3.0で追加。
 
 #### 初期値
 
@@ -212,6 +212,7 @@ title: 電磁ブレーキ
 
 - **v2.2.0**: 0〜65535の範囲外の値には`/error/command CommandIgnored`を返し、設定は変わりません。以前は、値が16ビットの符号なし整数として扱われ、下位16ビットだけが使われていました（65536は0、-1は65535になっていました）。
 - **v2.2.0**: ブレーキの時間は5ms単位です。`/activate 1`の後の解放は、`brakeTransitionDuration`の0〜5ms後になります（100msの設定で実測99.8〜105.4ms。以前は99.8〜107.6ms）。停止や無励磁の後のブレーキの保持は、次のSTATUSレジスタの読み出しで判定されます。
+- **v2.3.0**: 0〜65535の範囲外の値には、`CommandIgnored`の代わりに`/error/command ArgumentOutOfRange`を返します。モータID 255のときは、モータごとに1回送信されます。
 <!-- generated:end osc /setBrakeTransitionDuration -->
 
 <!-- osc: /getBrakeTransitionDuration -->

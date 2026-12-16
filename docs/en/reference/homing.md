@@ -292,11 +292,11 @@ Always
 
 Sets the time-out duration when executing [`/goUntil`](homing.md#gountil) command. If the sensor did not detect during this time frame, the controller will regard time-out and halts the movement. Specify 0 to disable the timeout. It can also be configured from the browser configuration tool.
 
-A negative value replies `CommandIgnored` and nothing is applied. The maximum is 2147483647. The automatic hard stop at the timeout is not sent to a motor whose driver is HiZ (the timeout error is still sent).
+A negative value replies `ArgumentOutOfRange` and nothing is applied. The maximum is 2147483647. The automatic hard stop at the timeout is not sent to a motor whose driver is HiZ (the timeout error is still sent).
 
 #### Errors
 
-- `CommandIgnored`: The command is currently not executable: the state of the motor or the driver refuses it. Also refer Timing section.
+- `ArgumentOutOfRange`: A value is outside the range of the command. Nothing is applied. With the motor ID 255, it is sent once for each motor (`/setPositionListReportInterval` sends it once, with the motor ID 255). Added in v2.3.0.
 
 #### Initial value
 
@@ -310,6 +310,7 @@ A negative value replies `CommandIgnored` and nothing is applied. The maximum is
 
 - **v2.2.0**: A negative value replies `/error/command CommandIgnored` and nothing is applied. Before, it became about 49 days.
 - **v2.2.0**: The hard stop at the timeout is not sent to a motor whose driver is HiZ, also with the brake disabled (a hard stop energizes a HiZ driver). The timeout error is still sent.
+- **v2.3.0**: A negative value replies `/error/command ArgumentOutOfRange` instead of `CommandIgnored`.
 <!-- generated:end osc /setGoUntilTimeout -->
 
 <!-- osc: /getGoUntilTimeout -->
@@ -411,11 +412,11 @@ Always
 
 Sets the time-out duration when executing [`/releaseSw`](homing.md#releasesw) command. If the sensor cannot be released during this time frame, halt the movement as time-out. Specify 0 to disable the timeout. It can be configured from the browser configuration tool.
 
-A negative value replies `CommandIgnored` and nothing is applied. The maximum is 2147483647. The automatic hard stop at the timeout is not sent to a motor whose driver is HiZ (the timeout error is still sent).
+A negative value replies `ArgumentOutOfRange` and nothing is applied. The maximum is 2147483647. The automatic hard stop at the timeout is not sent to a motor whose driver is HiZ (the timeout error is still sent).
 
 #### Errors
 
-- `CommandIgnored`: The command is currently not executable: the state of the motor or the driver refuses it. Also refer Timing section.
+- `ArgumentOutOfRange`: A value is outside the range of the command. Nothing is applied. With the motor ID 255, it is sent once for each motor (`/setPositionListReportInterval` sends it once, with the motor ID 255). Added in v2.3.0.
 
 #### Initial value
 
@@ -429,6 +430,7 @@ A negative value replies `CommandIgnored` and nothing is applied. The maximum is
 
 - **v2.2.0**: A negative value replies `/error/command CommandIgnored` and nothing is applied. Before, it became about 49 days.
 - **v2.2.0**: The hard stop at the timeout is not sent to a motor whose driver is HiZ, also with the brake disabled (a hard stop energizes a HiZ driver). The timeout error is still sent.
+- **v2.3.0**: A negative value replies `/error/command ArgumentOutOfRange` instead of `CommandIgnored`.
 <!-- generated:end osc /setReleaseSwTimeout -->
 
 <!-- osc: /getReleaseSwTimeout -->

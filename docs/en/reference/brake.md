@@ -191,11 +191,11 @@ Always
 
 Sets the transitional duration to keep the motor excited when the electromagnetic brake is activated or released. This is to keep holding the motor axis until the brake movement is completed, due to the physical transition time for the brake mechanism.
 
-A value outside 0-65535 replies `CommandIgnored` and the setting is kept. The release after [`/activate`](brake.md#activate) comes 0-5 ms after the set time, because the brake is handled every 5 ms.
+A value outside 0-65535 replies `ArgumentOutOfRange` and the setting is kept. The release after [`/activate`](brake.md#activate) comes 0-5 ms after the set time, because the brake is handled every 5 ms.
 
 #### Errors
 
-- `CommandIgnored`: The command is currently not executable: the state of the motor or the driver refuses it. Also refer Timing section.
+- `ArgumentOutOfRange`: A value is outside the range of the command. Nothing is applied. With the motor ID 255, it is sent once for each motor (`/setPositionListReportInterval` sends it once, with the motor ID 255). Added in v2.3.0.
 
 #### Initial value
 
@@ -209,6 +209,7 @@ A value outside 0-65535 replies `CommandIgnored` and the setting is kept. The re
 
 - **v2.2.0**: A value outside 0-65535 replies `/error/command CommandIgnored` and keeps the setting. Before, the value was taken as a 16-bit unsigned integer, so only its lower 16 bits were used (65536 became 0, -1 became 65535).
 - **v2.2.0**: The brake times are in 5 ms steps: the release after `/activate 1` comes 0-5 ms after `brakeTransitionDuration` (measured 99.8-105.4 ms for 100 ms; before 99.8-107.6 ms), and the engage after a stop or a HiZ is judged at the next status read.
+- **v2.3.0**: A value outside 0-65535 replies `/error/command ArgumentOutOfRange` instead of `CommandIgnored`. With the motor ID 255, it is sent once for each motor.
 <!-- generated:end osc /setBrakeTransitionDuration -->
 
 <!-- osc: /getBrakeTransitionDuration -->

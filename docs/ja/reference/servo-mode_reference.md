@@ -96,11 +96,11 @@ title: サーボモード
 
 PID制御のゲインを調整します。
 
-負のゲインには`CommandIgnored`を返し、何も適用されません。サーボモードの更新周期は5msです。積分項と微分項は周期に応じて換算されます。
+負のゲインには`ArgumentOutOfRange`を返し、何も適用されません。サーボモードの更新周期は5msです。積分項と微分項は周期に応じて換算されます。
 
 #### エラー
 
-- `CommandIgnored`: コマンドが実行可能なタイミングではない（モータやドライバの状態がコマンドを拒否した）。タイミング参照。
+- `ArgumentOutOfRange`: 値がコマンドの範囲外である。何も適用されない。モータID 255で送ったときは、モータごとに1回送信される（`/setPositionListReportInterval`はモータID 255で1回）。v2.3.0で追加。
 
 #### 初期値
 
@@ -116,6 +116,7 @@ PID制御のゲインを調整します。
 
 - **v2.2.0**: 負のゲインには`/error/command CommandIgnored`を返し、何も適用されません。以前は0に設定されていました。
 - **v2.2.0**: サーボの更新周期が10msから5msになりました。同じゲインでほぼ同じ動きになるように設計されていますが、必要に応じて調整してください。
+- **v2.3.0**: 負のゲインには、`CommandIgnored`の代わりに`/error/command ArgumentOutOfRange`を返します。
 <!-- generated:end osc /setServoParam -->
 
 <!-- osc: /getServoParam -->

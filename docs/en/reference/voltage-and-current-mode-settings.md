@@ -535,12 +535,12 @@ Sets registers for the current control algorithm parameters. For the each regist
 
 The outputs must be HiZ; otherwise `MotorNotHiZ` is replied and nothing is applied.
 
-TON_MIN and TOFF_MIN are 7 bit (0-127): a value outside it replies `CommandIgnored` and nothing is applied. A T_FAST outside 0-255 is limited to 0-255.
+TON_MIN and TOFF_MIN are 7 bit (0-127): a value outside it replies `ArgumentOutOfRange` and nothing is applied. A T_FAST outside 0-255 is limited to 0-255.
 
 #### Errors
 
 - `MotorNotHiZ`: The command writes a driver register that can be written only while the outputs are HiZ, and the motor is not HiZ. A motor holding its position is not HiZ: send `/softHiZ` or `/hardHiZ` first. Nothing is applied. Added in v2.2.0.
-- `CommandIgnored`: The command is currently not executable: the state of the motor or the driver refuses it. Also refer Timing section.
+- `ArgumentOutOfRange`: A value is outside the range of the command. Nothing is applied. With the motor ID 255, it is sent once for each motor (`/setPositionListReportInterval` sends it once, with the motor ID 255). Added in v2.3.0.
 
 #### Initial value
 
@@ -556,6 +556,7 @@ TON_MIN and TOFF_MIN are 7 bit (0-127): a value outside it replies `CommandIgnor
 
 - **v2.2.0**: TON_MIN and TOFF_MIN are 0-127 (7 bit); a value outside it replies `/error/command CommandIgnored` and nothing is applied. Before, 128-255 were taken modulo 128 by the driver while the saved value stayed 128-255. T_FAST is 0-255 as before.
 - **v2.2.0**: The outputs must be HiZ; otherwise `/error/command MotorNotHiZ` and nothing is applied.
+- **v2.3.0**: A TON_MIN or TOFF_MIN outside 0-127 replies `/error/command ArgumentOutOfRange` instead of `CommandIgnored`.
 <!-- generated:end osc /setDecayModeParam -->
 
 <!-- osc: /getDecayModeParam -->

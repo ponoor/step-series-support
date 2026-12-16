@@ -158,10 +158,11 @@ Set the electrical position of the motor. The microstep is expressed in step/128
 
 Use it while the motor is HiZ. There is no guard on the motor state: the L6470 also refuses the write while the motor is stopped and energized (which the datasheet allows), and then `CommandIgnored` is sent.
 
-A full step outside 0-3 or a microstep outside 0-127 replies `CommandIgnored` and nothing is applied.
+A full step outside 0-3 or a microstep outside 0-127 replies `ArgumentOutOfRange` and nothing is applied.
 
 #### Errors
 
+- `ArgumentOutOfRange`: A value is outside the range of the command. Nothing is applied. With the motor ID 255, it is sent once for each motor (`/setPositionListReportInterval` sends it once, with the motor ID 255). Added in v2.3.0.
 - `CommandIgnored`: The command is currently not executable: the state of the motor or the driver refuses it. Also refer Timing section.
 
 #### See also
@@ -171,6 +172,7 @@ A full step outside 0-3 or a microstep outside 0-127 replies `CommandIgnored` an
 #### Changes
 
 - **v2.2.0**: A full step outside 0-3 or a microstep outside 0-127 replies `/error/command CommandIgnored` and nothing is applied. Before, they were clamped.
+- **v2.3.0**: A full step outside 0-3 or a microstep outside 0-127 replies `/error/command ArgumentOutOfRange` instead of `CommandIgnored`.
 <!-- generated:end osc /setElPos -->
 
 <!-- osc: /getElPos -->

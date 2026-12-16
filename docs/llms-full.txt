@@ -164,14 +164,14 @@ Description:
 Sets the microstepping mode.
 In the constant-current control mode (current mode), only full-step to 1/16 microstep is available.
 
-The motor must be HiZ. A motor holding its position is not HiZ: send `/softHiZ` or `/hardHiZ` first, otherwise `MotorNotHiZ` is replied and nothing is applied. On STEP400 in the current mode, a step mode finer than 1/16 replies `CommandIgnored`.
+The motor must be HiZ. A motor holding its position is not HiZ: send `/softHiZ` or `/hardHiZ` first, otherwise `MotorNotHiZ` is replied and nothing is applied. On STEP400 in the current mode, a step mode finer than 1/16 replies `ArgumentOutOfRange`.
 
-A value outside 0-7 is not rejected: it is converted to 8 bits and then limited to 0-7 (-1 becomes 7, 256 becomes 0).
+A value outside 0-7 replies `ArgumentOutOfRange` and nothing is applied.
 
 Errors:
 
 - `MotorNotHiZ`: The command writes a driver register that can be written only while the outputs are HiZ, and the motor is not HiZ. A motor holding its position is not HiZ: send `/softHiZ` or `/hardHiZ` first. Nothing is applied. Added in v2.2.0.
-- `CommandIgnored`: The command is currently not executable: the state of the motor or the driver refuses it. Also refer Timing section.
+- `ArgumentOutOfRange`: A value is outside the range of the command. Nothing is applied. With the motor ID 255, it is sent once for each motor (`/setPositionListReportInterval` sends it once, with the motor ID 255). Added in v2.3.0.
 
 See also: `/getMicrostepMode`, `/setCurrentMode`
 
@@ -179,6 +179,8 @@ Changes:
 
 - v2.2.0: The motor must be HiZ; otherwise `/error/command MotorNotHiZ` is replied and nothing is applied. Before, the driver ignored the write while the firmware variable and the saved configuration took the new value.
 - v2.2.0: STEP400 in the current mode: a step mode finer than 1/16 replies `CommandIgnored` (the PowerSTEP01 current mode goes up to 1/16).
+- v2.3.0: STEP400 in the current mode: a step mode finer than 1/16 replies `/error/command ArgumentOutOfRange` instead of `CommandIgnored`.
+- v2.3.0: A value outside 0-7 replies `/error/command ArgumentOutOfRange` and nothing is applied. Before, 8 and above were taken as 7.
 
 #### /getMicrostepMode
 
@@ -234,12 +236,19 @@ Description:
 
 Set the threshold for phase current distortion compensation at very low speed. For details, refer to "Low speed optimization" section in the corresponding datasheet.
 
-No reply is sent. Read the value back with `/getLowSpeedOptimizeThreshold`.
+The board replies `/lowSpeedOptimizeThreshold`, as `/getLowSpeedOptimizeThreshold` does.
+
+A negative value replies `ArgumentOutOfRange` and nothing is applied. A value above 976.5 step/s is not rejected: it is clamped to 976.5 step/s.
 
 While the low speed optimization is enabled, the motor must be stopped or HiZ; a turning motor replies `MotorNotStopped` and nothing is applied.
 
+Replies and notifications (see Messages from the board):
+
+- `/lowSpeedOptimizeThreshold (int)motorID (float)lowSpeedOptimizeThreshold (int)optimizationEnabled`
+
 Errors:
 
+- `ArgumentOutOfRange`: A value is outside the range of the command. Nothing is applied. With the motor ID 255, it is sent once for each motor (`/setPositionListReportInterval` sends it once, with the motor ID 255). Added in v2.3.0.
 - `MotorNotStopped`: The command writes a driver register that can be written only while the motor is stopped or HiZ, and the motor is turning. Nothing is applied. Added in v2.2.0.
 
 See also: `/getLowSpeedOptimizeThreshold`, `/enableLowSpeedOptimize`
@@ -247,6 +256,8 @@ See also: `/getLowSpeedOptimizeThreshold`, `/enableLowSpeedOptimize`
 Changes:
 
 - v2.2.0: While the low speed optimization is enabled, a turning motor replies `/error/command MotorNotStopped` and nothing is applied.
+- v2.3.0: Replies `/lowSpeedOptimizeThreshold`, as the get command. It sent no reply.
+- v2.3.0: A negative value replies `/error/command ArgumentOutOfRange` and nothing is applied. Before, it set the largest speed.
 
 #### /getLowSpeedOptimizeThreshold
 
@@ -423,7 +434,7 @@ Send the current position (`ABS_POS`) of the specified motor with the specified 
 
 When this function enabled, `/setPositionListReportInterval` will be automatically disabled and stop the transmitting.
 
-An interval above 65535 replies `CommandIgnored` and nothing is applied. A negative interval disables the report, as 0.
+An interval above 65535 replies `ArgumentOutOfRange` and nothing is applied. A negative interval disables the report, as 0.
 
 Replies and notifications (see Messages from the board):
 
@@ -431,7 +442,7 @@ Replies and notifications (see Messages from the board):
 
 Errors:
 
-- `CommandIgnored`: The command is currently not executable: the state of the motor or the driver refuses it. Also refer Timing section.
+- `ArgumentOutOfRange`: A value is outside the range of the command. Nothing is applied. With the motor ID 255, it is sent once for each motor (`/setPositionListReportInterval` sends it once, with the motor ID 255). Added in v2.3.0.
 
 See also: `/getPosition`, `/setPositionListReportInterval`
 
@@ -439,6 +450,7 @@ Changes:
 
 - v2.2.0: A value above 65535 replies `/error/command CommandIgnored` and nothing is applied. Before, 32768 and above were read as negative and disabled the report. A negative interval still disables it.
 - v2.2.0: When the report is enabled (interval above 0) for one motor, the saved position list report interval is cleared too, as it was for 255. Before, a configuration saved after switching from the list report to one motor's report started the list report again at the next start and cleared the motor's report.
+- v2.3.0: A value above 65535 replies `/error/command ArgumentOutOfRange` instead of `CommandIgnored`.
 
 #### /setPositionListReportInterval
 
@@ -454,7 +466,7 @@ Send a single message with a list of the current position (`ABS_POS`) of all mot
 
 When this function enabled, `/setPositionReportInterval` will be disabled automatically for all motors and stop the transmitting.
 
-An interval above 65535 replies `CommandIgnored` with the motor ID 255 and nothing is applied. A negative interval disables the report, as 0.
+An interval above 65535 replies `ArgumentOutOfRange` with the motor ID 255 and nothing is applied. A negative interval disables the report, as 0.
 
 Replies and notifications (see Messages from the board):
 
@@ -462,13 +474,14 @@ Replies and notifications (see Messages from the board):
 
 Errors:
 
-- `CommandIgnored`: The command is currently not executable: the state of the motor or the driver refuses it. Also refer Timing section.
+- `ArgumentOutOfRange`: A value is outside the range of the command. Nothing is applied. With the motor ID 255, it is sent once for each motor (`/setPositionListReportInterval` sends it once, with the motor ID 255). Added in v2.3.0.
 
 See also: `/getPositionList`, `/setPositionReportInterval`
 
 Changes:
 
 - v2.2.0: A value above 65535 replies `/error/command CommandIgnored 255` and nothing is applied. Before, 32768 and above were read as negative and disabled the report. A negative interval still disables it.
+- v2.3.0: A value above 65535 replies `/error/command ArgumentOutOfRange 255` instead of `CommandIgnored`.
 
 #### /getAdcVal
 
@@ -690,13 +703,21 @@ Description:
 
 Sets the overcurrent threshold. The setting value range and corresponding currents are different between STEP400(PowerSTEP01) and STEP800(L6470).
 
-A value above the range is not rejected; it wraps around: the value after the maximum is 0 (on STEP800, 16 becomes 0 and 17 becomes 1).
+A value outside the range replies `ArgumentOutOfRange` and nothing is applied.
 
 Replies and notifications (see Messages from the board):
 
 - `/overCurrentThreshold (int)motorID (float)overCurrentThreshold`
 
+Errors:
+
+- `ArgumentOutOfRange`: A value is outside the range of the command. Nothing is applied. With the motor ID 255, it is sent once for each motor (`/setPositionListReportInterval` sends it once, with the motor ID 255). Added in v2.3.0.
+
 See also: `/getOverCurrentThreshold`, `/enableOverCurrentReport`
+
+Changes:
+
+- v2.3.0: A value outside the range replies `/error/command ArgumentOutOfRange` and nothing is applied. Before, it wrapped around (`-1` set the largest threshold).
 
 #### /getOverCurrentThreshold
 
@@ -749,17 +770,22 @@ Sets the threshold for stall detection. The setting value range and correspondin
 
 Stall detection lets the driver detect, from the motor current, that the motor can no longer turn against the load. Find a threshold (`/setStallThreshold`) as close as possible to, and slightly above, the current actually flowing. A small loss of steps cannot be detected, but a large position error may be.
 
-A value above the range is not rejected; it wraps around: the value after the maximum is 0 (on STEP800, 128 becomes 0 and 129 becomes 1).
+A value outside the range replies `ArgumentOutOfRange` and nothing is applied.
 
 Replies and notifications (see Messages from the board):
 
 - `/stallThreshold (int)motorID (float)stallThreshold`
+
+Errors:
+
+- `ArgumentOutOfRange`: A value is outside the range of the command. Nothing is applied. With the motor ID 255, it is sent once for each motor (`/setPositionListReportInterval` sends it once, with the motor ID 255). Added in v2.3.0.
 
 See also: `/getStallThreshold`, `/enableStallReport`
 
 Changes:
 
 - v2.2.0: Also changes the saved STALL_TH (`/saveConfig`, `/resetMotorDriver`). Before, it changed the register only.
+- v2.3.0: A value outside the range replies `/error/command ArgumentOutOfRange` and nothing is applied. Before, it wrapped around (`-1` set the largest threshold).
 
 #### /getStallThreshold
 
@@ -1154,12 +1180,12 @@ Sets registers for the current control algorithm parameters. For the each regist
 
 The outputs must be HiZ; otherwise `MotorNotHiZ` is replied and nothing is applied.
 
-TON_MIN and TOFF_MIN are 7 bit (0-127): a value outside it replies `CommandIgnored` and nothing is applied. A T_FAST outside 0-255 is limited to 0-255.
+TON_MIN and TOFF_MIN are 7 bit (0-127): a value outside it replies `ArgumentOutOfRange` and nothing is applied. A T_FAST outside 0-255 is limited to 0-255.
 
 Errors:
 
 - `MotorNotHiZ`: The command writes a driver register that can be written only while the outputs are HiZ, and the motor is not HiZ. A motor holding its position is not HiZ: send `/softHiZ` or `/hardHiZ` first. Nothing is applied. Added in v2.2.0.
-- `CommandIgnored`: The command is currently not executable: the state of the motor or the driver refuses it. Also refer Timing section.
+- `ArgumentOutOfRange`: A value is outside the range of the command. Nothing is applied. With the motor ID 255, it is sent once for each motor (`/setPositionListReportInterval` sends it once, with the motor ID 255). Added in v2.3.0.
 
 See also: `/getDecayModeParam`
 
@@ -1167,6 +1193,7 @@ Changes:
 
 - v2.2.0: TON_MIN and TOFF_MIN are 0-127 (7 bit); a value outside it replies `/error/command CommandIgnored` and nothing is applied. Before, 128-255 were taken modulo 128 by the driver while the saved value stayed 128-255. T_FAST is 0-255 as before.
 - v2.2.0: The outputs must be HiZ; otherwise `/error/command MotorNotHiZ` and nothing is applied.
+- v2.3.0: A TON_MIN or TOFF_MIN outside 0-127 replies `/error/command ArgumentOutOfRange` instead of `CommandIgnored`.
 
 #### /getDecayModeParam
 
@@ -1279,10 +1306,11 @@ Sets the acc, dec, and maxSpeed of the speed profile together.
 
 The speed profile is the set of acceleration, deceleration and maximum speed held in the motor driver. It is not sent with each command: it applies to every motion after it is written (`/run`, `/goTo` and so on). The minimum speed is set separately with `/setMinSpeed`.
 
-ACC and DEC are rounded to the nearest register value, so the written value can differ by 1 LSB. MAX_SPEED alone is writable at any time, but nothing is written to a motor that replies with `MotorNotStopped`. A value outside the range is limited by the driver library. On STEP400, a maximum speed of 0 is written as 1 (the register value 0 is reserved).
+ACC and DEC are rounded to the nearest register value, so the written value can differ by 1 LSB. MAX_SPEED alone is writable at any time, but nothing is written to a motor that replies with `MotorNotStopped`. A negative maximum speed replies `ArgumentOutOfRange` and nothing is applied. Other values outside the range are not rejected: the driver takes the nearest limit, and the saved value is clamped to the range (maximum speed 0-15610 step/s, acceleration 0-59575 step/s/s, deceleration 0-59590 step/s/s). On STEP400, a maximum speed of 0 is written as 1 (the register value 0 is reserved).
 
 Errors:
 
+- `ArgumentOutOfRange`: A value is outside the range of the command. Nothing is applied. With the motor ID 255, it is sent once for each motor (`/setPositionListReportInterval` sends it once, with the motor ID 255). Added in v2.3.0.
 - `MotorNotStopped`: The command writes a driver register that can be written only while the motor is stopped or HiZ, and the motor is turning. Nothing is applied. Added in v2.2.0.
 
 See also: `/getSpeedProfile`, `/setAcc`, `/setDec`, `/setMaxSpeed`
@@ -1292,6 +1320,8 @@ Changes:
 - v2.2.0: The motor must be stopped or HiZ; a turning motor replies `/error/command MotorNotStopped` and keeps its old values.
 - v2.2.0: `acc` and `dec` are rounded to the nearest register value, so the written value can differ by 1 LSB.
 - v2.2.0: STEP400: a maximum speed of 0 is written as 1 (the register value 0 is reserved).
+- v2.3.0: A negative maximum speed replies `/error/command ArgumentOutOfRange` and nothing is applied. Before, it set the largest speed.
+- v2.3.0: A maximum speed above 15610 step/s, and an acceleration or deceleration outside the range, are kept and saved clamped to the range.
 
 #### /getSpeedProfile
 
@@ -1326,9 +1356,17 @@ Description:
 
 Sets the threshold at which the microstepping mode automatically switches to full-step mode.
 
-A value above the range is limited to 15625 step/s by the driver library. A value from 0 up to the lower end of the range is written as the lower end (7.63 step/s). A negative value below about -7.6 is not limited to the lower end: the driver library converts it to a huge unsigned number and limits that to the maximum, so it becomes 15625 step/s.
+A negative value replies `ArgumentOutOfRange` and nothing is applied. A value above the range is clamped to 15625 step/s, also in the saved value. A value from 0 up to the lower end of the range is written as the lower end (7.63 step/s).
+
+Errors:
+
+- `ArgumentOutOfRange`: A value is outside the range of the command. Nothing is applied. With the motor ID 255, it is sent once for each motor (`/setPositionListReportInterval` sends it once, with the motor ID 255). Added in v2.3.0.
 
 See also: `/getFullstepSpeed`
+
+Changes:
+
+- v2.3.0: A negative value replies `/error/command ArgumentOutOfRange` and nothing is applied. Before, it set the largest speed.
 
 #### /getFullstepSpeed
 
@@ -1359,13 +1397,18 @@ Description:
 
 Set the maximum speed of the speed profile
 
-A value outside the range is limited by the driver library. On STEP400, a maximum speed of 0 is written as 1 (the register value 0 is reserved).
+A negative value replies `ArgumentOutOfRange` and nothing is applied. A value above 15610 step/s is not rejected: it is clamped to 15610 step/s, also in the saved value. A value from 0 up to the lower end of the range is limited by the driver library. On STEP400, a maximum speed of 0 is written as 1 (the register value 0 is reserved).
+
+Errors:
+
+- `ArgumentOutOfRange`: A value is outside the range of the command. Nothing is applied. With the motor ID 255, it is sent once for each motor (`/setPositionListReportInterval` sends it once, with the motor ID 255). Added in v2.3.0.
 
 See also: `/setSpeedProfile`
 
 Changes:
 
 - v2.2.0: STEP400: a maximum speed of 0 is written as 1 (the register value 0 is reserved). STEP800 is unchanged.
+- v2.3.0: A negative value replies `/error/command ArgumentOutOfRange` and nothing is applied. Before, it set the largest speed.
 
 #### /setAcc
 
@@ -1380,7 +1423,7 @@ Description:
 
 Sets the acceleration of the speed profile.
 
-The value is rounded to the nearest register value, so the written value can differ by 1 LSB. A value outside the range is limited by the driver library.
+The value is rounded to the nearest register value, so the written value can differ by 1 LSB. A value outside the range is not rejected: the driver takes the nearest limit, and the saved value is clamped to 0-59575 step/s/s.
 
 The motor must be stopped or HiZ; a turning motor replies `MotorNotStopped` and keeps its old value.
 
@@ -1394,6 +1437,7 @@ Changes:
 
 - v2.2.0: The motor must be stopped or HiZ; a turning motor replies `/error/command MotorNotStopped` and keeps its old value.
 - v2.2.0: Rounds to the nearest register value, so the written value can differ by 1 LSB.
+- v2.3.0: A value outside the range is kept and saved clamped to 0-59575 step/s/s.
 
 #### /setDec
 
@@ -1408,7 +1452,7 @@ Description:
 
 Sets the deceleration of the speed profile.
 
-The value is rounded to the nearest register value, so the written value can differ by 1 LSB. A value outside the range is limited by the driver library.
+The value is rounded to the nearest register value, so the written value can differ by 1 LSB. A value outside the range is not rejected: the driver takes the nearest limit, and the saved value is clamped to 0-59590 step/s/s.
 
 The motor must be stopped or HiZ; a turning motor replies `MotorNotStopped` and keeps its old value.
 
@@ -1422,6 +1466,7 @@ Changes:
 
 - v2.2.0: The motor must be stopped or HiZ; a turning motor replies `/error/command MotorNotStopped` and keeps its old value.
 - v2.2.0: Rounds to the nearest register value, so the written value can differ by 1 LSB.
+- v2.3.0: A value outside the range is kept and saved clamped to 0-59590 step/s/s.
 
 #### /setMinSpeed
 
@@ -1438,10 +1483,11 @@ Set the speed profile minimum speed. This value is also used for the motor speed
 
 While the low speed optimization is disabled, the motor must be stopped or HiZ; a turning motor replies `MotorNotStopped` and keeps its old value. While it is enabled, only the saved value changes and no error is sent.
 
-A value above the range is limited to 976.3 step/s by the driver library. A negative value below about -0.24 is not limited to 0: the driver library converts it to a huge unsigned number and limits that to the maximum, so it becomes 976.3 step/s.
+A negative value replies `ArgumentOutOfRange` and nothing is applied. A value above the range is not rejected: the register takes 976.3 step/s, and the saved value is clamped to 976.5 step/s.
 
 Errors:
 
+- `ArgumentOutOfRange`: A value is outside the range of the command. Nothing is applied. With the motor ID 255, it is sent once for each motor (`/setPositionListReportInterval` sends it once, with the motor ID 255). Added in v2.3.0.
 - `MotorNotStopped`: The command writes a driver register that can be written only while the motor is stopped or HiZ, and the motor is turning. Nothing is applied. Added in v2.2.0.
 
 See also: `/getMinSpeed`
@@ -1450,6 +1496,7 @@ Changes:
 
 - v2.2.0: While the low speed optimization is disabled, the motor must be stopped or HiZ; a turning motor replies `/error/command MotorNotStopped` and keeps its old value.
 - v2.2.0: `/setMinSpeed 255` (all motors) checks the low speed optimization setting of each motor. It read an invalid array element.
+- v2.3.0: A negative value replies `/error/command ArgumentOutOfRange` and nothing is applied. Before, it set the largest speed.
 
 #### /getMinSpeed
 
@@ -1504,10 +1551,11 @@ Description:
 
 Sets the acc, dec, and maxSpeed of the speed profile using raw driver IC register values.
 
-A value outside the range is not rejected: it is converted to 16 bits (70000 becomes 4464) and then masked to the width of the register by the driver. The motor must be stopped or HiZ; a turning motor replies `MotorNotStopped` and keeps its old value.
+If any value is outside its range, `ArgumentOutOfRange` is replied and nothing is applied. The motor must be stopped or HiZ; a turning motor replies `MotorNotStopped` and keeps its old value.
 
 Errors:
 
+- `ArgumentOutOfRange`: A value is outside the range of the command. Nothing is applied. With the motor ID 255, it is sent once for each motor (`/setPositionListReportInterval` sends it once, with the motor ID 255). Added in v2.3.0.
 - `MotorNotStopped`: The command writes a driver register that can be written only while the motor is stopped or HiZ, and the motor is turning. Nothing is applied. Added in v2.2.0.
 
 See also: `/getSpeedProfileRaw`, `/setSpeedProfile`
@@ -1516,6 +1564,7 @@ Changes:
 
 - v2.2.0: Also sets the acceleration, deceleration and maximum speed setting that `/saveConfig` saves and `/resetMotorDriver` applies again. Before, only the register was changed, so a reset or a saved configuration brought back the value from before.
 - v2.2.0: The motor must be stopped or HiZ; a turning motor replies `/error/command MotorNotStopped` and keeps its old value.
+- v2.3.0: A value outside the range replies `/error/command ArgumentOutOfRange` and nothing is applied. Before, it was converted to 16 bits and masked to the width of the register.
 
 #### /getSpeedProfileRaw
 
@@ -1546,15 +1595,20 @@ Description:
 
 Sets the maximum speed of the speed profile using a raw register value.
 
-A value outside the range is not rejected: it is converted to 16 bits (70000 becomes 4464) and then masked to the width of the register by the driver.
+A value outside the range replies `ArgumentOutOfRange` and nothing is applied.
 
 `/setMaxSpeedRaw 0` writes 0, also on STEP400.
+
+Errors:
+
+- `ArgumentOutOfRange`: A value is outside the range of the command. Nothing is applied. With the motor ID 255, it is sent once for each motor (`/setPositionListReportInterval` sends it once, with the motor ID 255). Added in v2.3.0.
 
 See also: `/setMaxSpeed`
 
 Changes:
 
 - v2.2.0: Also sets the maximum speed setting that `/saveConfig` saves and `/resetMotorDriver` applies again. Before, only the register was changed, so a reset or a saved configuration brought back the value from before.
+- v2.3.0: A value outside the range replies `/error/command ArgumentOutOfRange` and nothing is applied. Before, it was converted to 16 bits and masked to the width of the register.
 
 #### /setMinSpeedRaw
 
@@ -1569,10 +1623,11 @@ Description:
 
 Sets the minimum speed of the speed profile using a raw register value.
 
-A value outside the range is not rejected: it is converted to 16 bits (70000 becomes 4464) and then masked to the width of the register by the driver. While the low speed optimization is disabled, the motor must be stopped or HiZ; a turning motor replies `MotorNotStopped` and keeps its old value. While it is enabled, only the saved value changes and no error is sent.
+A value outside the range replies `ArgumentOutOfRange` and nothing is applied. While the low speed optimization is disabled, the motor must be stopped or HiZ; a turning motor replies `MotorNotStopped` and keeps its old value. While it is enabled, only the saved value changes and no error is sent.
 
 Errors:
 
+- `ArgumentOutOfRange`: A value is outside the range of the command. Nothing is applied. With the motor ID 255, it is sent once for each motor (`/setPositionListReportInterval` sends it once, with the motor ID 255). Added in v2.3.0.
 - `MotorNotStopped`: The command writes a driver register that can be written only while the motor is stopped or HiZ, and the motor is turning. Nothing is applied. Added in v2.2.0.
 
 See also: `/setMinSpeed`
@@ -1582,6 +1637,7 @@ Changes:
 - v2.2.0: Also sets the minimum speed setting that `/saveConfig` saves and `/resetMotorDriver` applies again. Before, only the register was changed, so a reset or a saved configuration brought back the value from before.
 - v2.2.0: While the low speed optimization is disabled, the motor must be stopped or HiZ; a turning motor replies `/error/command MotorNotStopped` and keeps its old value.
 - v2.2.0: Bit 12 is ignored (it switched the low speed optimization on without `/enableLowSpeedOptimize`). While the optimization is on, the command only changes the saved value, as `/setMinSpeed` does.
+- v2.3.0: A value outside the range replies `/error/command ArgumentOutOfRange` and nothing is applied. Before, it was converted to 16 bits and masked to the width of the register.
 
 #### /setFullstepSpeedRaw
 
@@ -1596,13 +1652,18 @@ Description:
 
 Sets the full-step speed threshold using a raw register value.
 
-A value outside the range is not rejected: it is converted to 16 bits (70000 becomes 4464) and then masked to the width of the register by the driver.
+A value outside the range replies `ArgumentOutOfRange` and nothing is applied.
+
+Errors:
+
+- `ArgumentOutOfRange`: A value is outside the range of the command. Nothing is applied. With the motor ID 255, it is sent once for each motor (`/setPositionListReportInterval` sends it once, with the motor ID 255). Added in v2.3.0.
 
 See also: `/setFullstepSpeed`
 
 Changes:
 
 - v2.2.0: Also sets the full-step speed setting that `/saveConfig` saves and `/resetMotorDriver` applies again. Before, only the register was changed, so a reset or a saved configuration brought back the value from before.
+- v2.3.0: A value outside the range replies `/error/command ArgumentOutOfRange` and nothing is applied. Before, it was converted to 16 bits and masked to the width of the register.
 
 #### /setAccRaw
 
@@ -1617,10 +1678,11 @@ Description:
 
 Sets the acceleration of the speed profile using a raw register value.
 
-A value outside the range is not rejected: it is converted to 16 bits (70000 becomes 4464) and then masked to the width of the register by the driver. The motor must be stopped or HiZ; a turning motor replies `MotorNotStopped` and keeps its old value.
+A value outside the range replies `ArgumentOutOfRange` and nothing is applied. The motor must be stopped or HiZ; a turning motor replies `MotorNotStopped` and keeps its old value.
 
 Errors:
 
+- `ArgumentOutOfRange`: A value is outside the range of the command. Nothing is applied. With the motor ID 255, it is sent once for each motor (`/setPositionListReportInterval` sends it once, with the motor ID 255). Added in v2.3.0.
 - `MotorNotStopped`: The command writes a driver register that can be written only while the motor is stopped or HiZ, and the motor is turning. Nothing is applied. Added in v2.2.0.
 
 See also: `/setAcc`
@@ -1629,6 +1691,7 @@ Changes:
 
 - v2.2.0: Also sets the acceleration setting that `/saveConfig` saves and `/resetMotorDriver` applies again. Before, only the register was changed, so a reset or a saved configuration brought back the value from before.
 - v2.2.0: The motor must be stopped or HiZ; a turning motor replies `/error/command MotorNotStopped` and keeps its old value.
+- v2.3.0: A value outside the range replies `/error/command ArgumentOutOfRange` and nothing is applied. Before, it was converted to 16 bits and masked to the width of the register.
 
 #### /setDecRaw
 
@@ -1643,10 +1706,11 @@ Description:
 
 Sets the deceleration of the speed profile using a raw register value.
 
-A value outside the range is not rejected: it is converted to 16 bits (70000 becomes 4464) and then masked to the width of the register by the driver. The motor must be stopped or HiZ; a turning motor replies `MotorNotStopped` and keeps its old value.
+A value outside the range replies `ArgumentOutOfRange` and nothing is applied. The motor must be stopped or HiZ; a turning motor replies `MotorNotStopped` and keeps its old value.
 
 Errors:
 
+- `ArgumentOutOfRange`: A value is outside the range of the command. Nothing is applied. With the motor ID 255, it is sent once for each motor (`/setPositionListReportInterval` sends it once, with the motor ID 255). Added in v2.3.0.
 - `MotorNotStopped`: The command writes a driver register that can be written only while the motor is stopped or HiZ, and the motor is turning. Nothing is applied. Added in v2.2.0.
 
 See also: `/setDec`
@@ -1655,6 +1719,7 @@ Changes:
 
 - v2.2.0: Also sets the deceleration setting that `/saveConfig` saves and `/resetMotorDriver` applies again. Before, only the register was changed, so a reset or a saved configuration brought back the value from before.
 - v2.2.0: The motor must be stopped or HiZ; a turning motor replies `/error/command MotorNotStopped` and keeps its old value.
+- v2.3.0: A value outside the range replies `/error/command ArgumentOutOfRange` and nothing is applied. Before, it was converted to 16 bits and masked to the width of the register.
 
 ### Homing
 
@@ -1824,11 +1889,11 @@ Description:
 
 Sets the time-out duration when executing `/goUntil` command. If the sensor did not detect during this time frame, the controller will regard time-out and halts the movement. Specify 0 to disable the timeout. It can also be configured from the browser configuration tool.
 
-A negative value replies `CommandIgnored` and nothing is applied. The maximum is 2147483647. The automatic hard stop at the timeout is not sent to a motor whose driver is HiZ (the timeout error is still sent).
+A negative value replies `ArgumentOutOfRange` and nothing is applied. The maximum is 2147483647. The automatic hard stop at the timeout is not sent to a motor whose driver is HiZ (the timeout error is still sent).
 
 Errors:
 
-- `CommandIgnored`: The command is currently not executable: the state of the motor or the driver refuses it. Also refer Timing section.
+- `ArgumentOutOfRange`: A value is outside the range of the command. Nothing is applied. With the motor ID 255, it is sent once for each motor (`/setPositionListReportInterval` sends it once, with the motor ID 255). Added in v2.3.0.
 
 See also: `/getGoUntilTimeout`
 
@@ -1836,6 +1901,7 @@ Changes:
 
 - v2.2.0: A negative value replies `/error/command CommandIgnored` and nothing is applied. Before, it became about 49 days.
 - v2.2.0: The hard stop at the timeout is not sent to a motor whose driver is HiZ, also with the brake disabled (a hard stop energizes a HiZ driver). The timeout error is still sent.
+- v2.3.0: A negative value replies `/error/command ArgumentOutOfRange` instead of `CommandIgnored`.
 
 #### /getGoUntilTimeout
 
@@ -1897,11 +1963,11 @@ Description:
 
 Sets the time-out duration when executing `/releaseSw` command. If the sensor cannot be released during this time frame, halt the movement as time-out. Specify 0 to disable the timeout. It can be configured from the browser configuration tool.
 
-A negative value replies `CommandIgnored` and nothing is applied. The maximum is 2147483647. The automatic hard stop at the timeout is not sent to a motor whose driver is HiZ (the timeout error is still sent).
+A negative value replies `ArgumentOutOfRange` and nothing is applied. The maximum is 2147483647. The automatic hard stop at the timeout is not sent to a motor whose driver is HiZ (the timeout error is still sent).
 
 Errors:
 
-- `CommandIgnored`: The command is currently not executable: the state of the motor or the driver refuses it. Also refer Timing section.
+- `ArgumentOutOfRange`: A value is outside the range of the command. Nothing is applied. With the motor ID 255, it is sent once for each motor (`/setPositionListReportInterval` sends it once, with the motor ID 255). Added in v2.3.0.
 
 See also: `/getReleaseSwTimeout`
 
@@ -1909,6 +1975,7 @@ Changes:
 
 - v2.2.0: A negative value replies `/error/command CommandIgnored` and nothing is applied. Before, it became about 49 days.
 - v2.2.0: The hard stop at the timeout is not sent to a motor whose driver is HiZ, also with the brake disabled (a hard stop energizes a HiZ driver). The timeout error is still sent.
+- v2.3.0: A negative value replies `/error/command ArgumentOutOfRange` instead of `CommandIgnored`.
 
 #### /getReleaseSwTimeout
 
@@ -2197,10 +2264,11 @@ Set the electrical position of the motor. The microstep is expressed in step/128
 
 Use it while the motor is HiZ. There is no guard on the motor state: the L6470 also refuses the write while the motor is stopped and energized (which the datasheet allows), and then `CommandIgnored` is sent.
 
-A full step outside 0-3 or a microstep outside 0-127 replies `CommandIgnored` and nothing is applied.
+A full step outside 0-3 or a microstep outside 0-127 replies `ArgumentOutOfRange` and nothing is applied.
 
 Errors:
 
+- `ArgumentOutOfRange`: A value is outside the range of the command. Nothing is applied. With the motor ID 255, it is sent once for each motor (`/setPositionListReportInterval` sends it once, with the motor ID 255). Added in v2.3.0.
 - `CommandIgnored`: The command is currently not executable: the state of the motor or the driver refuses it. Also refer Timing section.
 
 See also: `/getElPos`
@@ -2208,6 +2276,7 @@ See also: `/getElPos`
 Changes:
 
 - v2.2.0: A full step outside 0-3 or a microstep outside 0-127 replies `/error/command CommandIgnored` and nothing is applied. Before, they were clamped.
+- v2.3.0: A full step outside 0-3 or a microstep outside 0-127 replies `/error/command ArgumentOutOfRange` instead of `CommandIgnored`.
 
 #### /getElPos
 
@@ -2935,11 +3004,11 @@ Description:
 
 Sets the transitional duration to keep the motor excited when the electromagnetic brake is activated or released. This is to keep holding the motor axis until the brake movement is completed, due to the physical transition time for the brake mechanism.
 
-A value outside 0-65535 replies `CommandIgnored` and the setting is kept. The release after `/activate` comes 0-5 ms after the set time, because the brake is handled every 5 ms.
+A value outside 0-65535 replies `ArgumentOutOfRange` and the setting is kept. The release after `/activate` comes 0-5 ms after the set time, because the brake is handled every 5 ms.
 
 Errors:
 
-- `CommandIgnored`: The command is currently not executable: the state of the motor or the driver refuses it. Also refer Timing section.
+- `ArgumentOutOfRange`: A value is outside the range of the command. Nothing is applied. With the motor ID 255, it is sent once for each motor (`/setPositionListReportInterval` sends it once, with the motor ID 255). Added in v2.3.0.
 
 See also: `/getBrakeTransitionDuration`
 
@@ -2947,6 +3016,7 @@ Changes:
 
 - v2.2.0: A value outside 0-65535 replies `/error/command CommandIgnored` and keeps the setting. Before, the value was taken as a 16-bit unsigned integer, so only its lower 16 bits were used (65536 became 0, -1 became 65535).
 - v2.2.0: The brake times are in 5 ms steps: the release after `/activate 1` comes 0-5 ms after `brakeTransitionDuration` (measured 99.8-105.4 ms for 100 ms; before 99.8-107.6 ms), and the engage after a stop or a HiZ is judged at the next status read.
+- v2.3.0: A value outside 0-65535 replies `/error/command ArgumentOutOfRange` instead of `CommandIgnored`. With the motor ID 255, it is sent once for each motor.
 
 #### /getBrakeTransitionDuration
 
@@ -3042,11 +3112,11 @@ Description:
 
 Adjusts the PID control gain.
 
-A negative gain replies `CommandIgnored` and nothing is applied. The update period of the servo mode is 5 ms; the integral and derivative terms are scaled by the period.
+A negative gain replies `ArgumentOutOfRange` and nothing is applied. The update period of the servo mode is 5 ms; the integral and derivative terms are scaled by the period.
 
 Errors:
 
-- `CommandIgnored`: The command is currently not executable: the state of the motor or the driver refuses it. Also refer Timing section.
+- `ArgumentOutOfRange`: A value is outside the range of the command. Nothing is applied. With the motor ID 255, it is sent once for each motor (`/setPositionListReportInterval` sends it once, with the motor ID 255). Added in v2.3.0.
 
 See also: `/getServoParam`
 
@@ -3054,6 +3124,7 @@ Changes:
 
 - v2.2.0: A negative gain replies `/error/command CommandIgnored` and nothing is applied. Before, it was set to 0.
 - v2.2.0: The servo update period is 5 ms instead of 10 ms. The same gains were designed to give about the same response, but retune them if needed.
+- v2.3.0: A negative gain replies `/error/command ArgumentOutOfRange` instead of `CommandIgnored`.
 
 #### /getServoParam
 

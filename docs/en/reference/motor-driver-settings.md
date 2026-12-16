@@ -41,14 +41,14 @@ High Z state
 Sets the microstepping mode.  
 In the constant-current control mode (current mode), only full-step to 1/16 microstep is available.
 
-The motor must be HiZ. A motor holding its position is not HiZ: send [`/softHiZ`](motor-control.md#softhiz) or [`/hardHiZ`](motor-control.md#hardhiz) first, otherwise `MotorNotHiZ` is replied and nothing is applied. On STEP400 in the current mode, a step mode finer than 1/16 replies `CommandIgnored`.
+The motor must be HiZ. A motor holding its position is not HiZ: send [`/softHiZ`](motor-control.md#softhiz) or [`/hardHiZ`](motor-control.md#hardhiz) first, otherwise `MotorNotHiZ` is replied and nothing is applied. On STEP400 in the current mode, a step mode finer than 1/16 replies `ArgumentOutOfRange`.
 
-A value outside 0-7 is not rejected: it is converted to 8 bits and then limited to 0-7 (-1 becomes 7, 256 becomes 0).
+A value outside 0-7 replies `ArgumentOutOfRange` and nothing is applied.
 
 #### Errors
 
 - `MotorNotHiZ`: The command writes a driver register that can be written only while the outputs are HiZ, and the motor is not HiZ. A motor holding its position is not HiZ: send `/softHiZ` or `/hardHiZ` first. Nothing is applied. Added in v2.2.0.
-- `CommandIgnored`: The command is currently not executable: the state of the motor or the driver refuses it. Also refer Timing section.
+- `ArgumentOutOfRange`: A value is outside the range of the command. Nothing is applied. With the motor ID 255, it is sent once for each motor (`/setPositionListReportInterval` sends it once, with the motor ID 255). Added in v2.3.0.
 
 #### Initial value
 
@@ -62,6 +62,8 @@ A value outside 0-7 is not rejected: it is converted to 8 bits and then limited 
 
 - **v2.2.0**: The motor must be HiZ; otherwise `/error/command MotorNotHiZ` is replied and nothing is applied. Before, the driver ignored the write while the firmware variable and the saved configuration took the new value.
 - **v2.2.0**: STEP400 in the current mode: a step mode finer than 1/16 replies `CommandIgnored` (the PowerSTEP01 current mode goes up to 1/16).
+- **v2.3.0**: STEP400 in the current mode: a step mode finer than 1/16 replies `/error/command ArgumentOutOfRange` instead of `CommandIgnored`.
+- **v2.3.0**: A value outside 0-7 replies `/error/command ArgumentOutOfRange` and nothing is applied. Before, 8 and above were taken as 7.
 <!-- generated:end osc /setMicrostepMode -->
 
 <!-- osc: /getMicrostepMode -->
@@ -169,12 +171,38 @@ Always
 
 Set the threshold for phase current distortion compensation at very low speed. For details, refer to "Low speed optimization" section in the corresponding datasheet.
 
-No reply is sent. Read the value back with [`/getLowSpeedOptimizeThreshold`](motor-driver-settings.md#getlowspeedoptimizethreshold).
+The board replies `/lowSpeedOptimizeThreshold`, as [`/getLowSpeedOptimizeThreshold`](motor-driver-settings.md#getlowspeedoptimizethreshold) does.
+
+A negative value replies `ArgumentOutOfRange` and nothing is applied. A value above 976.5 step/s is not rejected: it is clamped to 976.5 step/s.
 
 While the low speed optimization is enabled, the motor must be stopped or HiZ; a turning motor replies `MotorNotStopped` and nothing is applied.
 
+#### Response
+
+``` { .text .osc-signature }
+/lowSpeedOptimizeThreshold (int)motorID (float)lowSpeedOptimizeThreshold (int)optimizationEnabled
+```
+
+| Argument | Type | Range | Description |
+| --- | --- | --- | --- |
+| motorID | int | 1-4 (STEP400), 1-8 (STEP800) | Motor ID |
+| lowSpeedOptimizeThreshold | float | 0-976.3 step/s | Low speed optimization threshold |
+| optimizationEnabled | int |  |  |
+
+`optimizationEnabled`
+
+| Value | Meaning |
+| --- | --- |
+| 1 | Low speed optimization enabled |
+| 0 | Low speed optimization disabled |
+
+##### Changes
+
+- **v2.2.0**: The third argument `optimizationEnabled` is sent with the integer type tag `i` (0 / 1). Before, it used `T` / `F`. Clients that expect `T` / `F` must be updated.
+
 #### Errors
 
+- `ArgumentOutOfRange`: A value is outside the range of the command. Nothing is applied. With the motor ID 255, it is sent once for each motor (`/setPositionListReportInterval` sends it once, with the motor ID 255). Added in v2.3.0.
 - `MotorNotStopped`: The command writes a driver register that can be written only while the motor is stopped or HiZ, and the motor is turning. Nothing is applied. Added in v2.2.0.
 
 #### Initial value
@@ -188,6 +216,8 @@ While the low speed optimization is enabled, the motor must be stopped or HiZ; a
 #### Changes
 
 - **v2.2.0**: While the low speed optimization is enabled, a turning motor replies `/error/command MotorNotStopped` and nothing is applied.
+- **v2.3.0**: Replies `/lowSpeedOptimizeThreshold`, as the get command. It sent no reply.
+- **v2.3.0**: A negative value replies `/error/command ArgumentOutOfRange` and nothing is applied. Before, it set the largest speed.
 <!-- generated:end osc /setLowSpeedOptimizeThreshold -->
 
 <!-- osc: /getLowSpeedOptimizeThreshold -->
@@ -609,7 +639,7 @@ Send the current position (`ABS_POS`) of the specified motor with the specified 
 
 When this function enabled, `/setPositionListReportInterval` will be automatically disabled and stop the transmitting.
 
-An interval above 65535 replies `CommandIgnored` and nothing is applied. A negative interval disables the report, as 0.
+An interval above 65535 replies `ArgumentOutOfRange` and nothing is applied. A negative interval disables the report, as 0.
 
 #### Response
 
@@ -626,7 +656,7 @@ An interval above 65535 replies `CommandIgnored` and nothing is applied. A negat
 
 #### Errors
 
-- `CommandIgnored`: The command is currently not executable: the state of the motor or the driver refuses it. Also refer Timing section.
+- `ArgumentOutOfRange`: A value is outside the range of the command. Nothing is applied. With the motor ID 255, it is sent once for each motor (`/setPositionListReportInterval` sends it once, with the motor ID 255). Added in v2.3.0.
 
 #### Initial value
 
@@ -640,6 +670,7 @@ An interval above 65535 replies `CommandIgnored` and nothing is applied. A negat
 
 - **v2.2.0**: A value above 65535 replies `/error/command CommandIgnored` and nothing is applied. Before, 32768 and above were read as negative and disabled the report. A negative interval still disables it.
 - **v2.2.0**: When the report is enabled (interval above 0) for one motor, the saved position list report interval is cleared too, as it was for 255. Before, a configuration saved after switching from the list report to one motor's report started the list report again at the next start and cleared the motor's report.
+- **v2.3.0**: A value above 65535 replies `/error/command ArgumentOutOfRange` instead of `CommandIgnored`.
 <!-- generated:end osc /setPositionReportInterval -->
 
 <!-- osc: /setPositionListReportInterval -->
@@ -662,7 +693,7 @@ Send a single message with a list of the current position (`ABS_POS`) of all mot
 
 When this function enabled, `/setPositionReportInterval` will be disabled automatically for all motors and stop the transmitting.
 
-An interval above 65535 replies `CommandIgnored` with the motor ID 255 and nothing is applied. A negative interval disables the report, as 0.
+An interval above 65535 replies `ArgumentOutOfRange` with the motor ID 255 and nothing is applied. A negative interval disables the report, as 0.
 
 #### Response
 
@@ -678,7 +709,7 @@ An interval above 65535 replies `CommandIgnored` with the motor ID 255 and nothi
 
 #### Errors
 
-- `CommandIgnored`: The command is currently not executable: the state of the motor or the driver refuses it. Also refer Timing section.
+- `ArgumentOutOfRange`: A value is outside the range of the command. Nothing is applied. With the motor ID 255, it is sent once for each motor (`/setPositionListReportInterval` sends it once, with the motor ID 255). Added in v2.3.0.
 
 #### Initial value
 
@@ -691,6 +722,7 @@ An interval above 65535 replies `CommandIgnored` with the motor ID 255 and nothi
 #### Changes
 
 - **v2.2.0**: A value above 65535 replies `/error/command CommandIgnored 255` and nothing is applied. Before, 32768 and above were read as negative and disabled the report. A negative interval still disables it.
+- **v2.3.0**: A value above 65535 replies `/error/command ArgumentOutOfRange 255` instead of `CommandIgnored`.
 <!-- generated:end osc /setPositionListReportInterval -->
 
 ## Debug {#debug}

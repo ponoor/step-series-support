@@ -95,11 +95,11 @@ Always
 
 Adjusts the PID control gain.
 
-A negative gain replies `CommandIgnored` and nothing is applied. The update period of the servo mode is 5 ms; the integral and derivative terms are scaled by the period.
+A negative gain replies `ArgumentOutOfRange` and nothing is applied. The update period of the servo mode is 5 ms; the integral and derivative terms are scaled by the period.
 
 #### Errors
 
-- `CommandIgnored`: The command is currently not executable: the state of the motor or the driver refuses it. Also refer Timing section.
+- `ArgumentOutOfRange`: A value is outside the range of the command. Nothing is applied. With the motor ID 255, it is sent once for each motor (`/setPositionListReportInterval` sends it once, with the motor ID 255). Added in v2.3.0.
 
 #### Initial value
 
@@ -115,6 +115,7 @@ A negative gain replies `CommandIgnored` and nothing is applied. The update peri
 
 - **v2.2.0**: A negative gain replies `/error/command CommandIgnored` and nothing is applied. Before, it was set to 0.
 - **v2.2.0**: The servo update period is 5 ms instead of 10 ms. The same gains were designed to give about the same response, but retune them if needed.
+- **v2.3.0**: A negative gain replies `/error/command ArgumentOutOfRange` instead of `CommandIgnored`.
 <!-- generated:end osc /setServoParam -->
 
 <!-- osc: /getServoParam -->
