@@ -3236,7 +3236,7 @@ Arguments:
 - `sdInitializeSucceeded` (int, range 0-1): 1 if the microSD card could be used at start-up. 0 if there was no card, the card is not FAT16 or FAT32 (for example exFAT). The card is checked only at start-up.
 - `configFileOpenSucceeded` (int, range 0-1): 1 if `config.txt` could be opened or a valid `.json` file was read. 0 if neither (including a first `.json` file that is invalid). See the table below.
 - `configFileParseSucceeded` (int, range 0-1): 1 if a configuration file was read and its values were applied (a `config.txt` that could be parsed as JSON, or a valid `.json` file, which has `information.configVersion`). 0 if the defaults are used.
-- `configFilename` (string): The path of the configuration file that was read, with a leading `/` (e.g., `/config.txt` or `/STEP400_venue-A.json`). When no file was read, it is `/config.txt`, where `/saveConfig` saves. `F<path>` over USB serial changes it. The path is at most 63 characters. This is the on-disk path, distinct from `configName` which is the user-editable label. Added in v2.1.0.
+- `configFilename` (string): The path of the configuration file that was read, with a leading `/` (e.g., `/config.txt` or `/STEP400_venue-A.json`). When no file was read, it is `/config.txt`, where `/saveConfig` saves. `F<path>` over USB serial changes it (only to `/config.txt` or a `*.json` file in the root folder). The path is at most 63 characters. This is the on-disk path, distinct from `configName` which is the user-editable label. Added in v2.1.0.
 
 Changes:
 
@@ -3861,7 +3861,7 @@ Items of the configuration file (JSON on the microSD card). The initial value is
 ### information
 
 - `information.configName` (Configuration name): string, initial value Default (firmware) / "" (template).
-  Configuration file name. Can be set freely.
+  Configuration file name. Can be set freely. **v2.3.0**: Fixed: `{` over USB serial was cut off at a `{` or `}` inside a string such as the configuration name.
   Commands: `/setConfigName`.
 - `information.configVersion` (Configuration version): version, initial value 0.0 (firmware) / 1.2 (template).
   Version of the configuration file format. A `.json` file without it is not accepted (`config.txt` is accepted without it). Unable to modify.
@@ -3892,7 +3892,7 @@ Items of the configuration file (JSON on the microSD card). The initial value is
 - `network.bootedMsgEnable` (Booted message enable): bool, initial value true.
   Enables or disables the auto message `/booted` on ethernet link establishment on start.
 - `network.canSendMsgBeforeDestIp` (Allow OSC reply before /setDestIp): bool, initial value false.
-  In initial state, the controller does not send OSC response until receiving `/setDestIp`. However if this check box is checked, the controller will sends out OSC message immediately after boot up. Known issue in v2.2.0: the running board keeps "`/setDestIp` has been received" in the same value as this setting. After `/setDestIp` was received, saving the configuration (`/saveConfig`, or saving with the browser configuration tool) writes `true` to the card. When the browser configuration tool writes `false`, the running value also becomes `false`, and the board sends no reply until `/setDestIp` is sent again. Workaround: send `/setDestIp` again after saving, and check the value in the saved file.
+  In initial state, the controller does not send OSC response until receiving `/setDestIp`. However if this check box is checked, the controller will sends out OSC message immediately after boot up. **v2.3.0**: Fixed: after `/setDestIp`, a save wrote `true` to the card, and writing `false` with `{` stopped the replies until the next `/setDestIp`.
 - `network.reportError` (Report errors): bool, initial value true.
   Commands: `/reportError`.
 
@@ -3923,10 +3923,10 @@ Items of the configuration file (JSON on the microSD card). The initial value is
   Stall detection lets the driver detect, from the motor current, that the motor can no longer turn against the load. Find a threshold (`/setStallThreshold`) as close as possible to, and slightly above, the current actually flowing. A small loss of steps cannot be detected, but a large position error may be.
   Commands: `/enableStallReport`.
 - `alarmAndReport.reportPositionInterval` (Report position interval): int, range 0-65535 ms, initial value 0, per motor.
-  The interval of the position report (`/position`) of each motor. 0 turns the report off. The value is not range-checked when the configuration file is read (or written over USB serial). An out-of-range value wraps around: the value after the maximum is 0 (65536 becomes 0, which turns the report off; 65537 becomes 1; -1 becomes 65535). `/setPositionReportInterval` rejects a value above 65535 with `CommandIgnored`, and a negative value turns the report off.
+  The interval of the position report (`/position`) of each motor. 0 turns the report off. In the configuration file and in `{` over USB serial, a value out of range is clamped to the range (a negative value becomes 0, a value above 65535 becomes 65535). `/setPositionReportInterval` rejects a value above 65535 with `ArgumentOutOfRange`, and a negative value turns the report off. **v2.3.0**: A value out of range in the configuration file or in `{` is clamped to 0-65535. Before, it wrapped around in the file (65536 became 0) and was ignored by `{`.
   Commands: `/setPositionReportInterval`.
 - `alarmAndReport.reportPositionListInterval` (Report position list interval): int, range 0-65535 ms, initial value 0.
-  The interval of the position list report (`/positionList`). 0 turns the report off. When it is greater than 0, the position report of each motor (`/position`) is turned off. The value is not range-checked when the configuration file is read (or written over USB serial). An out-of-range value wraps around: the value after the maximum is 0 (65536 becomes 0, 65537 becomes 1, and -1 becomes 65535). `/setPositionListReportInterval` rejects a value above 65535 with `CommandIgnored`.
+  The interval of the position list report (`/positionList`). 0 turns the report off. When it is greater than 0, the position report of each motor (`/position`) is turned off. In the configuration file and in `{` over USB serial, a value out of range is clamped to the range (a negative value becomes 0, a value above 65535 becomes 65535). `/setPositionListReportInterval` rejects a value above 65535 with `ArgumentOutOfRange`. **v2.3.0**: A value out of range in the configuration file or in `{` is clamped to 0-65535. Before, it wrapped around in the file (65536 became 0) and was ignored by `{`.
   Commands: `/setPositionListReportInterval`.
 - `alarmAndReport.OCThreshold` (Overcurrent threshold): int, initial value STEP400: 15 (5A); STEP800: 7 (3A), per motor.
   Commands: `/setOverCurrentThreshold`.
@@ -3936,6 +3936,7 @@ Items of the configuration file (JSON on the microSD card). The initial value is
 - `driverSettings.homingAtStartup` (Homing when the system starts): bool, initial value false, per motor.
   Proceed to homing movement soon after boot when this check box is checked. With the electromagnetic brake enabled, the brake is released first, as `/activate` does, and the homing starts once the brake is released. **v2.2.0**: With the electromagnetic brake enabled, the brake is released first, as `/activate 1` does, and the homing starts once the brake is released. Before, the homing failed because the brake was engaged, and the timeout of the homing later sent a hard stop to the HiZ motor.
 - `driverSettings.homingDirection` (Homing Direction): int, range 1: Forward, 0: Reverse, initial value 0 (Reverse), per motor.
+  **v2.3.0**: Fixed: `true` (written by `/saveConfig` and the browser configuration tool) was read as the default (reverse) at the next start-up, so the homing ran in the other direction.
   Commands: `/setHomingDirection`.
 - `driverSettings.homingSpeed` (Homing Speed): float, range step/s, initial value 50, per motor.
   Commands: `/setHomingSpeed`.
@@ -3950,6 +3951,7 @@ Items of the configuration file (JSON on the microSD card). The initial value is
   Available on STEP400 only.
   Commands: `/setProhibitMotionOnLimitSw`.
 - `driverSettings.goUntilTimeout` (goUntil timeout duration): int, range ms, initial value 10000, per motor.
+  **v2.3.0**: `{` over USB serial also reads the old key `goUnitlTimeout`, as the configuration file does.
   Commands: `/setGoUntilTimeout`.
 - `driverSettings.releaseSwTimeout` (releaseSw timeout duration): int, range ms, initial value 10000, per motor.
   Commands: `/setReleaseSwTimeout`.
@@ -3959,11 +3961,11 @@ Items of the configuration file (JSON on the microSD card). The initial value is
   Available on STEP400 only.
   Commands: `/setVoltageMode`, `/setCurrentMode`.
 - `driverSettings.slewRate` (Slew rate): int, range 0-5 (STEP400), 0-2 (STEP800); STEP400: 0: 114V/us, 1: 220V/us, 2: 400V/us, 3: 520V/us, 4: 790V/us, 5: 980V/us; STEP800: 0: 180V/us, 1: 290V/us, 2: 530V/us, initial value STEP400: 5 (980V/us); STEP800: 2 (530V/us), per motor.
-  Set the slew rate (steepness of rising) of motor control current from a motor driver in 6 steps for STEP400, 3 steps for STEP800. A value outside the range in the configuration file is not rejected: it is limited to the range (a negative value becomes 0, a larger one the highest value).
+  Set the slew rate (steepness of rising) of motor control current from a motor driver in 6 steps for STEP400, 3 steps for STEP800. A value outside the range in the configuration file or in `{` over USB serial is not rejected: it is limited to the range (a negative value becomes 0, a larger one the highest value). **v2.3.0**: A value out of range in `{` is clamped to the range, as in the configuration file. `{` ignored it.
 - `driverSettings.electromagnetBrakeEnable` (Electromagnetic brake enable): bool, initial value false, per motor.
   Commands: `/enableElectromagnetBrake`.
 - `driverSettings.brakeTransitionDuration` (Brake transition duration): int, range 0-65535 ms, initial value 100, per motor.
-  The time to wait for the brake to release or to engage. See `/setBrakeTransitionDuration`. The value is not range-checked when the configuration file is read (or written over USB serial). An out-of-range value wraps around: the value after the maximum is 0 (65536 becomes 0, 65537 becomes 1, and -1 becomes 65535). `/setBrakeTransitionDuration` rejects such a value with `CommandIgnored`.
+  The time to wait for the brake to release or to engage. See `/setBrakeTransitionDuration`. In the configuration file and in `{` over USB serial, a value out of range is clamped to the range (a negative value becomes 0, a value above 65535 becomes 65535). `/setBrakeTransitionDuration` rejects such a value with `ArgumentOutOfRange`. **v2.3.0**: A value out of range in the configuration file or in `{` is clamped to 0-65535. Before, it wrapped around in the file (65536 became 0) and was ignored by `{`.
   Commands: `/setBrakeTransitionDuration`.
 
 ### speedProfile
@@ -4008,16 +4010,16 @@ Items of the configuration file (JSON on the microSD card). The initial value is
 ### currentMode
 
 - `currentMode.TVAL_HOLD` (TVAL_HOLD): int, initial value 0 (78.125mA), per motor.
-  Available on STEP400 only. With the electromagnetic brake enabled, TVAL_HOLD is raised to at least half of TVAL_RUN whenever the motor is energized again; the raised value is returned by `/getTval` but is not saved. **v2.3.0**: The raised TVAL_HOLD is no longer saved.
+  Available on STEP400 only. With the electromagnetic brake enabled, TVAL_HOLD is raised to at least half of TVAL_RUN whenever the motor is energized again; the raised value is returned by `/getTval` but is not saved. **v2.3.0**: The raised TVAL_HOLD is no longer saved. **v2.3.0**: A value above 64 in the configuration file or in `{` is clamped to 64. Before, it was written to the driver (127 is about 10 A).
   Commands: `/setTval`, `/setHoldTval`.
 - `currentMode.TVAL_RUN` (TVAL_RUN): int, initial value 16 (1.328A), per motor.
-  Available on STEP400 only.
+  Available on STEP400 only. **v2.3.0**: A value above 64 in the configuration file or in `{` is clamped to 64. Before, it was written to the driver (127 is about 10 A).
   Commands: `/setTval`, `/setRunTval`.
 - `currentMode.TVAL_ACC` (TVAL_ACC): int, initial value 16 (1.328A), per motor.
-  Available on STEP400 only.
+  Available on STEP400 only. **v2.3.0**: A value above 64 in the configuration file or in `{` is clamped to 64. Before, it was written to the driver (127 is about 10 A).
   Commands: `/setTval`, `/setAccTval`.
 - `currentMode.TVAL_DEC` (TVAL_DEC): int, initial value 16 (1.328A), per motor.
-  Available on STEP400 only.
+  Available on STEP400 only. **v2.3.0**: A value above 64 in the configuration file or in `{` is clamped to 64. Before, it was written to the driver (127 is about 10 A).
   Commands: `/setTval`, `/setDecTval`.
 - `currentMode.T_FAST` (T_FAST): int, initial value 25, per motor.
   Available on STEP400 only.

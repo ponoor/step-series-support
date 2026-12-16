@@ -303,3 +303,20 @@
   term: 基板
   text: "仕様、基板外形図、回路図、付属品"
   note: 物としての基板（寸法・穴・外形・端子・印刷・回路）の話
+# V1（2026-12-16、ファームウェア v2.3.0 の changes）
+- where: "settings[alarmAndReport.reportPositionInterval].changes[0].ja"
+  term: 無視
+  text: "`{`では無視されていました"
+  note: 範囲外の値をエラーなしで捨てていた
+- where: "settings[alarmAndReport.reportPositionListInterval].changes[0].ja"
+  term: 無視
+  text: "`{`では無視されていました"
+  note: 範囲外の値をエラーなしで捨てていた
+- where: "settings[driverSettings.slewRate].changes[0].ja"
+  term: 無視
+  text: "`{`では無視されていました"
+  note: 範囲外の値をエラーなしで捨てていた
+- where: "settings[driverSettings.brakeTransitionDuration].changes[0].ja"
+  term: 無視
+  text: "`{`では無視されていました"
+  note: 範囲外の値をエラーなしで捨てていた

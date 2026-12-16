@@ -109,7 +109,7 @@ Returns `/configName`: the configuration name, whether the microSD card could be
 | sdInitializeSucceeded | int | 0-1 | 1 if the microSD card could be used at start-up. 0 if there was no card, the card is not FAT16 or FAT32 (for example exFAT). The card is checked only at start-up. |
 | configFileOpenSucceeded | int | 0-1 | 1 if `config.txt` could be opened or a valid `.json` file was read. 0 if neither (including a first `.json` file that is invalid). See the table below. |
 | configFileParseSucceeded | int | 0-1 | 1 if a configuration file was read and its values were applied (a `config.txt` that could be parsed as JSON, or a valid `.json` file, which has `information.configVersion`). 0 if the defaults are used. |
-| configFilename | string |  | The path of the configuration file that was read, with a leading `/` (e.g., `/config.txt` or `/STEP400_venue-A.json`). When no file was read, it is `/config.txt`, where [`/saveConfig`](system-settings.md#saveconfig) saves. `F<path>` over USB serial changes it. The path is at most 63 characters. This is the on-disk path, distinct from `configName` which is the user-editable label. (Added in v2.1.0.) |
+| configFilename | string |  | The path of the configuration file that was read, with a leading `/` (e.g., `/config.txt` or `/STEP400_venue-A.json`). When no file was read, it is `/config.txt`, where [`/saveConfig`](system-settings.md#saveconfig) saves. `F<path>` over USB serial changes it (only to `/config.txt` or a `*.json` file in the root folder). The path is at most 63 characters. This is the on-disk path, distinct from `configName` which is the user-editable label. (Added in v2.1.0.) |
 
 ##### Combinations of configFileOpenSucceeded and configFileParseSucceeded
 
