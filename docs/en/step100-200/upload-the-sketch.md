@@ -7,7 +7,7 @@ title: Upload the Arduino sketch
 How to build the firmware for the STEP100 or the STEP200 and write it to the Arduino. The steps that are common to all the products are in [Compiling the firmware](../maintenance/compile-the-arduino-sketch.md); this page has what is specific to the STEP100 and the STEP200.
 
 !!! warning "Not tested on real hardware with v2.1.0 or later"
-    The firmware v2.2.0 can be built for the STEP100 and the STEP200, but they have not been tested on real hardware with v2.1.0 or later. The procedures in this section follow the source code of the firmware and the earlier documents.
+    The firmware v2.3.0 can be built for the STEP100 and the STEP200, but they have not been tested on real hardware with v2.1.0 or later. The procedures in this section follow the source code of the firmware and the earlier documents.
 
 ## Upload with PlatformIO {#platformio}
 
@@ -21,9 +21,11 @@ The environments build for the board `zeroUSB` (Arduino Zero). They need the Eth
 
 ### Arduino M0 and METRO M0 Express {#m0}
 
-`platformio.ini` of v2.2.0 has no environment for the board definition of the Arduino M0 (`mzeroUSB`) or the METRO M0 Express: they remain in it only as commented-out examples of the earlier versions, which do not work with v2.2.0. Use the environment `step100` or `step200`, that is, build as an Arduino Zero. Build the METRO M0 Express as an Arduino Zero too, because the USB serial of its own board definition behaves differently and [Diagnosis via USB serial port](../maintenance/usb-serial-diagnosis.md) does not work well with it. `platformio.ini` also uses `zeroUSB` for it.
+For the board with the hardware of the Arduino M0 (D2 and D4 are swapped), select the environment `step100_m0` for the STEP100 or `step200_m0` for the STEP200. They are the environments `step100` and `step200` with `-D MZERO_WITH_ZERO_BOOTLOADER` added (the Zero bootloader). They were added in v2.3.0; they are only built, and not tested on real hardware.
 
-For the board with the hardware of the Arduino M0 (D2 and D4 are swapped), define `MZERO_WITH_ZERO_BOOTLOADER` ([Arduino Zero or M0?](get-the-materials.md#zero-or-m0)). With it, the CS pin of the microSD card is D2 in the numbering of the Arduino Zero, which is D4 on the M0. In PlatformIO, add it to the build flags of the environment:
+`platformio.ini` has no environment for the board definition of the Arduino M0 (`mzeroUSB`) or the METRO M0 Express: they remain in it only as commented-out examples of the earlier versions, which do not work with v2.3.0. Use the environment `step100_m0` or `step200_m0` for the Arduino M0, that is, build as an Arduino Zero with the flag below. Build the METRO M0 Express as an Arduino Zero too, because the USB serial of its own board definition behaves differently and [Diagnosis via USB serial port](../maintenance/usb-serial-diagnosis.md) does not work well with it. `platformio.ini` also uses `zeroUSB` for it.
+
+The flag is `MZERO_WITH_ZERO_BOOTLOADER` ([Arduino Zero or M0?](get-the-materials.md#zero-or-m0)). With it, the CS pin of the microSD card is D2 in the numbering of the Arduino Zero, which is D4 on the M0. The environments `step100_m0` and `step200_m0` already have it. If you write the environment yourself, add it to the build flags:
 
 ```ini
 [env:step100]
@@ -55,7 +57,7 @@ The steps are in [Compiling with the Arduino IDE](../maintenance/compile-the-ard
   // #define STEP200_R1 // X-NUCLEO-IHM02A1, L6470 x2
   ```
 
-- **Arduino M0 hardware:** if D2 and D4 are swapped on your board, remove the comment of this line, too:
+- **Arduino M0 hardware:** if D2 and D4 are swapped on your board, remove the comment of this line, too (only for the STEP100 and the STEP200). With PlatformIO, select `step100_m0` or `step200_m0` instead:
 
   ```
   // #define MZERO_WITH_ZERO_BOOTLOADER

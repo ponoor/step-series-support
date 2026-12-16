@@ -20,7 +20,7 @@ title: ファームウェアの更新
 ボードに[`/getVersion`](../reference/system-settings.md#getversion)を送ります。返信に、ファームウェアの名前、バージョン、ビルドの日付が入っています。たとえば次のようになります。
 
 ```
-/version "STEP800_R1_UNIVERSAL 2.2.0 Oct 20 2026 10:00:00"
+/version "STEP800_R1_UNIVERSAL 2.3.0 Dec 16 2026 10:00:00"
 ```
 
 ### USBで {#usb}
@@ -30,8 +30,8 @@ title: ファームウェアの更新
 ```
 -------------- Firmware --------------
 Firmware name : STEP800_R1_UNIVERSAL
-Firmware version : 2.2.0
-Compile date : Oct 20 2026, 10:00:00
+Firmware version : 2.3.0
+Compile date : Dec 16 2026, 10:00:00
 ```
 
 続きは[USBシリアル診断](usb-serial-diagnosis.md#status)をご覧ください。

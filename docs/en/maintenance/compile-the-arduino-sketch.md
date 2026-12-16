@@ -26,7 +26,7 @@ With PlatformIO, you select the board by the **environment** of `platformio.ini`
   ```
 
 - Or choose the environment each time: `pio run -e step800 -t upload`, or `env:step800` in the environment selector of the status bar of VS Code.
-- Leave every board line in `boardsDef.h` commented out. Do not select the board in both places.
+- Leave every board line in `boardsDef.h` commented out. Do not select the board in both places: since v2.3.0, if two or more boards are selected (in `boardsDef.h` and by the environment, or by `-D` flags), the build stops with the error `#error "More than one board is selected (boardsDef.h / -D flags): select one"`.
 - The environment `zeroUSB` of the earlier versions is kept, and builds the STEP400.
 - With more than one board connected, add the port to the environment, for example `upload_port = /dev/cu.usbmodem1101` under `[env:step800]`.
 
@@ -42,7 +42,7 @@ The Arduino IDE needs more manual work than PlatformIO.
 
    ![file](../../assets/images/image-1643348613641.png)
 
-4. Select the board in `boardsDef.h`: remove the comment `//` of one board at the beginning of the file. For the STEP400 it looks like this. If you do not select any board, the STEP400 (`STEP400_R1`) is used.
+4. Select the board in `boardsDef.h`: remove the comment `//` of one board at the beginning of the file. For the STEP400 it looks like this. If you do not select any board, the STEP400 (`STEP400_R1`) is used. If you remove the comment of two or more, the build stops with the error `More than one board is selected` (v2.3.0 or later).
 
    ```c
    // Products
@@ -74,12 +74,19 @@ The version of the driver library must match the version of the firmware:
 
 | Firmware | Ponoor L6470 / PowerSTEP01 Library |
 | --- | --- |
+| 2.3.0 | 1.2.0 |
 | 2.2.0 | 1.2.0 |
 | 2.1.0 and earlier | 1.1.x |
 
+### Other boards {#other-boards}
+
+A board that is not in the repository (for example, a handmade board of an Arduino Zero and an Ethernet shield) can be built without changing the firmware, with `-D BOARD_CUSTOM` and a header `board_custom.h` in the include path (or the header named by `-D BOARD_CUSTOM_HEADER`) that defines the same macros as the boards in `src/boardsDef.h`. This was added in v2.3.0 and does not change the firmware of the products. See the README of the [repository](https://github.com/ponoor/step-series-universal-firmware) and the example [`examples/custom_board`](https://github.com/ponoor/step-series-universal-firmware/tree/main/examples/custom_board).
+
+The environments of the prototype boards (`step400_proto_r4`, `step400_proto_r3`, `step800_proto_r3` and `step800_proto_r1`) are in `platformio_prototypes.ini`, which is not read by default. To use them, remove the `;` before `platformio_prototypes.ini` under `extra_configs` in `platformio.ini`. These boards are neither maintained nor tested.
+
 ## STEP100 and STEP200 {#step100-200}
 
-The firmware can be built for the STEP100 and the STEP200 (the environments `step100` and `step200`), but they have not been tested on real hardware since v2.1.0. See [Upload the Arduino sketch](../step100-200/upload-the-sketch.md).
+The firmware can be built for the STEP100 and the STEP200 (the environments `step100` and `step200`), but they have not been tested on real hardware since v2.1.0. For an Arduino M0 (the Zero bootloader, with D2 and D4 swapped), there are the environments `step100_m0` and `step200_m0`; they are only built, and not tested on real hardware. See [Upload the Arduino sketch](../step100-200/upload-the-sketch.md).
 
 ## Notes for uploading the firmware {#uploading}
 
