@@ -162,7 +162,7 @@ select{width:auto;min-width:80px}
   <h1>STEP Series Config Tool <span id="tool-ver" style="font-weight:400;color:var(--text-muted);font-size:12px"></span></h1>
   <div class="sep"></div>
   <button id="btn-connect" class="primary">⬡ Connect</button>
-  <button id="btn-read" disabled>↓ Read from Board</button>
+  <button id="btn-read" disabled title="Reads the settings saved on the board. With firmware v2.3.0 or later, values changed over OSC and not saved (/saveConfig) are not included.">↓ Read from Board</button>
   <input type="text" id="sd-filename" value="/config.txt" size="24" placeholder="/config.txt" title="SD card save filename" style="font-family:var(--mono);font-size:12px;padding:3px 6px;border:1px solid var(--border);border-radius:4px;background:var(--input-bg);color:var(--text)">
   <button id="btn-save" disabled>↑ Save to SD</button>
   <button id="btn-reboot" class="danger" disabled>↺ Reboot</button>
@@ -173,7 +173,7 @@ select{width:auto;min-width:80px}
   <input type="file" id="file-input" accept=".json,.txt" style="display:none">
 </div>
 
-<div id="save-note" style="font-size:12px;color:var(--text-muted);margin:-4px 2px 8px">Save to SD: the board stops processing for about 0.1–0.7 s while it saves. Stop the motors first.</div>
+<div id="save-note" style="font-size:12px;color:var(--text-muted);margin:-4px 2px 8px">Save to SD: the board stops processing for about 0.1–0.7 s while it saves. Stop the motors first. The saved values take effect after a reboot (firmware v2.3.0 or later).</div>
 
 <div id="status-bar">
   <div class="dot" id="conn-dot"></div>
@@ -290,6 +290,14 @@ select{width:auto;min-width:80px}
 const TOOL_VERSION = '2.2.0';
 const MIN_FIRMWARE = '2.1.0';      // oldest firmware with the USB serial protocol the tool uses
 const TESTED_FIRMWARE = '2.3.0';   // firmware the tool was checked against
+
+// The firmware version of the board the configuration was read from ([major, minor, patch]), or
+// undefined for a configuration read from a file (no `board` key): treated as v2.2.0 or earlier.
+function boardFw() { return loadedCfg?.board?.firmwareVersion; }
+function fwAtLeast(fw, major, minor) {
+  return Array.isArray(fw) && fw.length >= 2 && fw.every(Number.isInteger) &&
+    (fw[0] > major || (fw[0] === major && fw[1] >= minor));
+}
 
 // Notice for the firmware version read from the board ([major, minor, patch]), or '' if none.
 // Older than MIN_FIRMWARE, or newer than TESTED_FIRMWARE in major/minor: a notice, not a refusal.
@@ -656,6 +664,9 @@ function showFilenameState() {
 // Likely causes of the save errors (diagnosis.cpp saveCurrentConfigAsJson(); NOTES 3: the card is
 // read only at start-up, exFAT is treated as no card).
 const SAVE_ERROR_HINTS = {
+  'JSON parse failed': 'The board could not read the configuration it received. Nothing was saved.',
+  'Timeout': 'The configuration did not arrive within 10 s. Nothing was saved.',
+  'Buffer overflow': 'The configuration is larger than the board accepts (4095 bytes). Nothing was saved.',
   'No SD card': 'Is a card inserted, and formatted as FAT16 or FAT32 (exFAT cannot be used)? The board reads the card only at start-up: restart it after inserting a card.',
   'SD open failed': 'The card was removed after start-up, the card is full, or the folder of the file name does not exist.',
 };
@@ -705,8 +716,23 @@ async function cmdSaveConfig() {
     const line = await nextLine(15000);
     const res = JSON.parse(line);
     if (res.result === 'ok') {
-      setStatus('✓ ' + res.message);
-      if (confirm('Config saved.\n\nReboot now to apply changes?')) await cmdReboot();
+      // v2.3.0 answers with the values it changed or ignored (diagnosis.cpp printWarningList(): at most
+      // 24, then "and N more"; no `warnings` key when there are none).
+      const warnings = Array.isArray(res.warnings) ? res.warnings.map(String) : [];
+      warnings.forEach(w => slog('[board] warning: ' + w));
+      const n = warnings.reduce((sum, w) => sum + (/^and (\d+) more$/.exec(w) ? +/^and (\d+) more$/.exec(w)[1] : 1), 0);
+      setStatus('✓ ' + res.message + (n ? ` — ${n} value(s) clamped or ignored by the board` : ''));
+      let list = '';
+      if (warnings.length) {
+        list = '\n\nThe board changed or ignored these values:\n' + warnings.slice(0, 10).map(w => '- ' + w).join('\n') +
+          (warnings.length > 10 ? `\n…and ${warnings.length - 10} more (listed in the browser console)` : '');
+      }
+      const text = fwAtLeast(boardFw(), 2, 3)
+        ? `Config saved to ${sdFilename}.` + list +
+          '\n\nThe saved values take effect after a reboot. Until then the board keeps running with its current values.\n\nReboot now?'
+        : list ? 'Config saved.' + list + '\n\nReboot now to apply changes?'
+        : 'Config saved.\n\nReboot now to apply changes?';
+      if (confirm(text)) await cmdReboot();
     } else {
       showErr('Save failed: ' + res.message + (SAVE_ERROR_HINTS[res.message] ? ' — ' + SAVE_ERROR_HINTS[res.message] : ''));
       setStatus('Save failed');

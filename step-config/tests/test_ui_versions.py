@@ -85,7 +85,8 @@ def test_firmware_notice_called_in_the_page_console_way(env400):
 def test_save_note(env400):
     env = env400.open()
     t = env.page.locator('#save-note').inner_text()
-    assert t == 'Save to SD: the board stops processing for about 0.1–0.7 s while it saves. Stop the motors first.'
+    assert t == ('Save to SD: the board stops processing for about 0.1–0.7 s while it saves. Stop the motors first. '
+                 'The saved values take effect after a reboot (firmware v2.3.0 or later).')
     assert env.page.locator('#save-note').is_visible()
 
 

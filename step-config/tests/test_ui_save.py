@@ -25,6 +25,16 @@ def save_expect_nothing_sent(env):
 
 # ------------------------------------------------------------------ 3
 @pytest.mark.checklist('3.1', '3.2')
+def test_change_values_and_save_v220(make_env):
+    # a v2.2.0 board: the text before v2.3.0
+    env = make_env('STEP400', fw=(2, 2, 0), card=make_card('STEP400')).open().connect()
+    env.dialogs.answers = [False]
+    env.page.click('#btn-save')
+    env.wait_status("✓ Saved to SD. Reboot (send 'R') to apply.")
+    assert env.dialogs.messages == ['Config saved.\n\nReboot now to apply changes?']
+
+
+@pytest.mark.checklist('3.1', '3.2')
 def test_change_values_and_save(make_env):
     env = make_env('STEP400', card=make_card('STEP400')).open().connect()
     env.set('#net-myIp-3', 110)
@@ -34,7 +44,7 @@ def test_change_values_and_save(make_env):
     m = env.backend.mark()
     env.page.click('#btn-save')
     env.wait_status("✓ Saved to SD. Reboot (send 'R') to apply.")
-    assert env.dialogs.messages == ['Config saved.\n\nReboot now to apply changes?']
+    assert env.dialogs.messages == ['Config saved to /config.txt.\n\nThe saved values take effect after a reboot. Until then the board keeps running with its current values.\n\nReboot now?']
     sent = env.backend.sent(m)
     assert sent.startswith('F/config.txt\n{')
     cfg = sent_json(env.backend, m)
@@ -215,7 +225,7 @@ def test_config_txt_and_uppercase_extension_have_no_warning(make_env):
     env.dialogs.answers = [False]                  # only the "reboot now?" question
     env.page.click('#btn-save')
     env.wait_status('Saved to SD')
-    assert env.dialogs.messages == ['Config saved.\n\nReboot now to apply changes?']
+    assert env.dialogs.messages == ['Config saved to /ABC.JSON.\n\nThe saved values take effect after a reboot. Until then the board keeps running with its current values.\n\nReboot now?']
     assert env.board.card.read('/ABC.JSON') is not None
 
 
