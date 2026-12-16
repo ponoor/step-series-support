@@ -1449,6 +1449,7 @@ function updateStatusPanel(s) {
 
   let tbl = `<table class="ax-tbl"><thead><tr><th>Parameter</th>${motors.map((_,i)=>`<th>Motor ${i+1}</th>`).join('')}</tr></thead><tbody>`;
 
+  const v23 = fwAtLeast(b.firmwareVersion, 2, 3);
   const rows = [
     ['Position',  m => `<span style="font-family:var(--mono)">${m.position ?? 0}</span>`],
     ['Speed (step/s)', m => `<span style="font-family:var(--mono)">${(m.speed||0).toFixed(1)}</span>`],
@@ -1458,9 +1459,13 @@ function updateStatusPanel(s) {
     ['Motor Status', m => MSTATUS[m.motorStatus] ?? m.motorStatus],
     ['Thermal',   m => `<span class="badge ${TCLASS[m.thermalStatus??0]}">${TSTATUS[m.thermalStatus??0]}</span>`],
     ['UVLO',      m => m.uvlo  ? '<span class="badge b-err">UVLO</span>'  : '<span class="badge b-ok">OK</span>'],
-    // Firmware v2.2.0 sends ocd and stall as a fixed false in 'T' (printStatusAsJson()): not a state.
-    ['OCD',       () => '<span class="badge b-off">not reported</span>'],
-    ['Stall',     () => '<span class="badge b-off">not reported</span>'],
+    // v2.3.0 sends the flags of the last status read of the driver (printStatusAsJson(): ocd, stall).
+    // v2.2.0 and earlier send a fixed false, which is not a state: "not reported". The version is the
+    // one the board gave in this 'T' reply.
+    ['OCD',       m => v23 ? (m.ocd ? '<span class="badge b-err">OCD</span>' : '<span class="badge b-ok">OK</span>')
+                           : '<span class="badge b-off">not reported</span>'],
+    ['Stall',     m => v23 ? (m.stall ? '<span class="badge b-warn">STALL</span>' : '<span class="badge b-ok">OK</span>')
+                           : '<span class="badge b-off">not reported</span>'],
     ['Home SW',   m => m.homeSwState ? '<span class="badge b-warn">ON</span>' : '<span class="badge b-off">OFF</span>'],
     ['Homing Status', m => m.homingStatus ?? '—'],
     ['Servo Mode',m => m.isServoMode ? '<span class="badge b-ok">ON</span>' : '<span class="badge b-off">OFF</span>'],

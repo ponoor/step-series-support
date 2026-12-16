@@ -122,3 +122,24 @@ def test_range_is_in_the_speed_tooltips(make_env):
     assert [t.rsplit(' Range ', 1)[1] for t in tips] == ['0–59575.', '0–59590.', '0–15610.', '0–15625.', '0–976.5.']
     drv = env.page.eval_on_selector_all('#driver-tbl tbody tr td:first-child .tip', 'es => es.map(e => e.title)')
     assert any(t.endswith(' Range 0–15610.') for t in drv)
+
+
+# ---- OCD / Stall of `T` (printStatusAsJson(): the flags of the last status read, v2.3.0)
+@pytest.mark.parametrize('product,axes', [('STEP400', 4), ('STEP800', 8)])
+def test_ocd_and_stall_flags_are_shown_by_v230(make_env, product, axes):
+    from playwright.sync_api import expect
+    env = make_env(product, card=make_card(product)).open().connect()
+    env.board.motors[1]['ocd'] = True
+    env.board.motors[2]['stall'] = True
+    env.page.click('#btn-poll')
+    expect(env.page.locator('#rt-board')).to_contain_text(product)
+    def cells(label):
+        return env.page.eval_on_selector_all(f'#rt-motors tbody tr:has(td:text-is("{label}")) td .badge',
+                                             'bs => bs.map(b => [b.innerText, b.className])')
+    ocd, stall = cells('OCD'), cells('Stall')
+    assert len(ocd) == len(stall) == axes
+    assert [t for t, _ in ocd] == ['OK', 'OCD'] + ['OK'] * (axes - 2)
+    assert 'b-err' in ocd[1][1] and 'b-ok' in ocd[0][1]
+    assert [t for t, _ in stall] == ['OK', 'OK', 'STALL'] + ['OK'] * (axes - 3)
+    assert 'b-warn' in stall[2][1] and 'b-ok' in stall[0][1]
+    assert not any(t == 'not reported' for t, _ in ocd + stall)
