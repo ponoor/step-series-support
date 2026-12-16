@@ -10,7 +10,7 @@
 # never sends the T / F type tags.
 
 schema_version: 1
-firmware: "2.2.0"
+firmware: "2.3.0"
 
 boards:
   STEP400: {driver: PowerSTEP01, motors: 4}
@@ -3603,7 +3603,7 @@ messages:
         since: "2.1.0"
         description:
           en: The path of the configuration file that was read, with a leading `/` (e.g., `/config.txt` or `/STEP400_venue-A.json`). When no file was read, it is `/config.txt`, where [[/saveConfig]] saves. `F<path>` over USB serial changes it. The path is at most 63 characters. This is the on-disk path, distinct from `configName` which is the user-editable label.
-          ja: "読み込んだ設定ファイルのパスです。先頭に`/`が付きます（例: `/config.txt`、`/STEP400_venue-A.json`）。ファイルを読み込まなかったときは、[[/saveConfig]]の保存先の`/config.txt`です。USBシリアルの`F<path>`で変わります。パスは63文字までです。ディスク上のパスで、ユーザが編集できるラベルである`configName`とは別のものです。"
+          ja: "読み込んだ設定ファイルのパスです。先頭に`/`が付きます（例: `/config.txt`、`/STEP400_venue-A.json`）。ファイルを読み込まなかったときは、[[/saveConfig]]の保存先の`/config.txt`です。USBシリアルの`F<path>`で変わります（指定できるのは`/config.txt`かルートフォルダの`*.json`ファイルだけです）。パスは63文字までです。ディスク上のパスで、ユーザが編集できるラベルである`configName`とは別のものです。"
     tables:
       - title: {en: Combinations of configFileOpenSucceeded and configFileParseSucceeded, ja: configFileOpenSucceededとconfigFileParseSucceededの組み合わせ}
         columns: [configFileOpenSucceeded, configFileParseSucceeded, {en: Meaning, ja: 意味}]
