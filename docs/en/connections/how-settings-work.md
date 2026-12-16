@@ -9,8 +9,8 @@ Where the settings of the board are, when a change takes effect, and where it is
 ## Three ways to change the settings {#overview}
 
 - **The configuration file on the microSD card.** The board reads it when it starts. You can make the file on a PC or with the browser configuration tool.
-- **The browser configuration tool.** It reads the settings from the board over USB, and applies the settings that you edit and saves them to the card.
-- **OSC commands.** They change the values of the running board at once. [`/saveConfig`](../reference/system-settings.md#saveconfig) saves the running values to the card.
+- **The browser configuration tool.** It reads the saved settings from the board over USB, and saves the settings that you edit to the card. The board applies them when it restarts.
+- **OSC commands.** They change the values of the running board at once. [`/saveConfig`](../reference/system-settings.md#saveconfig) saves them to the card.
 
 All the items that the configuration file has are listed in [Configuration items](configuration-items.md), with the commands that change them.
 
@@ -22,47 +22,48 @@ The board reads the card only when it starts. It reads the file in this order, a
 2. The first `*.json` file in the alphabetical order in the root folder.
 3. The default values.
 
-The details are in [The file that the board reads](microsd-card.md#files). From v2.2.0, a file that is not accepted is not applied at all: the board uses the default values, as when there is no card.
+The details are in [The file that the board reads](microsd-card.md#files). From v2.2.0, a file that is not accepted is not applied at all: the board uses the default values, as when there is no card. From v2.3.0, a value out of range in the file is clamped to the range, and a value of the wrong type is ignored; see [Values out of range and of the wrong type](microsd-card.md#values-out-of-range).
 
 To know what the board read, send [`/getConfigName`](../reference/system-settings.md#getconfigname) (the reply `/configName` has the name of the configuration, whether the card and the file were read, and the path of the file, which starts with `/`), or look at the USB serial output ([Diagnosis via USB serial port](../maintenance/usb-serial-diagnosis.md)).
 
 ## Running values and saved values {#saved-values}
 
-The board keeps the settings in its memory while it runs. A value that you change with an OSC command is changed in the memory, and **it is lost when the power is turned off**, unless you save it.
+While it runs, the board keeps two sets of the settings in its memory: the **running values**, which it uses, and a **copy of the settings** that is saved to the card. Both are read from the card at start.
 
-- [`/saveConfig`](../reference/system-settings.md#saveconfig) writes the running settings to the card.
-- The file that it writes to is the file that the board read at start, or `/config.txt` when it read no file. With the USB serial command `F<path>` you can change the file until the next restart; see [The name set by `F<path>`](microsd-card.md#f-path).
-- The browser configuration tool does the same when you click **Save to SD**, after it has applied the values that you edited.
+- An OSC command that changes a setting changes both the running value and the copy. The change **is lost when the power is turned off**, unless you save it.
+- [`/saveConfig`](../reference/system-settings.md#saveconfig) writes the copy of the settings to the card, so the values set over OSC are saved.
+- The browser configuration tool (**Save to SD**) and the USB serial command `{` change only the copy, and save it to the card. The running values do not change; the board applies the saved values when it restarts (see [When a change takes effect](#when)).
+- The file that is written is the file that the board read at start, or `/config.txt` when it read no file. With the USB serial command `F<path>` you can change the file until the next restart; see [The name set by `F<path>`](microsd-card.md#f-path).
+- The settings that the tool and the USB serial command `G` read from the board are the copy (the saved settings), not the running values. To read a running value, use the get command of OSC, such as [`/getKval`](../reference/voltage-and-current-mode-settings.md#getkval).
 
 The values that the board reads from the card at the next start are the values in the saved file. What you changed after the save is not in it.
 
-**Known issue in v2.2.0:** the setting `canSendMsgBeforeDestIp` shares its value with "`/setDestIp` has been received". If you save with [`/saveConfig`](../reference/system-settings.md#saveconfig) or the tool after `/setDestIp`, the file gets `true`. Send `/setDestIp` again after writing `false` with the tool, and check the saved file. See [`network.canSendMsgBeforeDestIp`](configuration-items.md#network-cansendmsgbeforedestip).
+Before v2.3.0, the board had no copy: `/saveConfig` and `G` used the running values. See [What is saved](#what-is-saved) for the values that differ between the two.
 
 ## When a change takes effect {#when}
 
 **OSC commands** take effect at once. Some commands can be used only in some states, for example only when the motor is HiZ. The condition of each command is in the [reference](../reference/index.md).
 
-**The browser configuration tool** applies the values to the memory of the running firmware and saves them to the card. It does not make every value effective at once:
+**The browser configuration tool** and the USB serial command `{` change only the saved settings (the copy of the settings) and the file on the card. **Nothing changes on the running board**, not even the configuration name that [`/getConfigName`](../reference/system-settings.md#getconfigname) returns. All the values take effect when the board **restarts** and reads the saved file; the reply of `{` says so. Without a card, or when the save fails, nothing is changed.
 
-| Settings | When they take effect |
-| --- | --- |
-| The name of the configuration | At once |
-| The IP address, subnet mask, gateway, DNS, ports, MAC address and the switches that add the ID | At the next restart (or the next change of the ID). The running values do not change |
-| `destIp`, `canSendMsgBeforeDestIp` and `reportError`. (The usual way to set the destination is [`/setDestIp`](../reference/system-settings.md#setdestip).) | At once |
-| The report switches and the report intervals; homing (direction, speed, timeouts, prohibition of the motion); the settings of the LIMIT switch; the brake settings (see below); the servo mode (kP, kI, kD) | At once |
-| `bootedMsgEnable`; homing at start | At the next start |
-| The HOME switch mode | In two parts. The firmware uses the new value at once for the stop at the HOME switch in the servo mode. The driver uses it from the next restart, because the board writes it to the driver register when it starts (like the settings in the next row); so outside the servo mode, the stop at the HOME switch changes at the next restart |
-| The settings that the board writes to the driver: the speed profile, the voltage mode and the current mode (KVAL, TVAL, BEMF and others), the minimum speed and the low speed optimization, the microstep mode, the slew rate, the overcurrent and stall thresholds | At the next restart. The board writes them to the driver registers when it starts; [`/resetMotorDriver`](../reference/motor-driver-settings.md#resetmotordriver) writes them again |
+So after you save with the tool, **restart the board**. The tool offers to restart it after the save.
 
-For the brake, the setting `electromagnetBrakeEnable` is switched on only when the driver is HiZ, and switched off only when the driver is HiZ and the brake is engaged (or after `/free`); otherwise the board prints a warning on the USB serial port and keeps the old value (the saved value is the one that did not change). Check by reading the settings again after you save.
-
-So after you save with the tool, **restart the board** to make all the values effective. The tool offers to restart it after the save.
+Before v2.3.0, `{` also applied many of the values to the running board at once (for example `destIp`, the reports and `electromagnetBrakeEnable`), and the others at the next restart. See the [changelog](../maintenance/changelog.md).
 
 ## What is saved {#what-is-saved}
 
 The values of the items of [Configuration items](configuration-items.md) are saved. From v2.2.0 this includes the values set with the Raw commands (`/setSpeedProfileRaw`, `/setMaxSpeedRaw`, `/setMinSpeedRaw`, `/setFullstepSpeedRaw`, `/setAccRaw`, `/setDecRaw`), which changed only the register before.
 
 What is not a configuration item is not saved: for example the position, the target of the servo mode, and whether the servo mode is on.
+
+From v2.3.0, the values that the firmware changes by itself change only the running values, and are not saved:
+
+- The reports that the servo mode switches off ([Servo mode](../guides/servo-mode.md)).
+- KVAL_HOLD and TVAL_HOLD raised for the release of the brake ([Electromagnetic brake](../guides/electromagnetic-brake.md)).
+- The microstep lowered to 1/16 by the current mode ([Voltage mode and current mode](../guides/voltage-and-current-mode.md)).
+- The destination address set by [`/setDestIp`](../reference/system-settings.md#setdestip). The saved `destIp` stays as it is in the file.
+
+Before v2.3.0, `/saveConfig` saved these running values too.
 
 ## While the board saves {#saving}
 

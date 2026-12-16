@@ -38,6 +38,18 @@ This means that old `config.txt` files work as before, and that a new card can h
 - Files and folders whose name starts with `.` are ignored. macOS writes `._*` files and `.Trashes` to a FAT card when it copies files, and they would hide the real files.
 - The board does not look into subfolders. Put the file in the root folder.
 
+### Values out of range and of the wrong type {#values-out-of-range}
+
+From v2.3.0, the board checks every value of the file when it reads it (the USB serial command `{` checks the values that it receives in the same way):
+
+- A number outside the range of the item is **clamped** to the range: for example TVAL above 64 becomes 64, KVAL above 255 becomes 255, and a negative value becomes 0. The ranges are in [Configuration items](configuration-items.md).
+- A value of the **wrong type** is **ignored**, and the item keeps its initial value: for example a string for a number, a number with a fraction for an integer, or an array for a per-motor item that is not an array. In a shorter array, the motors that have no value keep their initial values.
+- A boolean also accepts `0` and `1`, and an integer also accepts a number without a fraction (`16.0`).
+
+The items that were clamped or ignored at the start are listed in the status `s` over USB serial, under microSD ([Diagnosis via USB serial port](../maintenance/usb-serial-diagnosis.md#status-microsd)). The rest of the file is applied.
+
+Before v2.3.0, the board did not check some values of the file: a value out of range was counted again from 0 after the largest value (65536 became 0), and TVAL up to 127 was written to the driver as it was (about 10 A for 127 on the STEP400).
+
 ## When the card is read {#when-read}
 
 **The board reads the card only when it starts.** If you insert a card after the start, restart the board. If you remove the card after the start, the settings stay as they were at the start, and saving fails with `SD open failed`.
@@ -52,7 +64,9 @@ To see what the board read, use [`/getConfigName`](../reference/system-settings.
 
 The board writes the settings to a hidden temporary file `.<name>.tmp` in the same folder, and replaces the saved file with it only after it has been written and closed. If the writing fails, the saved file stays as it was.
 
-**Known issue in v2.2.0:** if the board started without a configuration file (no card, or no valid file) and you save, the board has no version and product to write. The file gets `information.configVersion` `[-1, 0]` and `information.targetProduct` `"---"`. The values are saved, and the board reads the file at the next start, but the diagnosis shows the configuration version -1.0 and "Config and product match" as false. To get a file with the right version and product, make it with the [browser configuration tool](browser-config-tool.md) (**Download JSON**). The saving also writes `canSendMsgBeforeDestIp` wrongly in some cases; see [`network.canSendMsgBeforeDestIp`](configuration-items.md#network-cansendmsgbeforedestip).
+What is saved is the board's copy of the settings, not the running values: see [Running values and saved values](how-settings-work.md#saved-values). `/saveConfig` saves the values set over OSC; `{` saves the values that it receives, and the board applies them at the next start.
+
+If the board started without a configuration file (no card, or no valid file), the saved file gets the configuration version and the product of the firmware (`information.configVersion` and `information.targetProduct`). Before v2.3.0, it got `[-1, 0]` and `"---"`.
 
 The saving stops the processing of the board for a short time. Stop the motors before you save; see [While the board saves](how-settings-work.md#saving).
 
@@ -67,16 +81,20 @@ The OSC command `/saveConfig` replies `/error/saveConfig` with the same texts. I
 
 ### The name set by `F<path>` {#f-path}
 
-With the USB serial command `F<path>` you can change the file that the board saves to, until the next restart. The board accepts any name that starts with `/`, ends with `.json` or `.txt`, and has at most 63 bytes.
+With the USB serial command `F<path>` you can change the file that the board saves to, until the next restart. From v2.3.0, the board accepts only the names that it reads at the start:
 
-The board does not refuse a longer name: **a name of 64 bytes or more is cut to 63 bytes without an error** (v2.2.0), and the file is saved under the cut name.
+- `/config.txt`, or
+- a `*.json` file in the root folder whose name does not start with `.`,
+- at most 63 bytes including the leading `/`, without `"` or `\`.
 
-**At the start the board reads only `config.txt` and the `*.json` files in the root folder.** A configuration that you save as `/foo.txt` or in a subfolder is not read at the next start. The browser configuration tool warns you in this case.
+The case of `config.txt` and `.json` does not matter. Another name is refused with `"result":"error"`, and the file to save to does not change; see [Diagnosis via USB serial port](../maintenance/usb-serial-diagnosis.md#commands).
+
+Before v2.3.0, the board accepted any name that started with `/` and ended with `.json` or `.txt`, and cut a name of 64 bytes or more to 63 bytes without an error. A configuration saved as `/foo.txt` or in a subfolder was not read at the next start.
 
 ## Making a configuration file {#making}
 
-!!! warning "The firmware does not check the range of some values of a file"
-    The range check is made when you send an OSC command, and by the [browser configuration tool](browser-config-tool.md). **When the board reads a configuration file, it does not check the range of some values.** The most important is **TVAL**: the OSC commands limit it to 64 (about 5 A), but in a file it is not limited. A value up to 127 is written to the driver as it is, and a large current (about 10 A for 127 on the STEP400) can flow in the motor and the driver. The overcurrent threshold and the stall threshold are not checked either, so a value out of the range gives a different threshold from what you intend. Keep every value in the range of [Configuration items](configuration-items.md). The same applies to the settings sent with the USB serial command `{`.
+!!! note "Keep the values in the range"
+    From v2.3.0, a value out of range is clamped to the range, and the board warns about it (see [Values out of range and of the wrong type](#values-out-of-range)); a clamped value can still be different from what you intend. Keep every value in the range of [Configuration items](configuration-items.md). **Firmware v2.2.0 and earlier does not check some values of a file:** TVAL up to 127 is written to the driver as it is, and a large current (about 10 A for 127 on the STEP400) can flow in the motor and the driver.
 
 - With the [browser configuration tool](browser-config-tool.md): read the settings from the board over USB, or start from a file, edit the values, and save to the card or download the file.
 - From the examples: configuration files for some motors are in the [configGenerator folder](https://github.com/ponoor/step-series-support/tree/main/configGenerator) of the repository; see [Example parameter values for example steppers](example-parameters.md).

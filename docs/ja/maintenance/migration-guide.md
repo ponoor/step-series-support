@@ -236,7 +236,7 @@ v2.0.0から更新する場合は、先に[v2.0.0からの更新](#from-v2-0-0)�
 
 **影響：** モータが動いている間に設定を書き込む場合です。
 
-**対応策：** 書き込む前にモータを止めてください。[`canSendMsgBeforeDestIp`の既知の問題](../connections/browser-config-tool.md#known-issue)にも注意してください。詳しくは[ブラウザ設定ツール](../connections/browser-config-tool.md#saving)をご覧ください。
+**対応策：** 書き込む前にモータを止めてください。v2.2.0の[`canSendMsgBeforeDestIp`の既知の問題](changelog.md#v2-2-0-known-issues)にも注意してください。詳しくは[ブラウザ設定ツール](../connections/browser-config-tool.md#saving)をご覧ください。
 
 ## 電磁ブレーキ {#brake}
 

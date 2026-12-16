@@ -46,23 +46,19 @@ The settings are in panels that you can open and close: **Board Info**, **Networ
 - The thresholds of the overcurrent and the stall, and TVAL, are shown with their current. The steps differ between the STEP400 and the STEP800 (see [Alarms and protection](../guides/alarms-and-protection.md#thresholds)). TVAL can be chosen up to 64 (about 5 A).
 - The slew rate has 6 steps for the STEP400 and 3 steps for the STEP800.
 - A MAC address is shown in decimal. **Show Hex** switches the display to hexadecimal.
-- **Read from Board** shows the settings in the memory of the board, which are the values that **Save to SD** writes (see [Running values and saved values](how-settings-work.md#saved-values)): the saved values, and the changes made by OSC commands since the start. The IP address, the ports and the MAC address are the configured values, not the addresses that the board uses now. The running state (the position, the speed and so on) is not in them: use **Start Status** or OSC messages.
+- **Read from Board** shows the board's copy of the settings, which is what [`/saveConfig`](../reference/system-settings.md#saveconfig) writes (see [Running values and saved values](how-settings-work.md#saved-values)): the values read at the start, with the changes made by OSC commands since the start. From firmware v2.3.0, the values that the firmware changes by itself (for example KVAL_HOLD raised for the brake) are not in it. The IP address, the ports and the MAC address are the configured values, not the addresses that the board uses now. The running state (the position, the speed and so on) is not in them: use **Start Status** or OSC messages.
 - The tool does not accept an empty or non-numeric value, or a value outside the range, and refuses to save or to download it. It also refuses `{` or `}` in the name of the configuration and a configuration that is too large to send (more than 4095 bytes); in the last case, save it with **Download JSON** and copy the file to the card.
 
 !!! note "A configuration file written by hand"
-    The tool never sends a value outside the range. A file that you write by hand is different: the firmware does not check the range of some values in a file. See [the warning](microsd-card.md#making) before you write a file by hand.
+    The tool never sends a value outside the range. In a file that you write by hand, firmware v2.3.0 clamps a value out of range to the range and ignores a value of the wrong type; firmware v2.2.0 and earlier does not check some values. See [Values out of range and of the wrong type](microsd-card.md#values-out-of-range) before you write a file by hand.
 
-Changing a value in the tool does not change the running board. The values are applied when you save them. After they are saved, the IP address, the ports, the MAC address and the settings that the board writes to the driver need a restart to take effect; see [When a change takes effect](how-settings-work.md#when).
+Changing a value in the tool does not change the running board. **Save to SD** saves the values to the card, and the board applies them when it restarts; see [When a change takes effect](how-settings-work.md#when).
 
 ## Saving to the card {#saving}
 
 ### Save to SD {#save-to-sd}
 
-**Save to SD** sends the values to the board. The board applies them to the memory and writes them to the card (the same way as [`/saveConfig`](../reference/system-settings.md#saveconfig)). **The board stops processing for about 0.1 s to 0.7 s while it saves, so stop the motors first.** The tool shows this note beside the button. The OSC messages that arrive in this time are lost.
-
-### A known issue with `canSendMsgBeforeDestIp` {#known-issue}
-
-In firmware v2.2.0, saving with the tool can change the setting [`network.canSendMsgBeforeDestIp`](configuration-items.md#network-cansendmsgbeforedestip). If you use OSC and have sent `/setDestIp`, the saved file gets `true`. And when the tool writes `false`, the board sends no reply until it receives `/setDestIp` again. After you save, send `/setDestIp` again. See [Configuration items](configuration-items.md#network-cansendmsgbeforedestip) for the details.
+**Save to SD** sends the values to the board (the USB serial command `{`). The board writes them to the card in the same way as [`/saveConfig`](../reference/system-settings.md#saveconfig), but does not apply them to the running board: they take effect when the board restarts (see [After saving](#after-saving)). **The board stops processing for about 0.1 s to 0.7 s while it saves, so stop the motors first.** The tool shows this note beside the button. The OSC messages that arrive in this time are lost.
 
 If the saving fails, the tool shows the reply of the board with the likely cause. The causes of `No SD card` and `SD open failed` are in [Errors](microsd-card.md#errors).
 
@@ -71,7 +67,7 @@ If the saving fails, the tool shows the reply of the board with the likely cause
 The text field on the left of **Save to SD** is the name of the file that the board saves to. After **Read from Board**, it has the name of the file that the board reports (the file that it read at the start, or `/config.txt`). **Load JSON** sets it to the name of the loaded file.
 
 - The name must start with `/`, end with `.json` or `.txt`, and have at most 63 bytes. The field turns red when it does not follow these rules, and the tool refuses to save.
-- At the start the board reads only `/config.txt` and the first `*.json` of the root folder. If the name is in a subfolder, starts with `.`, or is a `.txt` other than `/config.txt`, the field turns yellow, and the tool asks "Save anyway?" before it saves. The file is saved, but the board does not read it at the next start. See [The name set by `F<path>`](microsd-card.md#f-path).
+- At the start the board reads only `/config.txt` and the first `*.json` of the root folder. If the name is in a subfolder, starts with `.`, or is a `.txt` other than `/config.txt`, the field turns yellow, and the tool asks "Save anyway?" before it saves. With firmware v2.2.0 the file is saved, but the board does not read it at the next start. Firmware v2.3.0 refuses such a name (`"result":"error"`). See [The name set by `F<path>`](microsd-card.md#f-path).
 
 The name that you set is used until the board restarts. After a restart the board saves to the file that it read at the start.
 
@@ -127,11 +123,11 @@ Your browser does not support the Web Serial API (Safari, for example). Use Goog
 
 ### The tool shows unexpected values {#unexpected-values}
 
-The tool reads the settings in the memory of the board. They can differ from the file on the card if the board was changed by OSC commands after the start. Use **Save to SD** to keep these values.
+The tool reads the board's copy of the settings. It can differ from the file on the card if the board was changed by OSC commands after the start. Use **Save to SD** to keep these values.
 
 ### The settings do not change after saving {#not-applied}
 
-The IP address, the ports, the MAC address and the settings that the board writes to the driver need a restart. Restart the board; see [When a change takes effect](how-settings-work.md#when).
+The saved values take effect when the board restarts (from firmware v2.3.0, all of them; before, the IP address, the ports, the MAC address and the settings that the board writes to the driver). Restart the board; see [When a change takes effect](how-settings-work.md#when).
 
 ### Saving fails {#save-fails}
 

@@ -236,7 +236,7 @@ With `255`, each motor is judged alone: the motors in the state are changed and 
 
 **Who is affected.** Anyone who writes the settings while the motors are moving.
 
-**What to do.** Stop the motors before you write. Also note the [known issue with `canSendMsgBeforeDestIp`](../connections/browser-config-tool.md#known-issue). Details: [Browser configuration tool](../connections/browser-config-tool.md#saving).
+**What to do.** Stop the motors before you write. Also note the [known issue with `canSendMsgBeforeDestIp`](changelog.md#v2-2-0-known-issues) of v2.2.0. Details: [Browser configuration tool](../connections/browser-config-tool.md#saving).
 
 ## Electromagnetic brake {#brake}
 
