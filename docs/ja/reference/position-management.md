@@ -295,6 +295,7 @@ HOME位置までスピードプロファイルに従って移動します。
 
 - **v2.2.0**: HOMEスイッチまたはLIMITスイッチが動作を禁止する場合（[`/setProhibitMotionOnHomeSw`](alarm-settings.md#setprohibitmotiononhomesw)、[`/setProhibitMotionOnLimitSw`](alarm-settings.md#setprohibitmotiononlimitsw)）の方向を、正しく判定します。目標との22ビットの差の符号で決まり、ドライバが進む向き（最短経路）と同じです。以前は、目標が2048ステップ未満の距離にあると方向が逆になり（スイッチから離れる短い移動が`HomeSwActivating` / `LimitSwActivating`で拒否され、スイッチに向かう短い移動が開始されていました）、2^21ステップを超えるとまた誤っていました。
 - **v2.2.0**: BUSYのモータでは、ラッチされたフラグを消さないGetParamでSTATUSレジスタを読みます。以前はGetStatusで読んでいたため、STATUSレジスタの読み出しがフラグを見逃し、通知（`/overCurrent`、`/stall`、`/swEvent`、`/uvlo`など）が失われることがありました。
+- **v2.3.0**: [`/homing`](homing.md#homing)の実行中に送ると、[`/goTo`](motor-control.md#goto)と同じく原点復帰を取り消します。以前は原点復帰の状態が残り、後から`GoUntilTimeout`と即停止が起きたり、スイッチからの解除の動作が新しい動作を上書きしたりしていました。
 <!-- generated:end osc /goHome -->
 
 <!-- osc: /goMark -->
@@ -330,4 +331,5 @@ MARK位置までスピードプロファイルに従って移動します。
 
 - **v2.2.0**: HOMEスイッチまたはLIMITスイッチが動作を禁止する場合（[`/setProhibitMotionOnHomeSw`](alarm-settings.md#setprohibitmotiononhomesw)、[`/setProhibitMotionOnLimitSw`](alarm-settings.md#setprohibitmotiononlimitsw)）の方向を、正しく判定します。目標との22ビットの差の符号で決まり、ドライバが進む向き（最短経路）と同じです。以前は、目標が2048ステップ未満の距離にあると方向が逆になり（スイッチから離れる短い移動が`HomeSwActivating` / `LimitSwActivating`で拒否され、スイッチに向かう短い移動が開始されていました）、2^21ステップを超えるとまた誤っていました。
 - **v2.2.0**: BUSYのモータでは、ラッチされたフラグを消さないGetParamでSTATUSレジスタを読みます。以前はGetStatusで読んでいたため、STATUSレジスタの読み出しがフラグを見逃し、通知（`/overCurrent`、`/stall`、`/swEvent`、`/uvlo`など）が失われることがありました。
+- **v2.3.0**: [`/homing`](homing.md#homing)の実行中に送ると、[`/goTo`](motor-control.md#goto)と同じく原点復帰を取り消します。以前は原点復帰の状態が残り、後から`GoUntilTimeout`と即停止が起きたり、スイッチからの解除の動作が新しい動作を上書きしたりしていました。
 <!-- generated:end osc /goMark -->

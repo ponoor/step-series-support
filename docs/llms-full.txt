@@ -15,7 +15,7 @@ Arguments: none.
 Description:
 
 Sets the destination IP address (`destIp`) to where the device should send messages to, when it replies to a query or report internal state changes, etc.
-The board sets the `destIp` to the sender of this message.
+The board sets the `destIp` to the sender of this message. The address is not saved: `/saveConfig` keeps the `destIp` of the file.
 
 Until the board receives `/setDestIp`, it sends nothing to the destination (except the broadcast `/booted`), so send this command first. When `network.canSendMsgBeforeDestIp` is enabled in the configuration, it sends to `network.destIp` from the start.
 
@@ -31,6 +31,7 @@ Changes:
 - v2.2.0: Messages to the destination (replies, reports, errors) are dropped while the MAC address is being resolved (up to a few seconds). The broadcast `/booted` is still sent.
 - v2.2.0: A `/setDestIp` from a different device with the same IP address (another PC or network adapter), sent 1.5 s or more after the last packet from the old one, now makes the board send to the new device. Before, the board kept sending to the old MAC address until it was restarted.
 - v2.2.0: A send to a destination that has never answered ARP (for example a wrong destination address) blocks the processing for about 41 ms (1.6 s or more before). It no longer happens for every message: the sends to that destination are paused for 1 s: the messages in that time are dropped, not sent later. A packet received from that destination resumes the sends at once. The broadcast `/booted` is not affected.
+- v2.3.0: The address set by `/setDestIp` is no longer saved by `/saveConfig`.
 
 #### /getVersion
 
@@ -105,7 +106,9 @@ Arguments: none.
 
 Description:
 
-Saves the current running configuration to the microSD card as a JSON file. The file is the one read at start-up, or `/config.txt` if no file was read. The path can be changed with `F<path>` over USB serial.
+Saves the settings to the microSD card as a JSON file. The file is the one read at start-up, or `/config.txt` if no file was read. The path can be changed with `F<path>` over USB serial, to a name that the board reads at start-up: `/config.txt`, or a `*.json` file in the root folder whose name does not start with `.`, at most 63 bytes, without `"` or `\`.
+
+What is saved is the board's copy of the settings, which is kept apart from the running values. The set commands of OSC change both, so the values set over OSC are saved. Values that the firmware changes by itself are not saved: the reports switched off by the servo mode, KVAL_HOLD / TVAL_HOLD raised for the brake release, the microstep lowered to 1/16 by the current mode, and the address set by `/setDestIp` (`destIp` of the file stays).
 
 The configuration is written to a hidden temporary file `.<name>.tmp` in the same folder first, and the saved file is replaced only after that has been written. A save that fails while the temporary file is being written leaves the saved file as it was.
 
@@ -122,6 +125,8 @@ Changes:
 
 - v2.2.0: The configuration is written to a hidden temporary file `.<name>.tmp` in the same folder, and the saved file is replaced only after the temporary file has been written and closed. A save that fails (the card or the folder is full, the folder does not exist, a write error) leaves the saved file as it was and replies `SD open failed`. Before, the old file was deleted first, so a failed save left no configuration file on the card. If the power is cut after the old file is deleted and before the new one is renamed, or if the rename fails (`SD open failed`), only the temporary file remains (there is no recovery at start-up). Its name starts with `.`, so it is not read as a configuration file (see `/configName`).
 - v2.2.0: Arduino IDE build: saving to an exFAT card (SDXC, 64 GB or more by default) deleted the file on the card and replied `SD open failed`. Now the Arduino IDE build is the same as the PlatformIO build: an exFAT card is not used (`No SD card`) and nothing on it is touched. Format the card as FAT16 or FAT32.
+- v2.3.0: Saves the copy of the settings kept apart from the running values. Values that the firmware changes by itself (the reports switched off by the servo mode, KVAL_HOLD / TVAL_HOLD raised for the brake release, the microstep lowered to 1/16 by the current mode, the address set by `/setDestIp`) are no longer saved.
+- v2.3.0: A save without a configuration file read at start-up writes the config version and product of the firmware. It wrote `configVersion` `[-1,0]` and `targetProduct` `"---"`.
 
 #### /resetDevice
 
@@ -855,7 +860,13 @@ Description:
 
 Prohibits any motion commands towards the leaving direction from origin point, when the LIMIT switch is activated. The direction to the origin point can be configured through the browser configuration tool or by the `/setHomingDirection` command.
 
+While this is enabled, a motor running toward the switch is also stopped with a hard stop when the switch closes, in both switch modes (`/setLimitSwMode`).
+
 See also: `/getProhibitMotionOnLimitSw`, `/setHomingDirection`
+
+Changes:
+
+- v2.3.0: With the limit switch mode "user" and `/setProhibitMotionOnLimitSw` enabled, a motor running toward the switch is now stopped (hard stop) when the switch closes. Before, only the next command was refused.
 
 #### /getProhibitMotionOnLimitSw
 
@@ -936,7 +947,7 @@ Description:
 
 Get the four KVALs together.
 
-With the electromagnetic brake enabled and the voltage mode, KVAL_HOLD is raised to at least half of KVAL_RUN whenever the motor is energized again (from engaged, engaging or after `/free`), and this command returns the raised value. In the current mode TVAL_HOLD is raised instead.
+With the electromagnetic brake enabled and the voltage mode, KVAL_HOLD is raised to at least half of KVAL_RUN whenever the motor is energized again (from engaged, engaging or after `/free`), and this command returns the raised value (which is not saved). In the current mode TVAL_HOLD is raised instead.
 
 Replies and notifications (see Messages from the board):
 
@@ -1080,7 +1091,7 @@ Description:
 
 Switches the specified motor to the current drive mode.
 
-The PowerSTEP01 current mode goes up to 1/16 microsteps: a finer microstep mode is lowered to 1/16, and the stored setting (`/setMicrostepMode`, `driverSettings.stepMode`) is changed with it.
+The PowerSTEP01 current mode goes up to 1/16 microsteps: a finer microstep mode is lowered to 1/16, in the running board. The saved setting (`driverSettings.stepMode`) is not changed.
 
 Errors:
 
@@ -1093,6 +1104,7 @@ Changes:
 
 - v2.2.0: The outputs must be HiZ; otherwise `/error/command MotorNotHiZ` is replied and nothing is applied.
 - v2.2.0: The mode is changed only if the driver took it (STEP_MODE is read back); otherwise `/error/command CommandIgnored`. Before, the stored mode was changed while the driver kept the old one, so `/setKval` and `/setTval` then wrote the wrong registers.
+- v2.3.0: The microstep lowered to 1/16 is no longer saved: the saved `driverSettings.stepMode` stays.
 
 #### /setTval
 
@@ -1129,7 +1141,7 @@ Description:
 
 Get the four TVAL types together.
 
-With the electromagnetic brake enabled and the current mode, TVAL_HOLD is raised to at least half of TVAL_RUN whenever the motor is energized again (from engaged, engaging or after `/free`), and this command returns the raised value. In the voltage mode KVAL_HOLD is raised instead.
+With the electromagnetic brake enabled and the current mode, TVAL_HOLD is raised to at least half of TVAL_RUN whenever the motor is energized again (from engaged, engaging or after `/free`), and this command returns the raised value (which is not saved). In the voltage mode KVAL_HOLD is raised instead.
 
 Replies and notifications (see Messages from the board):
 
@@ -2145,11 +2157,14 @@ Description:
 
 Sets the Switch mode whether to stop the motor immediately when the LIMIT switch terminal condition is changed.
 
+Also in the "User disposal" mode, a motor running toward the switch is stopped while `/setProhibitMotionOnLimitSw` is enabled.
+
 See also: `/getLimitSwMode`
 
 Changes:
 
 - v2.2.0: The automatic hard stop at the limit switch (`SW_HARD_STOP`) is not sent to a motor whose driver is HiZ, also with the brake disabled (a hard stop energizes a HiZ driver).
+- v2.3.0: With the limit switch mode "user" and `/setProhibitMotionOnLimitSw` enabled, a motor running toward the switch is now stopped (hard stop) when the switch closes. Before, only the next command was refused.
 
 #### /getLimitSwMode
 
@@ -2350,6 +2365,7 @@ Changes:
 
 - v2.2.0: Judges its direction correctly when the home switch or the limit switch prohibits a motion (`/setProhibitMotionOnHomeSw`, `/setProhibitMotionOnLimitSw`): it is the sign of the 22-bit difference to the target, the way the driver goes (the shortest way). The direction was reversed for a target less than 2048 steps away (so a short move away from the switch was refused with `HomeSwActivating` / `LimitSwActivating` and a short move towards it was started), and wrong again beyond 2^21 steps.
 - v2.2.0: On a busy motor, the STATUS register is read with GetParam, which does not clear the latched flags. Before, it was read with GetStatus, so the status poll could miss a flag and the report (`/overCurrent`, `/stall`, `/swEvent`, `/uvlo`, ...) was lost.
+- v2.3.0: During `/homing`, cancels the homing, as `/goTo` does. The homing state was kept before: `GoUntilTimeout` with a hard stop came later, or the release from the switch overrode the new motion.
 
 #### /goMark
 
@@ -2376,6 +2392,7 @@ Changes:
 
 - v2.2.0: Judges its direction correctly when the home switch or the limit switch prohibits a motion (`/setProhibitMotionOnHomeSw`, `/setProhibitMotionOnLimitSw`): it is the sign of the 22-bit difference to the target, the way the driver goes (the shortest way). The direction was reversed for a target less than 2048 steps away (so a short move away from the switch was refused with `HomeSwActivating` / `LimitSwActivating` and a short move towards it was started), and wrong again beyond 2^21 steps.
 - v2.2.0: On a busy motor, the STATUS register is read with GetParam, which does not clear the latched flags. Before, it was read with GetStatus, so the status poll could miss a flag and the report (`/overCurrent`, `/stall`, `/swEvent`, `/uvlo`, ...) was lost.
+- v2.3.0: During `/homing`, cancels the homing, as `/goTo` does. The homing state was kept before: `GoUntilTimeout` with a hard stop came later, or the release from the switch overrode the new motion.
 
 ### Motor control
 
@@ -2496,6 +2513,7 @@ See also: `/goTo`, `/combine/goToDir`
 Changes:
 
 - v2.2.0: On a busy motor, the STATUS register is read with GetParam, which does not clear the latched flags. Before, it was read with GetStatus, so the status poll could miss a flag and the report (`/overCurrent`, `/stall`, `/swEvent`, `/uvlo`, ...) was lost.
+- v2.3.0: During `/homing`, cancels the homing, as `/goTo` does. The homing state was kept before: `GoUntilTimeout` with a hard stop came later, or the release from the switch overrode the new motion.
 
 #### /softStop
 
@@ -2706,6 +2724,10 @@ Errors:
 - `InServoMode`: Received a command which can not be executed while servo mode. **v2.2.0**: Also sent for `/goUntil`, `/goUntilRaw` and `/releaseSw`.
 
 See also: `/goToDir`
+
+Changes:
+
+- v2.3.0: During `/homing`, cancels the homing, as `/goTo` does. The homing state was kept before: `GoUntilTimeout` with a hard stop came later, or the release from the switch overrode the new motion.
 
 #### /combine/softStop
 
@@ -3074,6 +3096,8 @@ Enabling the servo mode turns off the BUSY, motor status and direction reports (
 
 With the electromagnetic brake enabled, `/enableServoMode 1` replies `BrakeEngaged` and does nothing while the brake is engaged, releasing or engaging (while stopping or after `/free` the command is executed); `/enableServoMode 0` does nothing while the brake is engaged or after `/free`.
 
+`/enableServoMode 0` does nothing to a motor that is not in the servo mode (also while it decelerates after `/softHiZ` or `/activate 0`): a motion or `/homing` keeps going.
+
 When the driver goes HiZ by itself (overcurrent shutdown, thermal shutdown, UVLO) in the servo mode, the servo mode is cancelled and `ServoModeCancelledOnHiZ` is sent (`BrakeEngagedOnHiZ` too, with the brake enabled). Enable the servo mode again with `/enableServoMode 1`; the current position becomes the target.
 
 Replies and notifications (see Messages from the board):
@@ -3096,6 +3120,7 @@ Changes:
 - v2.2.0: STEP400: the home switch and the limit switch are judged separately. A pressed home switch stops the motion towards `homingDirection` (with `/setProhibitMotionOnHomeSw` or the home switch in the hard stop mode), and a pressed limit switch stops the motion away from `homingDirection` (with `/setProhibitMotionOnLimitSw` or the limit switch in the hard stop mode), as before. While the home switch was pressed, the limit switch was not checked. Only a motor with both switches pressed behaves differently.
 - v2.2.0: The automatic hard stop at a switch event in the servo mode is not sent to a motor whose driver is HiZ.
 - v2.2.0: Cancels pending motion, also for a motor with the brake disabled: a `/goTo`, `/goToDir`, `/goHome` or `/goMark` waiting for the BUSY flag to clear (it was sent when the motor became not busy, so a stopped motor started again), the homing (its timeout sent a hard stop, which energized a motor made HiZ in the meantime) and the servo mode.
+- v2.3.0: `/enableServoMode 0` to a motor that is not in the servo mode does nothing. It stopped the motor and cancelled `/homing`.
 
 #### /setServoParam
 
@@ -3957,7 +3982,7 @@ Items of the configuration file (JSON on the microSD card). The initial value is
 ### voltageMode
 
 - `voltageMode.KVAL_HOLD` (KVAL_HOLD): int, initial value 0, per motor.
-  With the electromagnetic brake enabled, KVAL_HOLD is raised to at least half of KVAL_RUN whenever the motor is energized again; the raised value replaces the stored setting (so `/saveConfig` saves it) and is returned by `/getKval`.
+  With the electromagnetic brake enabled, KVAL_HOLD is raised to at least half of KVAL_RUN whenever the motor is energized again; the raised value is returned by `/getKval` but is not saved. **v2.3.0**: The raised KVAL_HOLD is no longer saved.
   Commands: `/setKval`, `/setHoldKval`.
 - `voltageMode.KVAL_RUN` (KVAL_RUN): int, initial value 16, per motor.
   Commands: `/setKval`, `/setRunKval`.
@@ -3983,7 +4008,7 @@ Items of the configuration file (JSON on the microSD card). The initial value is
 ### currentMode
 
 - `currentMode.TVAL_HOLD` (TVAL_HOLD): int, initial value 0 (78.125mA), per motor.
-  Available on STEP400 only. With the electromagnetic brake enabled, TVAL_HOLD is raised to at least half of TVAL_RUN whenever the motor is energized again; the raised value replaces the stored setting (so `/saveConfig` saves it) and is returned by `/getTval`.
+  Available on STEP400 only. With the electromagnetic brake enabled, TVAL_HOLD is raised to at least half of TVAL_RUN whenever the motor is energized again; the raised value is returned by `/getTval` but is not saved. **v2.3.0**: The raised TVAL_HOLD is no longer saved.
   Commands: `/setTval`, `/setHoldTval`.
 - `currentMode.TVAL_RUN` (TVAL_RUN): int, initial value 16 (1.328A), per motor.
   Available on STEP400 only.

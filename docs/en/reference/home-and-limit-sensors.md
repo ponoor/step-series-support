@@ -381,6 +381,8 @@ Always
 
 Sets the Switch mode whether to stop the motor immediately when the LIMIT switch terminal condition is changed.
 
+Also in the "User disposal" mode, a motor running toward the switch is stopped while [`/setProhibitMotionOnLimitSw`](alarm-settings.md#setprohibitmotiononlimitsw) is enabled.
+
 #### Initial value
 
 - `SW_MODE`: true (User disposal (Does not stop)) ([driverSettings.limitSwMode](../connections/configuration-items.md#driversettings-limitswmode))
@@ -392,6 +394,7 @@ Sets the Switch mode whether to stop the motor immediately when the LIMIT switch
 #### Changes
 
 - **v2.2.0**: The automatic hard stop at the limit switch (`SW_HARD_STOP`) is not sent to a motor whose driver is HiZ, also with the brake disabled (a hard stop energizes a HiZ driver).
+- **v2.3.0**: With the limit switch mode "user" and [`/setProhibitMotionOnLimitSw`](alarm-settings.md#setprohibitmotiononlimitsw) enabled, a motor running toward the switch is now stopped (hard stop) when the switch closes. Before, only the next command was refused.
 <!-- generated:end osc /setLimitSwMode -->
 
 <!-- osc: /getLimitSwMode -->

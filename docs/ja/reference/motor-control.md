@@ -183,6 +183,7 @@ title: モータの制御
 #### 変更
 
 - **v2.2.0**: BUSYのモータでは、ラッチされたフラグを消さないGetParamでSTATUSレジスタを読みます。以前はGetStatusで読んでいたため、STATUSレジスタの読み出しがフラグを見逃し、通知（`/overCurrent`、`/stall`、`/swEvent`、`/uvlo`など）が失われることがありました。
+- **v2.3.0**: [`/homing`](homing.md#homing)の実行中に送ると、[`/goTo`](motor-control.md#goto)と同じく原点復帰を取り消します。以前は原点復帰の状態が残り、後から`GoUntilTimeout`と即停止が起きたり、スイッチからの解除の動作が新しい動作を上書きしたりしていました。
 <!-- generated:end osc /goToDir -->
 
 ## モータの停止 {#stops}
@@ -541,6 +542,10 @@ title: モータの制御
 #### 関連
 
 [`/goToDir`](motor-control.md#gotodir)
+
+#### 変更
+
+- **v2.3.0**: [`/homing`](homing.md#homing)の実行中に送ると、[`/goTo`](motor-control.md#goto)と同じく原点復帰を取り消します。以前は原点復帰の状態が残り、後から`GoUntilTimeout`と即停止が起きたり、スイッチからの解除の動作が新しい動作を上書きしたりしていました。
 <!-- generated:end osc /combine/goToDir -->
 
 <!-- osc: /combine/softStop -->

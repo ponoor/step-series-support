@@ -102,7 +102,7 @@ Always
 
 Get the four KVALs together.
 
-With the electromagnetic brake enabled and the voltage mode, KVAL_HOLD is raised to at least half of KVAL_RUN whenever the motor is energized again (from engaged, engaging or after [`/free`](brake.md#free)), and this command returns the raised value. In the current mode TVAL_HOLD is raised instead.
+With the electromagnetic brake enabled and the voltage mode, KVAL_HOLD is raised to at least half of KVAL_RUN whenever the motor is energized again (from engaged, engaging or after [`/free`](brake.md#free)), and this command returns the raised value (which is not saved). In the current mode TVAL_HOLD is raised instead.
 
 #### Response
 
@@ -352,7 +352,7 @@ High Z state
 
 Switches the specified motor to the current drive mode.
 
-The PowerSTEP01 current mode goes up to 1/16 microsteps: a finer microstep mode is lowered to 1/16, and the stored setting ([`/setMicrostepMode`](motor-driver-settings.md#setmicrostepmode), `driverSettings.stepMode`) is changed with it.
+The PowerSTEP01 current mode goes up to 1/16 microsteps: a finer microstep mode is lowered to 1/16, in the running board. The saved setting (`driverSettings.stepMode`) is not changed.
 
 #### Errors
 
@@ -367,6 +367,7 @@ The PowerSTEP01 current mode goes up to 1/16 microsteps: a finer microstep mode 
 
 - **v2.2.0**: The outputs must be HiZ; otherwise `/error/command MotorNotHiZ` is replied and nothing is applied.
 - **v2.2.0**: The mode is changed only if the driver took it (STEP_MODE is read back); otherwise `/error/command CommandIgnored`. Before, the stored mode was changed while the driver kept the old one, so [`/setKval`](voltage-and-current-mode-settings.md#setkval) and [`/setTval`](voltage-and-current-mode-settings.md#settval) then wrote the wrong registers.
+- **v2.3.0**: The microstep lowered to 1/16 is no longer saved: the saved `driverSettings.stepMode` stays.
 <!-- generated:end osc /setCurrentMode -->
 
 <!-- osc: /setTval -->
@@ -438,7 +439,7 @@ Always
 
 Get the four TVAL types together.
 
-With the electromagnetic brake enabled and the current mode, TVAL_HOLD is raised to at least half of TVAL_RUN whenever the motor is energized again (from engaged, engaging or after [`/free`](brake.md#free)), and this command returns the raised value. In the voltage mode KVAL_HOLD is raised instead.
+With the electromagnetic brake enabled and the current mode, TVAL_HOLD is raised to at least half of TVAL_RUN whenever the motor is energized again (from engaged, engaging or after [`/free`](brake.md#free)), and this command returns the raised value (which is not saved). In the voltage mode KVAL_HOLD is raised instead.
 
 #### Response
 

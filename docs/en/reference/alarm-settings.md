@@ -582,6 +582,8 @@ Always
 
 Prohibits any motion commands towards the leaving direction from origin point, when the LIMIT switch is activated. The direction to the origin point can be configured through the browser configuration tool or by the `/setHomingDirection` command.
 
+While this is enabled, a motor running toward the switch is also stopped with a hard stop when the switch closes, in both switch modes ([`/setLimitSwMode`](home-and-limit-sensors.md#setlimitswmode)).
+
 #### Initial value
 
 - `enable`: false (Allow) ([driverSettings.prohibitMotionOnLimitSw](../connections/configuration-items.md#driversettings-prohibitmotiononlimitsw))
@@ -589,6 +591,10 @@ Prohibits any motion commands towards the leaving direction from origin point, w
 #### See also
 
 [`/getProhibitMotionOnLimitSw`](alarm-settings.md#getprohibitmotiononlimitsw), [`/setHomingDirection`](homing.md#sethomingdirection)
+
+#### Changes
+
+- **v2.3.0**: With the limit switch mode "user" and `/setProhibitMotionOnLimitSw` enabled, a motor running toward the switch is now stopped (hard stop) when the switch closes. Before, only the next command was refused.
 <!-- generated:end osc /setProhibitMotionOnLimitSw -->
 
 <!-- osc: /getProhibitMotionOnLimitSw -->

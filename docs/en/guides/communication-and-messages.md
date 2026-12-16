@@ -95,7 +95,7 @@ The USB serial port shows the MAC address of the destination and more about the 
 | [`/getConfigName`](../reference/system-settings.md#getconfigname) | - | Returns `/configName`: the configuration name, whether the microSD card could be used, whether a configuration file was opened and parsed, and the path of the file. |
 | [`/reportError`](../reference/system-settings.md#reporterror) | (bool)enable | Enables or disables the automatic message notification for `/error/command` and `/error/osc`. |
 | [`/setConfigName`](../reference/system-settings.md#setconfigname) | (string)configName | Sets the configuration name stored in the device. |
-| [`/saveConfig`](../reference/system-settings.md#saveconfig) | - | Saves the current running configuration to the microSD card as a JSON file. |
+| [`/saveConfig`](../reference/system-settings.md#saveconfig) | - | Saves the settings to the microSD card as a JSON file. |
 | [`/resetDevice`](../reference/system-settings.md#resetdevice) | - | Resets the entire device. |
 | [`/setPositionReportInterval`](../reference/motor-driver-settings.md#setpositionreportinterval) | (int)motorID (int)interval | Send the current position (`ABS_POS`) of the specified motor with the specified interval. |
 | [`/setPositionListReportInterval`](../reference/motor-driver-settings.md#setpositionlistreportinterval) | (int)interval | Send a single message with a list of the current position (`ABS_POS`) of all motors with the specified interval. |

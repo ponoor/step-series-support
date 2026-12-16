@@ -579,8 +579,10 @@ settings:
     default: 0
     commands: [/setKval, /setHoldKval]
     description:
-      en: With the electromagnetic brake enabled, KVAL_HOLD is raised to at least half of KVAL_RUN whenever the motor is energized again; the raised value replaces the stored setting (so `/saveConfig` saves it) and is returned by [[/getKval]].
-      ja: "電磁ブレーキが有効なとき、モータが再び励磁されるたびに、KVAL_HOLDがKVAL_RUNの半分以上に引き上げられます。引き上げられた値は保存されている設定を置き換えるため（`/saveConfig`で保存されます）、[[/getKval]]でも返されます。"
+      en: With the electromagnetic brake enabled, KVAL_HOLD is raised to at least half of KVAL_RUN whenever the motor is energized again; the raised value is returned by [[/getKval]] but is not saved.
+      ja: "電磁ブレーキが有効なとき、モータが再び励磁されるたびに、KVAL_HOLDがKVAL_RUNの半分以上に引き上げられます。引き上げられた値は[[/getKval]]で返されますが、保存はされません。"
+    changes:
+      - {version: "2.3.0", en: "The raised KVAL_HOLD is no longer saved.", ja: "引き上げられたKVAL_HOLDは、保存されなくなりました。"}
 
   - key: voltageMode.KVAL_RUN
     section: voltageMode
@@ -675,8 +677,10 @@ settings:
     current_step_mA: 78.125
     commands: [/setTval, /setHoldTval]
     description:
-      en: With the electromagnetic brake enabled, TVAL_HOLD is raised to at least half of TVAL_RUN whenever the motor is energized again; the raised value replaces the stored setting (so `/saveConfig` saves it) and is returned by [[/getTval]].
-      ja: "電磁ブレーキが有効なとき、モータが再び励磁されるたびに、TVAL_HOLDがTVAL_RUNの半分以上に引き上げられます。引き上げられた値は保存されている設定を置き換えるため（`/saveConfig`で保存されます）、[[/getTval]]でも返されます。"
+      en: With the electromagnetic brake enabled, TVAL_HOLD is raised to at least half of TVAL_RUN whenever the motor is energized again; the raised value is returned by [[/getTval]] but is not saved.
+      ja: "電磁ブレーキが有効なとき、モータが再び励磁されるたびに、TVAL_HOLDがTVAL_RUNの半分以上に引き上げられます。引き上げられた値は[[/getTval]]で返されますが、保存はされません。"
+    changes:
+      - {version: "2.3.0", en: "The raised TVAL_HOLD is no longer saved.", ja: "引き上げられたTVAL_HOLDは、保存されなくなりました。"}
 
   - key: currentMode.TVAL_RUN
     section: currentMode
@@ -775,13 +779,13 @@ commands:
     description:
       en: |
         Sets the destination IP address (`destIp`) to where the device should send messages to, when it replies to a query or report internal state changes, etc.
-        The board sets the `destIp` to the sender of this message.
+        The board sets the `destIp` to the sender of this message. The address is not saved: [[/saveConfig]] keeps the `destIp` of the file.
 
         Until the board receives `/setDestIp`, it sends nothing to the destination (except the broadcast [[/booted]]), so send this command first. When [[network.canSendMsgBeforeDestIp]] is enabled in the configuration, it sends to [[network.destIp]] from the start.
 
         To resolve the MAC address, the board sends one byte of UDP to port 9 (discard) of the broadcast address and one byte to port 9 (discard) of the destination; a Mac answers with ICMP port unreachable, which has no effect on the board. To check that the board is alive, use a command with a reply such as [[/getVersion]], not `/setDestIp`.
       ja: |-
-        モータの状態に変化があったときに通知するメッセージや、問い合わせへ返信するメッセージなどの送り先IPアドレス（`destIp`）を指定します。このメッセージを送信したIPアドレスを`destIp`に設定します。
+        モータの状態に変化があったときに通知するメッセージや、問い合わせへ返信するメッセージなどの送り先IPアドレス（`destIp`）を指定します。このメッセージを送信したIPアドレスを`destIp`に設定します。このアドレスは保存されません。[[/saveConfig]]は、ファイルの`destIp`をそのまま残します。
 
         `/setDestIp`を受信するまで、ボードは送信先へ何も送信しません（ブロードキャストの[[/booted]]を除く）。最初にこのコマンドを送信してください。設定で[[network.canSendMsgBeforeDestIp]]が有効なときは、起動時から[[network.destIp]]へ送信します。
 
@@ -792,6 +796,7 @@ commands:
       - {version: "2.2.0", en: "Messages to the destination (replies, reports, errors) are dropped while the MAC address is being resolved (up to a few seconds). The broadcast `/booted` is still sent.", ja: "MACアドレスの解決中（最大数秒）は、送信先へのメッセージ（返信、通知、エラー）は破棄されます。ブロードキャストの`/booted`は送信されます。"}
       - {version: "2.2.0", en: "A `/setDestIp` from a different device with the same IP address (another PC or network adapter), sent 1.5 s or more after the last packet from the old one, now makes the board send to the new device. Before, the board kept sending to the old MAC address until it was restarted.", ja: "同じIPアドレスの別のデバイス（別のPCやネットワークアダプタ）から、元のデバイスからの最後のパケットの1.5秒以上後に`/setDestIp`を受け取ると、ボードは新しいデバイスへ送信するようになります。以前は、ボードが再起動するまで古いMACアドレスへ送信し続けていました。"}
       - {version: "2.2.0", en: "A send to a destination that has never answered ARP (for example a wrong destination address) blocks the processing for about 41 ms (1.6 s or more before). It no longer happens for every message: the sends to that destination are paused for 1 s: the messages in that time are dropped, not sent later. A packet received from that destination resumes the sends at once. The broadcast `/booted` is not affected.", ja: "ARPの応答が一度もない送信先（たとえば誤った送信先アドレス）への送信は、処理を約41ms止めます（以前は1.6秒以上）。これがメッセージごとに起きることはなくなり、その送信先への送信を1秒間止めます。その間のメッセージは破棄され、後から送られることはありません。その送信先からパケットを受信すると、送信はすぐに再開します。ブロードキャストの`/booted`は影響を受けません。"}
+      - {version: "2.3.0", en: "The address set by `/setDestIp` is no longer saved by [[/saveConfig]].", ja: "`/setDestIp`で指定したアドレスは、[[/saveConfig]]で保存されなくなりました。"}
 
   - address: /getVersion
     group: system
@@ -846,13 +851,17 @@ commands:
     timing: always
     description:
       en: |-
-        Saves the current running configuration to the microSD card as a JSON file. The file is the one read at start-up, or `/config.txt` if no file was read. The path can be changed with `F<path>` over USB serial.
+        Saves the settings to the microSD card as a JSON file. The file is the one read at start-up, or `/config.txt` if no file was read. The path can be changed with `F<path>` over USB serial, to a name that the board reads at start-up: `/config.txt`, or a `*.json` file in the root folder whose name does not start with `.`, at most 63 bytes, without `"` or `\`.
+
+        What is saved is the board's copy of the settings, which is kept apart from the running values. The set commands of OSC change both, so the values set over OSC are saved. Values that the firmware changes by itself are not saved: the reports switched off by the servo mode, KVAL_HOLD / TVAL_HOLD raised for the brake release, the microstep lowered to 1/16 by the current mode, and the address set by [[/setDestIp]] (`destIp` of the file stays).
 
         The configuration is written to a hidden temporary file `.<name>.tmp` in the same folder first, and the saved file is replaced only after that has been written. A save that fails while the temporary file is being written leaves the saved file as it was.
 
         The card is checked only at start-up. With no usable card at start-up (a card inserted afterwards, or an exFAT card) the reply is `No SD card`; with a card removed after start-up, a full card or a missing folder it is `SD open failed`. The saved configuration is applied at the next start-up.
       ja: |-
-        使用中の設定を、JSONファイルとしてmicroSDカードに保存します。保存先は、起動時に読み込んだファイルです。ファイルを読み込まなかったときは`/config.txt`です。USBシリアルの`F<path>`で、保存先のパスを変えられます。
+        設定を、JSONファイルとしてmicroSDカードに保存します。保存先は、起動時に読み込んだファイルです。ファイルを読み込まなかったときは`/config.txt`です。USBシリアルの`F<path>`で、保存先のパスを変えられます。指定できるのは、ボードが起動時に読み込む名前だけです: `/config.txt`か、ルートフォルダにあって名前が`.`で始まらない`*.json`ファイル（63バイトまで、`"`と`\`は使えません）。
+
+        保存されるのは、ボードが使用中の値とは別に持っている設定の写しです。OSCの設定コマンドは使用中の値と写しの両方を変えるので、OSCで設定した値は保存されます。ファームウェアが自分で変えた値は保存されません: サーボモードでオフになった通知、ブレーキの解放のために引き上げたKVAL_HOLD／TVAL_HOLD、電流モードで1/16に下げたマイクロステップ、[[/setDestIp]]で指定したアドレス（ファイルの`destIp`はそのままです）。
 
         設定は、まず同じフォルダの隠しファイル`.<名前>.tmp`に書き込み、書き込みが終わってから、保存先のファイルを置き換えます。一時ファイルへの書き込みに失敗したときは、保存先のファイルは元のままです。
 
@@ -865,6 +874,8 @@ commands:
     changes:
       - {version: "2.2.0", en: "The configuration is written to a hidden temporary file `.<name>.tmp` in the same folder, and the saved file is replaced only after the temporary file has been written and closed. A save that fails (the card or the folder is full, the folder does not exist, a write error) leaves the saved file as it was and replies `SD open failed`. Before, the old file was deleted first, so a failed save left no configuration file on the card. If the power is cut after the old file is deleted and before the new one is renamed, or if the rename fails (`SD open failed`), only the temporary file remains (there is no recovery at start-up). Its name starts with `.`, so it is not read as a configuration file (see [[/configName]]).", ja: "設定を同じフォルダの隠しファイル`.<名前>.tmp`に書き込み、一時ファイルの書き込みと閉じる処理が終わってから、保存先のファイルを置き換えます。保存に失敗したとき（カードやフォルダがいっぱい、フォルダがない、書き込みエラー）は、保存先のファイルは元のままで、`SD open failed`を返します。以前は、先に古いファイルを削除していたため、保存に失敗するとカードに設定ファイルが残りませんでした。古いファイルを削除してから新しいファイルの名前を変えるまでの間に電源が切れたとき、または名前の変更に失敗したとき（`SD open failed`を返します）は、一時ファイルだけが残ります（起動時の回復はありません）。一時ファイルの名前は`.`で始まるため、設定ファイルとしては読み込まれません（[[/configName]]を参照）。"}
       - {version: "2.2.0", en: "Arduino IDE build: saving to an exFAT card (SDXC, 64 GB or more by default) deleted the file on the card and replied `SD open failed`. Now the Arduino IDE build is the same as the PlatformIO build: an exFAT card is not used (`No SD card`) and nothing on it is touched. Format the card as FAT16 or FAT32.", ja: "Arduino IDE版では、exFATのカード（既定ではSDXCの64GB以上）に保存すると、カード上のファイルが消え、`SD open failed`が返っていました。今は、PlatformIO版と同じように、exFATのカードは使われず（`No SD card`）、カードの中身には何もしません。カードはFAT16またはFAT32でフォーマットしてください。"}
+      - {version: "2.3.0", en: "Saves the copy of the settings kept apart from the running values. Values that the firmware changes by itself (the reports switched off by the servo mode, KVAL_HOLD / TVAL_HOLD raised for the brake release, the microstep lowered to 1/16 by the current mode, the address set by [[/setDestIp]]) are no longer saved.", ja: "使用中の値とは別に持つ、設定の写しを保存します。ファームウェアが自分で変えた値（サーボモードでオフになった通知、ブレーキの解放のために引き上げたKVAL_HOLD／TVAL_HOLD、電流モードで1/16に下げたマイクロステップ、[[/setDestIp]]で指定したアドレス）は、保存されなくなりました。"}
+      - {version: "2.3.0", en: "A save without a configuration file read at start-up writes the config version and product of the firmware. It wrote `configVersion` `[-1,0]` and `targetProduct` `\"---\"`.", ja: "起動時に設定ファイルを読み込まなかったときの保存では、ファームウェアの設定ファイルの形式のバージョンと機種名を書きます。以前は`configVersion`に`[-1,0]`、`targetProduct`に`\"---\"`を書いていました。"}
     see_also: [/configName, /setConfigName]
 
   - address: /resetDevice
@@ -1470,8 +1481,16 @@ commands:
     boards: [STEP400]
     timing: always
     description:
-      en: Prohibits any motion commands towards the leaving direction from origin point, when the LIMIT switch is activated. The direction to the origin point can be configured through the browser configuration tool or by the `/setHomingDirection` command.
-      ja: LIMITスイッチがオンの状態で、原点復帰方向の逆方向へのモーションコマンドを禁止します。原点復帰方向はブラウザ設定ツールや`/setHomingDirection`で設定できます。
+      en: |-
+        Prohibits any motion commands towards the leaving direction from origin point, when the LIMIT switch is activated. The direction to the origin point can be configured through the browser configuration tool or by the `/setHomingDirection` command.
+
+        While this is enabled, a motor running toward the switch is also stopped with a hard stop when the switch closes, in both switch modes ([[/setLimitSwMode]]).
+      ja: |-
+        LIMITスイッチがオンの状態で、原点復帰方向の逆方向へのモーションコマンドを禁止します。原点復帰方向はブラウザ設定ツールや`/setHomingDirection`で設定できます。
+
+        有効な間は、スイッチに向かって動いているモータを、スイッチがオンになったときに即停止します。スイッチの動作の設定（[[/setLimitSwMode]]）がどちらでも同じです。
+    changes:
+      - {version: "2.3.0", en: "With the limit switch mode \"user\" and [[/setProhibitMotionOnLimitSw]] enabled, a motor running toward the switch is now stopped (hard stop) when the switch closes. Before, only the next command was refused.", ja: "LIMITスイッチの動作がUser disposalで、[[/setProhibitMotionOnLimitSw]]が有効なとき、スイッチに向かって動いているモータを、スイッチがオンになったときに即停止します。以前は、次のコマンドを拒否するだけでした。"}
     see_also: [/getProhibitMotionOnLimitSw, /setHomingDirection]
 
   - address: /getProhibitMotionOnLimitSw
@@ -1553,11 +1572,11 @@ commands:
       en: |-
         Get the four KVALs together.
 
-        With the electromagnetic brake enabled and the voltage mode, KVAL_HOLD is raised to at least half of KVAL_RUN whenever the motor is energized again (from engaged, engaging or after [[/free]]), and this command returns the raised value. In the current mode TVAL_HOLD is raised instead.
+        With the electromagnetic brake enabled and the voltage mode, KVAL_HOLD is raised to at least half of KVAL_RUN whenever the motor is energized again (from engaged, engaging or after [[/free]]), and this command returns the raised value (which is not saved). In the current mode TVAL_HOLD is raised instead.
       ja: |-
         KVAL4種をまとめて取得します。
 
-        電磁ブレーキが有効で電圧モードのとき、モータが再び励磁されるたびに（保持、保持への移行中、`/free`の後から）KVAL_HOLDがKVAL_RUNの半分以上に引き上げられ、このコマンドは引き上げられた値を返します。電流モードでは、代わりにTVAL_HOLDが引き上げられます。
+        電磁ブレーキが有効で電圧モードのとき、モータが再び励磁されるたびに（保持、保持への移行中、`/free`の後から）KVAL_HOLDがKVAL_RUNの半分以上に引き上げられ、このコマンドは引き上げられた値（保存はされません）を返します。電流モードでは、代わりにTVAL_HOLDが引き上げられます。
     response: [/kval]
     changes:
       - {version: "2.2.0", en: "Returns the settings (what [[/setKval]] sets and `/saveConfig` saves) instead of the driver registers. In the current mode the KVAL registers keep the value from before; in the voltage mode they are the registers. KVAL_HOLD raised for a motor with the electromagnetic brake is returned too. STEP800: the reply is the same as before.", ja: "ドライバのレジスタではなく、設定（[[/setKval]]で設定し、`/saveConfig`で保存される値）を返します。電流モードではKVALのレジスタは以前の値のままで、電圧モードではレジスタの値です。電磁ブレーキのモータで引き上げられたKVAL_HOLDも返されます。STEP800の返信は以前と同じです。"}
@@ -1723,15 +1742,16 @@ commands:
       en: |-
         Switches the specified motor to the current drive mode.
 
-        The PowerSTEP01 current mode goes up to 1/16 microsteps: a finer microstep mode is lowered to 1/16, and the stored setting ([[/setMicrostepMode]], `driverSettings.stepMode`) is changed with it.
+        The PowerSTEP01 current mode goes up to 1/16 microsteps: a finer microstep mode is lowered to 1/16, in the running board. The saved setting (`driverSettings.stepMode`) is not changed.
       ja: |-
         指定したモータを電流モードに切り替えます。
 
-        PowerSTEP01の電流モードは1/16マイクロステップまでです。それより細かいマイクロステップモードは1/16に下げられ、保存されている設定（[[/setMicrostepMode]]、`driverSettings.stepMode`）も一緒に変わります。
+        PowerSTEP01の電流モードは1/16マイクロステップまでです。それより細かいマイクロステップモードは1/16に下げられ、下がるのは使用中の値だけで、保存する設定（`driverSettings.stepMode`）は変わりません。
     errors: [MotorNotHiZ, CommandIgnored]
     changes:
       - {version: "2.2.0", en: "The outputs must be HiZ; otherwise `/error/command MotorNotHiZ` is replied and nothing is applied.", ja: "出力は無励磁でなければなりません。そうでないときは`/error/command MotorNotHiZ`を返し、何も適用されません。"}
       - {version: "2.2.0", en: "The mode is changed only if the driver took it (STEP_MODE is read back); otherwise `/error/command CommandIgnored`. Before, the stored mode was changed while the driver kept the old one, so [[/setKval]] and [[/setTval]] then wrote the wrong registers.", ja: "ドライバがモードを受け付けたとき（STEP_MODEを読み戻して確認します）だけモードを変更します。そうでないときは`/error/command CommandIgnored`を返します。以前は、ドライバが元のモードのままなのに保存されるモードだけが変わっていたため、その後の[[/setKval]]と[[/setTval]]が誤ったレジスタに書き込んでいました。"}
+      - {version: "2.3.0", en: "The microstep lowered to 1/16 is no longer saved: the saved `driverSettings.stepMode` stays.", ja: "1/16に下げたマイクロステップは保存されなくなりました。保存する`driverSettings.stepMode`は変わりません。"}
     see_also: [/setVoltageMode, /setMicrostepMode]
 
   - address: /setTval
@@ -1795,11 +1815,11 @@ commands:
       en: |-
         Get the four TVAL types together.
 
-        With the electromagnetic brake enabled and the current mode, TVAL_HOLD is raised to at least half of TVAL_RUN whenever the motor is energized again (from engaged, engaging or after [[/free]]), and this command returns the raised value. In the voltage mode KVAL_HOLD is raised instead.
+        With the electromagnetic brake enabled and the current mode, TVAL_HOLD is raised to at least half of TVAL_RUN whenever the motor is energized again (from engaged, engaging or after [[/free]]), and this command returns the raised value (which is not saved). In the voltage mode KVAL_HOLD is raised instead.
       ja: |-
         TVAL4種をまとめて取得します。
 
-        電磁ブレーキが有効で電流モードのとき、モータが再び励磁されるたびに（保持、保持への移行中、`/free`の後から）TVAL_HOLDがTVAL_RUNの半分以上に引き上げられ、このコマンドは引き上げられた値を返します。電圧モードでは、代わりにKVAL_HOLDが引き上げられます。
+        電磁ブレーキが有効で電流モードのとき、モータが再び励磁されるたびに（保持、保持への移行中、`/free`の後から）TVAL_HOLDがTVAL_RUNの半分以上に引き上げられ、このコマンドは引き上げられた値（保存はされません）を返します。電圧モードでは、代わりにKVAL_HOLDが引き上げられます。
     response: [/tval]
     changes:
       - {version: "2.2.0", en: "Returns the settings (what [[/setTval]] sets and `/saveConfig` saves) instead of the driver registers. In the voltage mode the TVAL registers keep the value from before. TVAL_HOLD raised for a motor with the electromagnetic brake is returned too.", ja: "ドライバのレジスタではなく、設定（[[/setTval]]で設定し、`/saveConfig`で保存される値）を返します。電圧モードではTVALのレジスタは以前の値のままです。電磁ブレーキのモータで引き上げられたTVAL_HOLDも返されます。"}
@@ -2717,10 +2737,17 @@ commands:
     boards: [STEP400]
     timing: always
     description:
-      en: Sets the Switch mode whether to stop the motor immediately when the LIMIT switch terminal condition is changed.
-      ja: LIMIT端子に入力があった際に即停止するかどうか（Switch mode）を指定します。
+      en: |-
+        Sets the Switch mode whether to stop the motor immediately when the LIMIT switch terminal condition is changed.
+
+        Also in the "User disposal" mode, a motor running toward the switch is stopped while [[/setProhibitMotionOnLimitSw]] is enabled.
+      ja: |-
+        LIMIT端子に入力があった際に即停止するかどうか（Switch mode）を指定します。
+
+        User disposalでも、[[/setProhibitMotionOnLimitSw]]が有効な間は、スイッチに向かって動いているモータは停止します。
     changes:
       - {version: "2.2.0", en: "The automatic hard stop at the limit switch (`SW_HARD_STOP`) is not sent to a motor whose driver is HiZ, also with the brake disabled (a hard stop energizes a HiZ driver).", ja: "ドライバが無励磁のモータには、LIMITスイッチでの自動の即停止（`SW_HARD_STOP`）を送りません。電磁ブレーキが無効でも同じです（即停止は無励磁のドライバを励磁してしまうため）。"}
+      - {version: "2.3.0", en: "With the limit switch mode \"user\" and [[/setProhibitMotionOnLimitSw]] enabled, a motor running toward the switch is now stopped (hard stop) when the switch closes. Before, only the next command was refused.", ja: "LIMITスイッチの動作がUser disposalで、[[/setProhibitMotionOnLimitSw]]が有効なとき、スイッチに向かって動いているモータを、スイッチがオンになったときに即停止します。以前は、次のコマンドを拒否するだけでした。"}
     see_also: [/getLimitSwMode]
 
   - address: /getLimitSwMode
@@ -2886,6 +2913,7 @@ commands:
     changes:
       - {version: "2.2.0", en: "Judges its direction correctly when the home switch or the limit switch prohibits a motion ([[/setProhibitMotionOnHomeSw]], [[/setProhibitMotionOnLimitSw]]): it is the sign of the 22-bit difference to the target, the way the driver goes (the shortest way). The direction was reversed for a target less than 2048 steps away (so a short move away from the switch was refused with `HomeSwActivating` / `LimitSwActivating` and a short move towards it was started), and wrong again beyond 2^21 steps.", ja: "HOMEスイッチまたはLIMITスイッチが動作を禁止する場合（[[/setProhibitMotionOnHomeSw]]、[[/setProhibitMotionOnLimitSw]]）の方向を、正しく判定します。目標との22ビットの差の符号で決まり、ドライバが進む向き（最短経路）と同じです。以前は、目標が2048ステップ未満の距離にあると方向が逆になり（スイッチから離れる短い移動が`HomeSwActivating` / `LimitSwActivating`で拒否され、スイッチに向かう短い移動が開始されていました）、2^21ステップを超えるとまた誤っていました。"}
       - {version: "2.2.0", en: "On a busy motor, the STATUS register is read with GetParam, which does not clear the latched flags. Before, it was read with GetStatus, so the status poll could miss a flag and the report (`/overCurrent`, `/stall`, `/swEvent`, `/uvlo`, ...) was lost.", ja: "BUSYのモータでは、ラッチされたフラグを消さないGetParamでSTATUSレジスタを読みます。以前はGetStatusで読んでいたため、STATUSレジスタの読み出しがフラグを見逃し、通知（`/overCurrent`、`/stall`、`/swEvent`、`/uvlo`など）が失われることがありました。"}
+      - {version: "2.3.0", en: "During [[/homing]], cancels the homing, as [[/goTo]] does. The homing state was kept before: `GoUntilTimeout` with a hard stop came later, or the release from the switch overrode the new motion.", ja: "[[/homing]]の実行中に送ると、[[/goTo]]と同じく原点復帰を取り消します。以前は原点復帰の状態が残り、後から`GoUntilTimeout`と即停止が起きたり、スイッチからの解除の動作が新しい動作を上書きしたりしていました。"}
 
   - address: /goMark
     group: position
@@ -2898,6 +2926,7 @@ commands:
     changes:
       - {version: "2.2.0", en: "Judges its direction correctly when the home switch or the limit switch prohibits a motion ([[/setProhibitMotionOnHomeSw]], [[/setProhibitMotionOnLimitSw]]): it is the sign of the 22-bit difference to the target, the way the driver goes (the shortest way). The direction was reversed for a target less than 2048 steps away (so a short move away from the switch was refused with `HomeSwActivating` / `LimitSwActivating` and a short move towards it was started), and wrong again beyond 2^21 steps.", ja: "HOMEスイッチまたはLIMITスイッチが動作を禁止する場合（[[/setProhibitMotionOnHomeSw]]、[[/setProhibitMotionOnLimitSw]]）の方向を、正しく判定します。目標との22ビットの差の符号で決まり、ドライバが進む向き（最短経路）と同じです。以前は、目標が2048ステップ未満の距離にあると方向が逆になり（スイッチから離れる短い移動が`HomeSwActivating` / `LimitSwActivating`で拒否され、スイッチに向かう短い移動が開始されていました）、2^21ステップを超えるとまた誤っていました。"}
       - {version: "2.2.0", en: "On a busy motor, the STATUS register is read with GetParam, which does not clear the latched flags. Before, it was read with GetStatus, so the status poll could miss a flag and the report (`/overCurrent`, `/stall`, `/swEvent`, `/uvlo`, ...) was lost.", ja: "BUSYのモータでは、ラッチされたフラグを消さないGetParamでSTATUSレジスタを読みます。以前はGetStatusで読んでいたため、STATUSレジスタの読み出しがフラグを見逃し、通知（`/overCurrent`、`/stall`、`/swEvent`、`/uvlo`など）が失われることがありました。"}
+      - {version: "2.3.0", en: "During [[/homing]], cancels the homing, as [[/goTo]] does. The homing state was kept before: `GoUntilTimeout` with a hard stop came later, or the release from the switch overrode the new motion.", ja: "[[/homing]]の実行中に送ると、[[/goTo]]と同じく原点復帰を取り消します。以前は原点復帰の状態が残り、後から`GoUntilTimeout`と即停止が起きたり、スイッチからの解除の動作が新しい動作を上書きしたりしていました。"}
     see_also: [/setMark]
 
   # ---------------------------------------------------------------------------
@@ -3006,6 +3035,7 @@ commands:
     errors: [BrakeEngaged, HomeSwActivating, LimitSwActivating, InServoMode]
     changes:
       - {version: "2.2.0", en: "On a busy motor, the STATUS register is read with GetParam, which does not clear the latched flags. Before, it was read with GetStatus, so the status poll could miss a flag and the report (`/overCurrent`, `/stall`, `/swEvent`, `/uvlo`, ...) was lost.", ja: "BUSYのモータでは、ラッチされたフラグを消さないGetParamでSTATUSレジスタを読みます。以前はGetStatusで読んでいたため、STATUSレジスタの読み出しがフラグを見逃し、通知（`/overCurrent`、`/stall`、`/swEvent`、`/uvlo`など）が失われることがありました。"}
+      - {version: "2.3.0", en: "During [[/homing]], cancels the homing, as [[/goTo]] does. The homing state was kept before: `GoUntilTimeout` with a hard stop came later, or the release from the switch overrode the new motion.", ja: "[[/homing]]の実行中に送ると、[[/goTo]]と同じく原点復帰を取り消します。以前は原点復帰の状態が残り、後から`GoUntilTimeout`と即停止が起きたり、スイッチからの解除の動作が新しい動作を上書きしたりしていました。"}
     see_also: [/goTo, /combine/goToDir]
 
   - address: /softStop
@@ -3181,6 +3211,8 @@ commands:
         Same as [[/goToDir]] for two motors. A position outside the range is not rejected. A position above 4,194,303 is limited to 4,194,303 by the driver library, which the driver reads as -1. Any other position is cut to its lower 22 bits and read as a signed number: 2,097,152 becomes -2,097,152 and -2,097,153 becomes 2,097,151.
       ja: "2つのモータに対する[[/goToDir]]と同じです。範囲外の位置は拒否されません。4,194,303を超える位置は、ドライバライブラリによって4,194,303に制限され、ドライバはこれを-1として読みます。それ以外の位置は、下位22ビットだけが使われ、符号付きの数として読まれます。2,097,152は-2,097,152に、-2,097,153は2,097,151になります。"
     errors: [BrakeEngaged, HomeSwActivating, LimitSwActivating, InServoMode]
+    changes:
+      - {version: "2.3.0", en: "During [[/homing]], cancels the homing, as [[/goTo]] does. The homing state was kept before: `GoUntilTimeout` with a hard stop came later, or the release from the switch overrode the new motion.", ja: "[[/homing]]の実行中に送ると、[[/goTo]]と同じく原点復帰を取り消します。以前は原点復帰の状態が残り、後から`GoUntilTimeout`と即停止が起きたり、スイッチからの解除の動作が新しい動作を上書きしたりしていました。"}
     see_also: [/goToDir]
 
   - address: /combine/softStop
@@ -3477,6 +3509,8 @@ commands:
 
         With the electromagnetic brake enabled, `/enableServoMode 1` replies `BrakeEngaged` and does nothing while the brake is engaged, releasing or engaging (while stopping or after `/free` the command is executed); `/enableServoMode 0` does nothing while the brake is engaged or after [[/free]].
 
+        `/enableServoMode 0` does nothing to a motor that is not in the servo mode (also while it decelerates after [[/softHiZ]] or `/activate 0`): a motion or [[/homing]] keeps going.
+
         When the driver goes HiZ by itself (overcurrent shutdown, thermal shutdown, UVLO) in the servo mode, the servo mode is cancelled and `ServoModeCancelledOnHiZ` is sent (`BrakeEngagedOnHiZ` too, with the brake enabled). Enable the servo mode again with `/enableServoMode 1`; the current position becomes the target.
       ja: |-
         サーボモード（位置追従モード）をオンオフします。急に動き出すことを避けるため、有効になった瞬間の現在位置が目標位置にセットされます。
@@ -3486,6 +3520,8 @@ commands:
         サーボモードを有効にすると、そのモータのBUSY、モータの状態、方向の通知（[[/enableBusyReport]]、[[/enableMotorStatusReport]]、[[/enableDirReport]]）がオフになります。サーボモードを無効にしても、オンには戻りません。必要なら、有効にするコマンドをもう一度送ってください。積分項とPID制御の前回の誤差もリセットされます。サーボモード中に[[/goUntil]]、[[/goUntilRaw]]、[[/releaseSw]]、[[/homing]]を送ると`InServoMode`を返します。
 
         電磁ブレーキが有効なとき、ブレーキが保持されている間、解放中、保持への移行中の`/enableServoMode 1`は`BrakeEngaged`を返し、何もしません（停止処理中と`/free`の後はコマンドが実行されます）。`/enableServoMode 0`は、ブレーキが保持されている間と[[/free]]の後は何もしません。
+
+        サーボモードでないモータへの`/enableServoMode 0`は、何もしません（[[/softHiZ]]や`/activate 0`の後の減速中も同じです）。動作や[[/homing]]はそのまま続きます。
 
         サーボモード中にドライバが過電流、過熱、電源電圧の低下（UVLO）による遮断で自分で無励磁になったとき、サーボモードを取り消し、`ServoModeCancelledOnHiZ`を送信します（電磁ブレーキが有効なときは`BrakeEngagedOnHiZ`も送信されます）。もう一度`/enableServoMode 1`で有効にしてください。現在位置が目標位置になります。
     response:
@@ -3501,6 +3537,7 @@ commands:
       - {version: "2.2.0", en: "STEP400: the home switch and the limit switch are judged separately. A pressed home switch stops the motion towards `homingDirection` (with `/setProhibitMotionOnHomeSw` or the home switch in the hard stop mode), and a pressed limit switch stops the motion away from `homingDirection` (with `/setProhibitMotionOnLimitSw` or the limit switch in the hard stop mode), as before. While the home switch was pressed, the limit switch was not checked. Only a motor with both switches pressed behaves differently.", ja: "STEP400: HOMEスイッチとLIMITスイッチを別々に判定します。オンのHOMEスイッチは`homingDirection`に向かう動作を止め（`/setProhibitMotionOnHomeSw`が有効か、HOMEスイッチの動作が即停止のとき）、オンのLIMITスイッチは`homingDirection`と逆向きの動作を止めます（`/setProhibitMotionOnLimitSw`が有効か、LIMITスイッチの動作が即停止のとき）。ここまでは以前と同じです。以前は、HOMEスイッチがオンの間はLIMITスイッチを確認していませんでした。動作が変わるのは、2つのスイッチが両方オンのモータだけです。"}
       - {version: "2.2.0", en: "The automatic hard stop at a switch event in the servo mode is not sent to a motor whose driver is HiZ.", ja: "サーボモード中のセンサイベントでの自動の即停止は、ドライバが無励磁のモータには送りません。"}
       - {version: "2.2.0", en: "Cancels pending motion, also for a motor with the brake disabled: a `/goTo`, `/goToDir`, `/goHome` or `/goMark` waiting for the BUSY flag to clear (it was sent when the motor became not busy, so a stopped motor started again), the homing (its timeout sent a hard stop, which energized a motor made HiZ in the meantime) and the servo mode.", ja: "保留中の動作を取り消します。ブレーキが無効なモータでも同じです。取り消されるのは、BUSYフラグが下りるのを待っている`/goTo`、`/goToDir`、`/goHome`、`/goMark`（以前は、モータがBUSYでなくなったときに送られていたため、止まっていたモータが再び動き出していました）、原点復帰（以前は、そのタイムアウトで送られる即停止が、その間に無励磁になったモータを励磁していました）、サーボモードです。"}
+      - {version: "2.3.0", en: "`/enableServoMode 0` to a motor that is not in the servo mode does nothing. It stopped the motor and cancelled [[/homing]].", ja: "サーボモードでないモータへの`/enableServoMode 0`は、何もしません。以前は、モータを停止し、[[/homing]]を取り消していました。"}
     see_also: [/setTargetPosition, /setServoParam]
 
   - address: /setServoParam

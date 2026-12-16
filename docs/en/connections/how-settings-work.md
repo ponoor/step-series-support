@@ -84,7 +84,7 @@ While the board saves the configuration, it does not process anything: about 0.1
 | --- | --- | --- |
 | [`/getConfigName`](../reference/system-settings.md#getconfigname) | - | Returns `/configName`: the configuration name, whether the microSD card could be used, whether a configuration file was opened and parsed, and the path of the file. |
 | [`/setConfigName`](../reference/system-settings.md#setconfigname) | (string)configName | Sets the configuration name stored in the device. |
-| [`/saveConfig`](../reference/system-settings.md#saveconfig) | - | Saves the current running configuration to the microSD card as a JSON file. |
+| [`/saveConfig`](../reference/system-settings.md#saveconfig) | - | Saves the settings to the microSD card as a JSON file. |
 | [`/resetDevice`](../reference/system-settings.md#resetdevice) | - | Resets the entire device. |
 <!-- generated:end osc-related /getConfigName, /setConfigName, /saveConfig, /resetDevice -->
 

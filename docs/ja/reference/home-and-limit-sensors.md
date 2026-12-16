@@ -381,6 +381,8 @@ STEP400のみ。
 
 LIMIT端子に入力があった際に即停止するかどうか（Switch mode）を指定します。
 
+User disposalでも、[`/setProhibitMotionOnLimitSw`](alarm-settings.md#setprohibitmotiononlimitsw)が有効な間は、スイッチに向かって動いているモータは停止します。
+
 #### 初期値
 
 - `SW_MODE`: true（User disposal（停止しない））（[driverSettings.limitSwMode](../connections/configuration-items.md#driversettings-limitswmode)）
@@ -392,6 +394,7 @@ LIMIT端子に入力があった際に即停止するかどうか（Switch mode�
 #### 変更
 
 - **v2.2.0**: ドライバが無励磁のモータには、LIMITスイッチでの自動の即停止（`SW_HARD_STOP`）を送りません。電磁ブレーキが無効でも同じです（即停止は無励磁のドライバを励磁してしまうため）。
+- **v2.3.0**: LIMITスイッチの動作がUser disposalで、[`/setProhibitMotionOnLimitSw`](alarm-settings.md#setprohibitmotiononlimitsw)が有効なとき、スイッチに向かって動いているモータを、スイッチがオンになったときに即停止します。以前は、次のコマンドを拒否するだけでした。
 <!-- generated:end osc /setLimitSwMode -->
 
 <!-- osc: /getLimitSwMode -->

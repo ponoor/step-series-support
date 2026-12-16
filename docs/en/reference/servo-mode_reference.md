@@ -37,6 +37,8 @@ Enabling the servo mode turns off the BUSY, motor status and direction reports (
 
 With the electromagnetic brake enabled, `/enableServoMode 1` replies `BrakeEngaged` and does nothing while the brake is engaged, releasing or engaging (while stopping or after `/free` the command is executed); `/enableServoMode 0` does nothing while the brake is engaged or after [`/free`](brake.md#free).
 
+`/enableServoMode 0` does nothing to a motor that is not in the servo mode (also while it decelerates after [`/softHiZ`](motor-control.md#softhiz) or `/activate 0`): a motion or [`/homing`](homing.md#homing) keeps going.
+
 When the driver goes HiZ by itself (overcurrent shutdown, thermal shutdown, UVLO) in the servo mode, the servo mode is cancelled and `ServoModeCancelledOnHiZ` is sent (`BrakeEngagedOnHiZ` too, with the brake enabled). Enable the servo mode again with `/enableServoMode 1`; the current position becomes the target.
 
 #### Response
@@ -72,6 +74,7 @@ When: While homing is in progress
 - **v2.2.0**: STEP400: the home switch and the limit switch are judged separately. A pressed home switch stops the motion towards `homingDirection` (with `/setProhibitMotionOnHomeSw` or the home switch in the hard stop mode), and a pressed limit switch stops the motion away from `homingDirection` (with `/setProhibitMotionOnLimitSw` or the limit switch in the hard stop mode), as before. While the home switch was pressed, the limit switch was not checked. Only a motor with both switches pressed behaves differently.
 - **v2.2.0**: The automatic hard stop at a switch event in the servo mode is not sent to a motor whose driver is HiZ.
 - **v2.2.0**: Cancels pending motion, also for a motor with the brake disabled: a `/goTo`, `/goToDir`, `/goHome` or `/goMark` waiting for the BUSY flag to clear (it was sent when the motor became not busy, so a stopped motor started again), the homing (its timeout sent a hard stop, which energized a motor made HiZ in the meantime) and the servo mode.
+- **v2.3.0**: `/enableServoMode 0` to a motor that is not in the servo mode does nothing. It stopped the motor and cancelled [`/homing`](homing.md#homing).
 <!-- generated:end osc /enableServoMode -->
 
 <!-- osc: /setServoParam -->

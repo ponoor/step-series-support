@@ -88,7 +88,7 @@ lang: ja
 
 | キー / 名称 | 型 / 初期値 | 説明 |
 | --- | --- | --- |
-| <a id="voltagemode-kval_hold"></a>`KVAL_HOLD`<br>KVAL_HOLD（モータごと） | int<br>0 | 電磁ブレーキが有効なとき、モータが再び励磁されるたびに、KVAL_HOLDがKVAL_RUNの半分以上に引き上げられます。引き上げられた値は保存されている設定を置き換えるため（`/saveConfig`で保存されます）、[`/getKval`](../reference/voltage-and-current-mode-settings.md#getkval)でも返されます。コマンド: [`/setKval`](../reference/voltage-and-current-mode-settings.md#setkval)、[`/setHoldKval`](../reference/voltage-and-current-mode-settings.md#setholdkval) |
+| <a id="voltagemode-kval_hold"></a>`KVAL_HOLD`<br>KVAL_HOLD（モータごと） | int<br>0 | 電磁ブレーキが有効なとき、モータが再び励磁されるたびに、KVAL_HOLDがKVAL_RUNの半分以上に引き上げられます。引き上げられた値は[`/getKval`](../reference/voltage-and-current-mode-settings.md#getkval)で返されますが、保存はされません。**v2.3.0**: 引き上げられたKVAL_HOLDは、保存されなくなりました。コマンド: [`/setKval`](../reference/voltage-and-current-mode-settings.md#setkval)、[`/setHoldKval`](../reference/voltage-and-current-mode-settings.md#setholdkval) |
 | <a id="voltagemode-kval_run"></a>`KVAL_RUN`<br>KVAL_RUN（モータごと） | int<br>16 | コマンド: [`/setKval`](../reference/voltage-and-current-mode-settings.md#setkval)、[`/setRunKval`](../reference/voltage-and-current-mode-settings.md#setrunkval) |
 | <a id="voltagemode-kval_acc"></a>`KVAL_ACC`<br>KVAL_ACC（モータごと） | int<br>16 | コマンド: [`/setKval`](../reference/voltage-and-current-mode-settings.md#setkval)、[`/setAccKval`](../reference/voltage-and-current-mode-settings.md#setacckval) |
 | <a id="voltagemode-kval_dec"></a>`KVAL_DEC`<br>KVAL_DEC（モータごと） | int<br>16 | コマンド: [`/setKval`](../reference/voltage-and-current-mode-settings.md#setkval)、[`/setDecKval`](../reference/voltage-and-current-mode-settings.md#setdeckval) |
@@ -104,7 +104,7 @@ lang: ja
 
 | キー / 名称 | 型 / 初期値 | 説明 |
 | --- | --- | --- |
-| <a id="currentmode-tval_hold"></a>`TVAL_HOLD`<br>TVAL_HOLD（モータごと）（STEP400のみ） | int<br>0（78.125mA） | 電磁ブレーキが有効なとき、モータが再び励磁されるたびに、TVAL_HOLDがTVAL_RUNの半分以上に引き上げられます。引き上げられた値は保存されている設定を置き換えるため（`/saveConfig`で保存されます）、[`/getTval`](../reference/voltage-and-current-mode-settings.md#gettval)でも返されます。コマンド: [`/setTval`](../reference/voltage-and-current-mode-settings.md#settval)、[`/setHoldTval`](../reference/voltage-and-current-mode-settings.md#setholdtval) |
+| <a id="currentmode-tval_hold"></a>`TVAL_HOLD`<br>TVAL_HOLD（モータごと）（STEP400のみ） | int<br>0（78.125mA） | 電磁ブレーキが有効なとき、モータが再び励磁されるたびに、TVAL_HOLDがTVAL_RUNの半分以上に引き上げられます。引き上げられた値は[`/getTval`](../reference/voltage-and-current-mode-settings.md#gettval)で返されますが、保存はされません。**v2.3.0**: 引き上げられたTVAL_HOLDは、保存されなくなりました。コマンド: [`/setTval`](../reference/voltage-and-current-mode-settings.md#settval)、[`/setHoldTval`](../reference/voltage-and-current-mode-settings.md#setholdtval) |
 | <a id="currentmode-tval_run"></a>`TVAL_RUN`<br>TVAL_RUN（モータごと）（STEP400のみ） | int<br>16（1.328A） | コマンド: [`/setTval`](../reference/voltage-and-current-mode-settings.md#settval)、[`/setRunTval`](../reference/voltage-and-current-mode-settings.md#setruntval) |
 | <a id="currentmode-tval_acc"></a>`TVAL_ACC`<br>TVAL_ACC（モータごと）（STEP400のみ） | int<br>16（1.328A） | コマンド: [`/setTval`](../reference/voltage-and-current-mode-settings.md#settval)、[`/setAccTval`](../reference/voltage-and-current-mode-settings.md#setacctval) |
 | <a id="currentmode-tval_dec"></a>`TVAL_DEC`<br>TVAL_DEC（モータごと）（STEP400のみ） | int<br>16（1.328A） | コマンド: [`/setTval`](../reference/voltage-and-current-mode-settings.md#settval)、[`/setDecTval`](../reference/voltage-and-current-mode-settings.md#setdectval) |

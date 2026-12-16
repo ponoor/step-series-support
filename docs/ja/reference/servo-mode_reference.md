@@ -38,6 +38,8 @@ title: サーボモード
 
 電磁ブレーキが有効なとき、ブレーキが保持されている間、解放中、保持への移行中の`/enableServoMode 1`は`BrakeEngaged`を返し、何もしません（停止処理中と`/free`の後はコマンドが実行されます）。`/enableServoMode 0`は、ブレーキが保持されている間と[`/free`](brake.md#free)の後は何もしません。
 
+サーボモードでないモータへの`/enableServoMode 0`は、何もしません（[`/softHiZ`](motor-control.md#softhiz)や`/activate 0`の後の減速中も同じです）。動作や[`/homing`](homing.md#homing)はそのまま続きます。
+
 サーボモード中にドライバが過電流、過熱、電源電圧の低下（UVLO）による遮断で自分で無励磁になったとき、サーボモードを取り消し、`ServoModeCancelledOnHiZ`を送信します（電磁ブレーキが有効なときは`BrakeEngagedOnHiZ`も送信されます）。もう一度`/enableServoMode 1`で有効にしてください。現在位置が目標位置になります。
 
 #### 返信
@@ -73,6 +75,7 @@ title: サーボモード
 - **v2.2.0**: STEP400: HOMEスイッチとLIMITスイッチを別々に判定します。オンのHOMEスイッチは`homingDirection`に向かう動作を止め（`/setProhibitMotionOnHomeSw`が有効か、HOMEスイッチの動作が即停止のとき）、オンのLIMITスイッチは`homingDirection`と逆向きの動作を止めます（`/setProhibitMotionOnLimitSw`が有効か、LIMITスイッチの動作が即停止のとき）。ここまでは以前と同じです。以前は、HOMEスイッチがオンの間はLIMITスイッチを確認していませんでした。動作が変わるのは、2つのスイッチが両方オンのモータだけです。
 - **v2.2.0**: サーボモード中のセンサイベントでの自動の即停止は、ドライバが無励磁のモータには送りません。
 - **v2.2.0**: 保留中の動作を取り消します。ブレーキが無効なモータでも同じです。取り消されるのは、BUSYフラグが下りるのを待っている`/goTo`、`/goToDir`、`/goHome`、`/goMark`（以前は、モータがBUSYでなくなったときに送られていたため、止まっていたモータが再び動き出していました）、原点復帰（以前は、そのタイムアウトで送られる即停止が、その間に無励磁になったモータを励磁していました）、サーボモードです。
+- **v2.3.0**: サーボモードでないモータへの`/enableServoMode 0`は、何もしません。以前は、モータを停止し、[`/homing`](homing.md#homing)を取り消していました。
 <!-- generated:end osc /enableServoMode -->
 
 <!-- osc: /setServoParam -->

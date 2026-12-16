@@ -582,6 +582,8 @@ STEP400のみ。
 
 LIMITスイッチがオンの状態で、原点復帰方向の逆方向へのモーションコマンドを禁止します。原点復帰方向はブラウザ設定ツールや`/setHomingDirection`で設定できます。
 
+有効な間は、スイッチに向かって動いているモータを、スイッチがオンになったときに即停止します。スイッチの動作の設定（[`/setLimitSwMode`](home-and-limit-sensors.md#setlimitswmode)）がどちらでも同じです。
+
 #### 初期値
 
 - `enable`: false（許可）（[driverSettings.prohibitMotionOnLimitSw](../connections/configuration-items.md#driversettings-prohibitmotiononlimitsw)）
@@ -589,6 +591,10 @@ LIMITスイッチがオンの状態で、原点復帰方向の逆方向へのモ
 #### 関連
 
 [`/getProhibitMotionOnLimitSw`](alarm-settings.md#getprohibitmotiononlimitsw), [`/setHomingDirection`](homing.md#sethomingdirection)
+
+#### 変更
+
+- **v2.3.0**: LIMITスイッチの動作がUser disposalで、`/setProhibitMotionOnLimitSw`が有効なとき、スイッチに向かって動いているモータを、スイッチがオンになったときに即停止します。以前は、次のコマンドを拒否するだけでした。
 <!-- generated:end osc /setProhibitMotionOnLimitSw -->
 
 <!-- osc: /getProhibitMotionOnLimitSw -->
