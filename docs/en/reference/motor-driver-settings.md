@@ -836,7 +836,7 @@ Always
 
 #### Description
 
-Acquires the CONFIG register value from the motor driver (PowerSTEP01 or L6470). The information stored in CONFIG register includes motor, alarm and switch status.
+Acquires the CONFIG register value from the motor driver (PowerSTEP01 or L6470).
 
 The CONFIG register stores various settings for the motor driver. Please refer the datasheet of the PowerSTEP01/L6470 for detail.
 

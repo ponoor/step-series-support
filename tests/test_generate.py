@@ -731,11 +731,14 @@ class SettingsTableThreeColumnsTest(unittest.TestCase):
     def test_range_unit_and_values_labels(self):
         en = {l.split("`")[1]: l for l in self.rows("en")}
         self.assertIn("| Range: 0-65535 ms.", en["reportPositionInterval"])
-        self.assertIn("| Unit: ms.", en["goUntilTimeout"])
+        self.assertIn("| Range: 0-2147483520 ms.", en["goUntilTimeout"])
+        self.assertIn("| Range: 0-31 (STEP400), 0-15 (STEP800).", en["OCThreshold"])
+        self.assertIn("| Range: 0-976.5 step/s.", en["minSpeed"])
         self.assertIn("Range: 0-5 (STEP400), 0-2 (STEP800)<br>STEP400: 0: 114V/us", en["slewRate"])
         ja = {l.split("`")[1]: l for l in self.rows("ja")}
         self.assertIn("| 範囲: 0-65535ms。", ja["reportPositionInterval"])
-        self.assertIn("| 単位: ms。", ja["goUntilTimeout"])
+        self.assertIn("| 範囲: 0-2147483520ms。", ja["goUntilTimeout"])
+        self.assertIn("| 範囲: 0-31（STEP400）、0-15（STEP800）。", ja["OCThreshold"])
 
     def test_ja_values_are_joined_with_a_japanese_comma_and_boards_are_split_with_br(self):
         ja = {l.split("`")[1]: l for l in self.rows("ja")}
@@ -751,6 +754,12 @@ class SettingsTableThreeColumnsTest(unittest.TestCase):
                 self.assertNotRegex(row, r"; STEP(400|800):", f"{lang} {key}")
         for key, row in ja.items():
             self.assertNotRegex(row, r"\d: [^<|]*?, \d+: ", key)
+
+    def test_unit_only_label(self):
+        # No configuration item has a unit without a range now (2.3.0 gives every number a range).
+        for lang, want in (("en", "Unit: ms."), ("ja", "単位: ms。")):
+            ctx = generate.Ctx(SPEC, lang, "both", Counter(), [])
+            self.assertEqual(generate._setting_range_label(ctx, {"key": "x.y", "type": "int", "unit": "ms"}), want)
 
     def test_an_item_without_a_range_has_no_range_label(self):
         for lang, label in (("en", "Range:"), ("en", "Unit:"), ("en", "Values:"), ("ja", "範囲:"), ("ja", "単位:"), ("ja", "値:")):

@@ -175,6 +175,8 @@ field_names:
 response_cls:
   /resetDevice: [/booted]
   /enableLowSpeedOptimize: [/lowSpeedOptimizeThreshold]
+  # A Set command whose reply (firmware 2.3.0) is in the YAML `response`, which a Set command does not take.
+  /setLowSpeedOptimizeThreshold: [/lowSpeedOptimizeThreshold]
 
 # Commands whose YAML `notifies` the library does not attach as `response_cls` and `callback`
 # (kept as in v1.0.0: adding the fields would change the order of the fields).

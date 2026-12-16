@@ -144,6 +144,7 @@ settings:
     label: {en: Incoming port, ja: Incoming port}
     type: int
     default: 50000
+    range: [0, 65535]
     description:
       en: The port number that the device receives OSC messages.
       ja: ボードがOSCを受信するポート番号です。
@@ -153,6 +154,7 @@ settings:
     label: {en: Outgoing port, ja: Outgoing port}
     type: int
     default: 50100
+    range: [0, 65535]
     description:
       en: The port number that the device send out OSC message. If `ID adds to Outgoing port` check box is checked, the ID value will be added to the port number.
       ja: ボードがOSCを送信するポート番号です。`ID adds to Outgoing port`にチェックが入っていると、この数値にIDが加算されます。
@@ -357,6 +359,7 @@ settings:
     type: int
     per_motor: true
     default: {STEP400: 15, STEP800: 7}
+    range: {STEP400: [0, 31], STEP800: [0, 15]}
     current_step_mA: {STEP400: 312.5, STEP800: 375}
     commands: [/setOverCurrentThreshold]
 
@@ -399,6 +402,7 @@ settings:
     unit: step/s
     per_motor: true
     default: 50
+    range: [0, 15610]
     commands: [/setHomingSpeed]
 
   - key: driverSettings.homeSwMode
@@ -442,6 +446,7 @@ settings:
     unit: ms
     per_motor: true
     default: 10000
+    range: [0, 2147483520]
     aliases: [driverSettings.goUnitlTimeout]
     commands: [/setGoUntilTimeout]
     changes:
@@ -454,6 +459,7 @@ settings:
     unit: ms
     per_motor: true
     default: 10000
+    range: [0, 2147483520]
     commands: [/setReleaseSwTimeout]
 
   - key: driverSettings.stepMode
@@ -462,6 +468,7 @@ settings:
     type: int
     per_motor: true
     default: 7
+    range: [0, 7]
     commands: [/setMicrostepMode]
 
   - key: driverSettings.isCurrentMode
@@ -545,6 +552,7 @@ settings:
     unit: step/s/s
     per_motor: true
     default: 1000
+    range: [0, 59575]
     template: 2000
     commands: [/setAcc, /setSpeedProfile]
 
@@ -555,6 +563,7 @@ settings:
     unit: step/s/s
     per_motor: true
     default: 1000
+    range: [0, 59590]
     template: 2000
     commands: [/setDec, /setSpeedProfile]
 
@@ -565,6 +574,7 @@ settings:
     unit: step/s
     per_motor: true
     default: 650
+    range: [0, 15610]
     template: 620
     commands: [/setMaxSpeed, /setSpeedProfile]
 
@@ -575,6 +585,7 @@ settings:
     unit: step/s
     per_motor: true
     default: 15610
+    range: [0, 15625]
     template: 15625
     commands: [/setFullstepSpeed]
 
@@ -585,6 +596,7 @@ settings:
     unit: step/s
     per_motor: true
     default: 0
+    range: [0, 976.5]
     commands: [/setMinSpeed]
 
   # --- voltageMode ---
@@ -594,6 +606,7 @@ settings:
     type: int
     per_motor: true
     default: 0
+    range: [0, 255]
     commands: [/setKval, /setHoldKval]
     description:
       en: With the electromagnetic brake enabled, KVAL_HOLD is raised to at least half of KVAL_RUN whenever the motor is energized again; the raised value is returned by [[/getKval]] but is not saved.
@@ -607,6 +620,7 @@ settings:
     type: int
     per_motor: true
     default: 16
+    range: [0, 255]
     commands: [/setKval, /setRunKval]
 
   - key: voltageMode.KVAL_ACC
@@ -615,6 +629,7 @@ settings:
     type: int
     per_motor: true
     default: 16
+    range: [0, 255]
     commands: [/setKval, /setAccKval]
 
   - key: voltageMode.KVAL_DEC
@@ -623,6 +638,7 @@ settings:
     type: int
     per_motor: true
     default: 16
+    range: [0, 255]
     commands: [/setKval, /setDecKval]
 
   - key: voltageMode.INT_SPEED
@@ -631,6 +647,7 @@ settings:
     type: int
     per_motor: true
     default: 1032
+    range: [0, 16383]
     commands: [/setBemfParam]
 
   - key: voltageMode.ST_SLP
@@ -639,6 +656,7 @@ settings:
     type: int
     per_motor: true
     default: 25
+    range: [0, 255]
     commands: [/setBemfParam]
 
   - key: voltageMode.FN_SLP_ACC
@@ -647,6 +665,7 @@ settings:
     type: int
     per_motor: true
     default: 41
+    range: [0, 255]
     commands: [/setBemfParam]
 
   - key: voltageMode.FN_SLP_DEC
@@ -655,6 +674,7 @@ settings:
     type: int
     per_motor: true
     default: 41
+    range: [0, 255]
     commands: [/setBemfParam]
 
   - key: voltageMode.STALL_TH
@@ -663,6 +683,7 @@ settings:
     type: int
     per_motor: true
     default: {STEP400: 31, STEP800: 127}
+    range: {STEP400: [0, 31], STEP800: [0, 127]}
     current_step_mA: {STEP400: 312.5, STEP800: 31.25}
     commands: [/setStallThreshold]
 
@@ -681,6 +702,7 @@ settings:
     unit: step/s
     per_motor: true
     default: 20
+    range: [0, 976.5]
     commands: [/setLowSpeedOptimizeThreshold]
 
   # --- currentMode (STEP400) ---
@@ -691,6 +713,7 @@ settings:
     per_motor: true
     boards: [STEP400]
     default: 0
+    range: [0, 64]
     current_step_mA: 78.125
     commands: [/setTval, /setHoldTval]
     description:
@@ -707,6 +730,7 @@ settings:
     per_motor: true
     boards: [STEP400]
     default: 16
+    range: [0, 64]
     current_step_mA: 78.125
     commands: [/setTval, /setRunTval]
     changes:
@@ -719,6 +743,7 @@ settings:
     per_motor: true
     boards: [STEP400]
     default: 16
+    range: [0, 64]
     current_step_mA: 78.125
     commands: [/setTval, /setAccTval]
     changes:
@@ -731,6 +756,7 @@ settings:
     per_motor: true
     boards: [STEP400]
     default: 16
+    range: [0, 64]
     current_step_mA: 78.125
     commands: [/setTval, /setDecTval]
     changes:
@@ -743,6 +769,7 @@ settings:
     per_motor: true
     boards: [STEP400]
     default: 25
+    range: [0, 255]
     commands: [/setDecayModeParam]
 
   - key: currentMode.TON_MIN
@@ -752,6 +779,7 @@ settings:
     per_motor: true
     boards: [STEP400]
     default: 41
+    range: [0, 127]
     commands: [/setDecayModeParam]
 
   - key: currentMode.TOFF_MIN
@@ -761,6 +789,7 @@ settings:
     per_motor: true
     boards: [STEP400]
     default: 41
+    range: [0, 127]
     commands: [/setDecayModeParam]
 
   # --- servoMode ---
@@ -1237,11 +1266,11 @@ commands:
     timing: always
     description:
       en: |
-        Acquires the CONFIG register value from the motor driver (PowerSTEP01 or L6470). The information stored in CONFIG register includes motor, alarm and switch status.
+        Acquires the CONFIG register value from the motor driver (PowerSTEP01 or L6470).
 
         The CONFIG register stores various settings for the motor driver. Please refer the datasheet of the PowerSTEP01/L6470 for detail.
       ja: |
-        モータドライバ（PowerSTEP01/L6470）のCONFIGレジスタを取得します。CONFIGレジスタにはモータやアラーム、スイッチの状態などが含まれます。
+        モータドライバ（PowerSTEP01/L6470）のCONFIGレジスタを取得します。
 
         CONFIGレジスタにはモータドライバの各種設定が収められています。詳細についてはモータドライバのデータシートを参照してください。
     response: [/configRegister]

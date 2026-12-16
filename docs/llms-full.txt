@@ -543,7 +543,7 @@ Arguments:
 
 Description:
 
-Acquires the CONFIG register value from the motor driver (PowerSTEP01 or L6470). The information stored in CONFIG register includes motor, alarm and switch status.
+Acquires the CONFIG register value from the motor driver (PowerSTEP01 or L6470).
 
 The CONFIG register stores various settings for the motor driver. Please refer the datasheet of the PowerSTEP01/L6470 for detail.
 
@@ -3887,9 +3887,9 @@ Items of the configuration file (JSON on the microSD card). The initial value is
 - `network.dns` (DNS): ip, initial value 10.0.0.1.
 - `network.gateway` (Gateway): ip, initial value 10.0.0.1.
 - `network.subnet` (Subnet mask): ip, initial value 255.255.255.0.
-- `network.inPort` (Incoming port): int, initial value 50000.
+- `network.inPort` (Incoming port): int, range 0-65535, initial value 50000.
   The port number that the device receives OSC messages.
-- `network.outPort` (Outgoing port): int, initial value 50100.
+- `network.outPort` (Outgoing port): int, range 0-65535, initial value 50100.
   The port number that the device send out OSC message. If `ID adds to Outgoing port` check box is checked, the ID value will be added to the port number.
 - `network.isOutPortAddId` (ID adds to Outgoing port): bool, initial value true.
   If the port with the ID added would be beyond 65535, the ID is not added: the configured port is used and a warning is printed on USB serial.
@@ -3936,7 +3936,7 @@ Items of the configuration file (JSON on the microSD card). The initial value is
 - `alarmAndReport.reportPositionListInterval` (Report position list interval): int, range 0-65535 ms, initial value 0.
   The interval of the position list report (`/positionList`). 0 turns the report off. When it is greater than 0, the position report of each motor (`/position`) is turned off. In the configuration file and in `{` over USB serial, a value out of range is clamped to the range (a negative value becomes 0, a value above 65535 becomes 65535). `/setPositionListReportInterval` rejects a value above 65535 with `ArgumentOutOfRange`. **v2.3.0**: A value out of range in the configuration file or in `{` is clamped to 0-65535. Before, it wrapped around in the file (65536 became 0) and was ignored by `{`.
   Commands: `/setPositionListReportInterval`.
-- `alarmAndReport.OCThreshold` (Overcurrent threshold): int, initial value STEP400: 15 (5A); STEP800: 7 (3A), per motor.
+- `alarmAndReport.OCThreshold` (Overcurrent threshold): int, range 0-31 (STEP400), 0-15 (STEP800), initial value STEP400: 15 (5A); STEP800: 7 (3A), per motor.
   Commands: `/setOverCurrentThreshold`.
 
 ### driverSettings
@@ -3946,7 +3946,7 @@ Items of the configuration file (JSON on the microSD card). The initial value is
 - `driverSettings.homingDirection` (Homing Direction): int, range 1: Forward, 0: Reverse, initial value 0 (Reverse), per motor.
   **v2.3.0**: Fixed: `true` (written by `/saveConfig` and the browser configuration tool) was read as the default (reverse) at the next start-up, so the homing ran in the other direction.
   Commands: `/setHomingDirection`.
-- `driverSettings.homingSpeed` (Homing Speed): float, range step/s, initial value 50, per motor.
+- `driverSettings.homingSpeed` (Homing Speed): float, range 0-15610 step/s, initial value 50, per motor.
   Commands: `/setHomingSpeed`.
 - `driverSettings.homeSwMode` (Home switch won't cause HardStop): bool, initial value true, per motor.
   Commands: `/setHomeSwMode`.
@@ -3958,12 +3958,12 @@ Items of the configuration file (JSON on the microSD card). The initial value is
 - `driverSettings.prohibitMotionOnLimitSw` (Prohibit motions on LimitSw): bool, initial value false, per motor.
   Available on STEP400 only.
   Commands: `/setProhibitMotionOnLimitSw`.
-- `driverSettings.goUntilTimeout` (goUntil timeout duration): int, range ms, initial value 10000, per motor.
+- `driverSettings.goUntilTimeout` (goUntil timeout duration): int, range 0-2147483520 ms, initial value 10000, per motor.
   **v2.3.0**: `{` over USB serial also reads the old key `goUnitlTimeout`, as the configuration file does.
   Commands: `/setGoUntilTimeout`.
-- `driverSettings.releaseSwTimeout` (releaseSw timeout duration): int, range ms, initial value 10000, per motor.
+- `driverSettings.releaseSwTimeout` (releaseSw timeout duration): int, range 0-2147483520 ms, initial value 10000, per motor.
   Commands: `/setReleaseSwTimeout`.
-- `driverSettings.stepMode` (Microstepping mode): int, initial value 7, per motor.
+- `driverSettings.stepMode` (Microstepping mode): int, range 0-7, initial value 7, per motor.
   Commands: `/setMicrostepMode`.
 - `driverSettings.isCurrentMode` (Current mode): bool, initial value false, per motor.
   Available on STEP400 only.
@@ -3978,64 +3978,64 @@ Items of the configuration file (JSON on the microSD card). The initial value is
 
 ### speedProfile
 
-- `speedProfile.acc` (Acceleration): float, range step/s/s, initial value 1000 (firmware) / 2000 (template), per motor.
+- `speedProfile.acc` (Acceleration): float, range 0-59575 step/s/s, initial value 1000 (firmware) / 2000 (template), per motor.
   Commands: `/setAcc`, `/setSpeedProfile`.
-- `speedProfile.dec` (Deceleration): float, range step/s/s, initial value 1000 (firmware) / 2000 (template), per motor.
+- `speedProfile.dec` (Deceleration): float, range 0-59590 step/s/s, initial value 1000 (firmware) / 2000 (template), per motor.
   Commands: `/setDec`, `/setSpeedProfile`.
-- `speedProfile.maxSpeed` (Max speed): float, range step/s, initial value 650 (firmware) / 620 (template), per motor.
+- `speedProfile.maxSpeed` (Max speed): float, range 0-15610 step/s, initial value 650 (firmware) / 620 (template), per motor.
   Commands: `/setMaxSpeed`, `/setSpeedProfile`.
-- `speedProfile.fullStepSpeed` (Transit to fullstep threshold speed): float, range step/s, initial value 15610 (firmware) / 15625 (template), per motor.
+- `speedProfile.fullStepSpeed` (Transit to fullstep threshold speed): float, range 0-15625 step/s, initial value 15610 (firmware) / 15625 (template), per motor.
   Commands: `/setFullstepSpeed`.
-- `speedProfile.minSpeed` (Minimum speed): float, range step/s, initial value 0, per motor.
+- `speedProfile.minSpeed` (Minimum speed): float, range 0-976.5 step/s, initial value 0, per motor.
   Commands: `/setMinSpeed`.
 
 ### voltageMode
 
-- `voltageMode.KVAL_HOLD` (KVAL_HOLD): int, initial value 0, per motor.
+- `voltageMode.KVAL_HOLD` (KVAL_HOLD): int, range 0-255, initial value 0, per motor.
   With the electromagnetic brake enabled, KVAL_HOLD is raised to at least half of KVAL_RUN whenever the motor is energized again; the raised value is returned by `/getKval` but is not saved. **v2.3.0**: The raised KVAL_HOLD is no longer saved.
   Commands: `/setKval`, `/setHoldKval`.
-- `voltageMode.KVAL_RUN` (KVAL_RUN): int, initial value 16, per motor.
+- `voltageMode.KVAL_RUN` (KVAL_RUN): int, range 0-255, initial value 16, per motor.
   Commands: `/setKval`, `/setRunKval`.
-- `voltageMode.KVAL_ACC` (KVAL_ACC): int, initial value 16, per motor.
+- `voltageMode.KVAL_ACC` (KVAL_ACC): int, range 0-255, initial value 16, per motor.
   Commands: `/setKval`, `/setAccKval`.
-- `voltageMode.KVAL_DEC` (KVAL_DEC): int, initial value 16, per motor.
+- `voltageMode.KVAL_DEC` (KVAL_DEC): int, range 0-255, initial value 16, per motor.
   Commands: `/setKval`, `/setDecKval`.
-- `voltageMode.INT_SPEED` (INT_SPEED): int, initial value 1032, per motor.
+- `voltageMode.INT_SPEED` (INT_SPEED): int, range 0-16383, initial value 1032, per motor.
   Commands: `/setBemfParam`.
-- `voltageMode.ST_SLP` (ST_SLP): int, initial value 25, per motor.
+- `voltageMode.ST_SLP` (ST_SLP): int, range 0-255, initial value 25, per motor.
   Commands: `/setBemfParam`.
-- `voltageMode.FN_SLP_ACC` (FN_SLP_ACC): int, initial value 41, per motor.
+- `voltageMode.FN_SLP_ACC` (FN_SLP_ACC): int, range 0-255, initial value 41, per motor.
   Commands: `/setBemfParam`.
-- `voltageMode.FN_SLP_DEC` (FN_SLP_DEC): int, initial value 41, per motor.
+- `voltageMode.FN_SLP_DEC` (FN_SLP_DEC): int, range 0-255, initial value 41, per motor.
   Commands: `/setBemfParam`.
-- `voltageMode.STALL_TH` (STALL_TH): int, initial value STEP400: 31 (10A); STEP800: 127 (4A), per motor.
+- `voltageMode.STALL_TH` (STALL_TH): int, range 0-31 (STEP400), 0-127 (STEP800), initial value STEP400: 31 (10A); STEP800: 127 (4A), per motor.
   Commands: `/setStallThreshold`.
 - `voltageMode.lowSpeedOptimizeEnable` (Low speed optimize enable): bool, initial value false, per motor.
   Commands: `/enableLowSpeedOptimize`.
-- `voltageMode.lowSpeedOptimize` (lowSpeedOptimize): float, range step/s, initial value 20, per motor.
+- `voltageMode.lowSpeedOptimize` (lowSpeedOptimize): float, range 0-976.5 step/s, initial value 20, per motor.
   Commands: `/setLowSpeedOptimizeThreshold`.
 
 ### currentMode
 
-- `currentMode.TVAL_HOLD` (TVAL_HOLD): int, initial value 0 (78.125mA), per motor.
+- `currentMode.TVAL_HOLD` (TVAL_HOLD): int, range 0-64, initial value 0 (78.125mA), per motor.
   Available on STEP400 only. With the electromagnetic brake enabled, TVAL_HOLD is raised to at least half of TVAL_RUN whenever the motor is energized again; the raised value is returned by `/getTval` but is not saved. **v2.3.0**: The raised TVAL_HOLD is no longer saved. **v2.3.0**: A value above 64 in the configuration file or in `{` is clamped to 64. Before, it was written to the driver (127 is about 10 A).
   Commands: `/setTval`, `/setHoldTval`.
-- `currentMode.TVAL_RUN` (TVAL_RUN): int, initial value 16 (1.328A), per motor.
+- `currentMode.TVAL_RUN` (TVAL_RUN): int, range 0-64, initial value 16 (1.328A), per motor.
   Available on STEP400 only. **v2.3.0**: A value above 64 in the configuration file or in `{` is clamped to 64. Before, it was written to the driver (127 is about 10 A).
   Commands: `/setTval`, `/setRunTval`.
-- `currentMode.TVAL_ACC` (TVAL_ACC): int, initial value 16 (1.328A), per motor.
+- `currentMode.TVAL_ACC` (TVAL_ACC): int, range 0-64, initial value 16 (1.328A), per motor.
   Available on STEP400 only. **v2.3.0**: A value above 64 in the configuration file or in `{` is clamped to 64. Before, it was written to the driver (127 is about 10 A).
   Commands: `/setTval`, `/setAccTval`.
-- `currentMode.TVAL_DEC` (TVAL_DEC): int, initial value 16 (1.328A), per motor.
+- `currentMode.TVAL_DEC` (TVAL_DEC): int, range 0-64, initial value 16 (1.328A), per motor.
   Available on STEP400 only. **v2.3.0**: A value above 64 in the configuration file or in `{` is clamped to 64. Before, it was written to the driver (127 is about 10 A).
   Commands: `/setTval`, `/setDecTval`.
-- `currentMode.T_FAST` (T_FAST): int, initial value 25, per motor.
+- `currentMode.T_FAST` (T_FAST): int, range 0-255, initial value 25, per motor.
   Available on STEP400 only.
   Commands: `/setDecayModeParam`.
-- `currentMode.TON_MIN` (TON_MIN): int, initial value 41, per motor.
+- `currentMode.TON_MIN` (TON_MIN): int, range 0-127, initial value 41, per motor.
   Available on STEP400 only.
   Commands: `/setDecayModeParam`.
-- `currentMode.TOFF_MIN` (TOFF_MIN): int, initial value 41, per motor.
+- `currentMode.TOFF_MIN` (TOFF_MIN): int, range 0-127, initial value 41, per motor.
   Available on STEP400 only.
   Commands: `/setDecayModeParam`.
 
