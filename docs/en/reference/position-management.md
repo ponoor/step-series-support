@@ -33,7 +33,7 @@ A value outside the range is not rejected: the driver truncates it to 22 bits.
 
 #### Errors
 
-- `CommandIgnored`: The command is currently not executable. Also refer Timing section. Also sent when a value is outside the range of the command; nothing is applied (the motor ID is 255 for `/setPositionListReportInterval`).
+- `CommandIgnored`: The command is currently not executable: the state of the motor or the driver refuses it. Also refer Timing section.
 
 #### See also
 
@@ -129,7 +129,7 @@ Do not use it while the motor is running or in the servo mode. There is no guard
 
 #### Errors
 
-- `CommandIgnored`: The command is currently not executable. Also refer Timing section. Also sent when a value is outside the range of the command; nothing is applied (the motor ID is 255 for `/setPositionListReportInterval`).
+- `CommandIgnored`: The command is currently not executable: the state of the motor or the driver refuses it. Also refer Timing section.
 
 #### See also
 
@@ -162,7 +162,7 @@ A full step outside 0-3 or a microstep outside 0-127 replies `CommandIgnored` an
 
 #### Errors
 
-- `CommandIgnored`: The command is currently not executable. Also refer Timing section. Also sent when a value is outside the range of the command; nothing is applied (the motor ID is 255 for `/setPositionListReportInterval`).
+- `CommandIgnored`: The command is currently not executable: the state of the motor or the driver refuses it. Also refer Timing section.
 
 #### See also
 

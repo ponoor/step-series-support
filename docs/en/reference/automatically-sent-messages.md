@@ -69,7 +69,7 @@ This message can be disabled from the browser configuration tool.
 | --- | --- |
 | MessageNotMatch | There is no corresponding command |
 | OscSyntaxError | The OSC format is out of standard. Also sent for a packet larger than 512 bytes and for a message with more than 16 arguments. **v2.2.0**: Also sent for a packet larger than 512 bytes and for a message with more than 16 arguments. |
-| WrongDataType | Wrong datatype of in argument(s): a string for a number, NaN or infinity, or a non-string for `/setConfigName`. Nothing is applied. **v2.2.0**: Nothing is applied. Before, such an argument was applied as 0. |
+| WrongDataType | Wrong datatype of in argument(s): a string for a number, NaN or infinity, a non-string for `/setConfigName`, or a float outside the 32-bit integer range for an integer argument. Nothing is applied. **v2.2.0**: Nothing is applied. Before, such an argument was applied as 0. **v2.3.0**: A float outside the 32-bit integer range given for an integer argument is refused with `WrongDataType`. |
 | MissingArgument | The message has fewer arguments than the command needs. Nothing is applied. Added in v2.2.0. |
 
 #### Description
@@ -84,6 +84,7 @@ The arguments of every command are checked before the command is applied. Argume
 - **v2.2.0**: `WrongDataType` is replied for an argument of the wrong type (a string for a number, NaN or infinity, `/setConfigName` with a non-string) and applies nothing. Before, the argument was applied as 0.
 - **v2.2.0**: A packet larger than 512 bytes and a message with more than 16 arguments are answered with `OscSyntaxError`.
 - **v2.2.0**: In some corner cases where the former OSC library read past the end of the address pattern (for example characters following a `{...}` list), the match result can differ from before.
+- **v2.3.0**: A float outside the 32-bit integer range given for an integer argument is refused with `WrongDataType`.
 <!-- generated:end osc-message /error/osc -->
 
 <!-- osc-message: /error/command -->
@@ -101,7 +102,7 @@ The arguments of every command are checked before the command is applied. Argume
 
 | Value | Meaning |
 | --- | --- |
-| CommandIgnored | The command is currently not executable. Also refer Timing section. Also sent when a value is outside the range of the command; nothing is applied (the motor ID is 255 for `/setPositionListReportInterval`). |
+| CommandIgnored | The command is currently not executable: the state of the motor or the driver refuses it. Also refer Timing section. |
 | MotorIdNotMatch | Motor ID is not appropriate. A motor ID outside 0-255 is replied with the value sent. **v2.2.0**: A motor ID outside 0-255 is replied with the value sent. Before, 257 and 511 were read as 1 and 255. |
 | BrakeEngaged | A motion command was sent while the electromagnetic brake was active. Also sent for `/enableServoMode 1` and `/homing` while the brake is engaged, releasing or engaging (not while stopping or after `/free`). |
 | HomeSwActivating | Movement from home switch position towards the origin point. Also sent by `/goUntil` and `/goUntilRaw` when the home switch is already activated. **v2.2.0**: Sent by `/goUntil` and `/goUntilRaw` when the home switch is already activated. It was sent as `HomeSwActivated` before. |
@@ -114,6 +115,7 @@ The arguments of every command are checked before the command is applied. Argume
 | ServoModeCancelledOnHiZ | The driver went HiZ by itself (overcurrent shutdown, thermal shutdown, UVLO) in the servo mode, so the servo mode was cancelled. Enable it again with `/enableServoMode 1`. Added in v2.2.0. |
 | MotorNotHiZ | The command writes a driver register that can be written only while the outputs are HiZ, and the motor is not HiZ. A motor holding its position is not HiZ: send `/softHiZ` or `/hardHiZ` first. Nothing is applied. Added in v2.2.0. |
 | MotorNotStopped | The command writes a driver register that can be written only while the motor is stopped or HiZ, and the motor is turning. Nothing is applied. Added in v2.2.0. |
+| ArgumentOutOfRange | A value is outside the range of the command. Nothing is applied. With the motor ID 255, it is sent once for each motor (`/setPositionListReportInterval` sends it once, with the motor ID 255). Added in v2.3.0. |
 
 #### Description
 
@@ -128,6 +130,8 @@ With 255 (all motors), each motor is judged alone for the errors that depend on 
 - **v2.2.0**: `CommandIgnored` is also replied when a value is outside the range of the command, and nothing is applied: [`/setPositionReportInterval`](motor-driver-settings.md#setpositionreportinterval) and [`/setPositionListReportInterval`](motor-driver-settings.md#setpositionlistreportinterval) above 65535 (255 for the list), [`/setGoUntilTimeout`](homing.md#setgountiltimeout) and [`/setReleaseSwTimeout`](homing.md#setreleaseswtimeout) below 0, [`/setElPos`](position-management.md#setelpos) with a full step outside 0-3 or a microstep outside 0-127, [`/setServoParam`](servo-mode_reference.md#setservoparam) with a negative gain, [`/setBrakeTransitionDuration`](brake.md#setbraketransitionduration) outside 0-65535, [`/setDecayModeParam`](voltage-and-current-mode-settings.md#setdecaymodeparam) with TON_MIN or TOFF_MIN above 127.
 - **v2.2.0**: `MotorIdNotMatch` is replied for a motor ID outside 0-255, with the value sent. Before, 257 and 511 were read as 1 and 255.
 - **v2.2.0**: `HomeSwActivating` is replied by `/goUntil` and `/goUntilRaw` for an activated home switch. It was sent as `HomeSwActivated`, and it now follows `/reportError` like the other command errors.
+- **v2.3.0**: New error: `ArgumentOutOfRange`, for a value outside the range of a command. It replaces `CommandIgnored` for [`/setPositionReportInterval`](motor-driver-settings.md#setpositionreportinterval), [`/setPositionListReportInterval`](motor-driver-settings.md#setpositionlistreportinterval) (the motor ID stays 255), [`/setDecayModeParam`](voltage-and-current-mode-settings.md#setdecaymodeparam), [`/setGoUntilTimeout`](homing.md#setgountiltimeout), [`/setReleaseSwTimeout`](homing.md#setreleaseswtimeout), [`/setServoParam`](servo-mode_reference.md#setservoparam), [`/setElPos`](position-management.md#setelpos), [`/setBrakeTransitionDuration`](brake.md#setbraketransitionduration) and [`/setMicrostepMode`](motor-driver-settings.md#setmicrostepmode) finer than 1/16 in the current mode. `CommandIgnored` remains for commands that the state of the motor or the driver refuses.
+- **v2.3.0**: Values that wrapped around or were masked are now refused with `ArgumentOutOfRange`: [`/setMicrostepMode`](motor-driver-settings.md#setmicrostepmode) outside 0-7, [`/setOverCurrentThreshold`](alarm-settings.md#setovercurrentthreshold) and [`/setStallThreshold`](alarm-settings.md#setstallthreshold) outside the register, the six Raw speed profile commands outside the register width, and negative speeds of [`/setMaxSpeed`](speed-profile.md#setmaxspeed), [`/setMinSpeed`](speed-profile.md#setminspeed), [`/setFullstepSpeed`](speed-profile.md#setfullstepspeed), [`/setLowSpeedOptimizeThreshold`](motor-driver-settings.md#setlowspeedoptimizethreshold) and [`/setSpeedProfile`](speed-profile.md#setspeedprofile).
 <!-- generated:end osc-message /error/command -->
 
 ## Notification of state {#notification-of-state}

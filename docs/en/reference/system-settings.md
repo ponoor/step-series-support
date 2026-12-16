@@ -170,7 +170,7 @@ Enables or disables the automatic message notification for [`/error/command`](au
 
 | Value | Meaning |
 | --- | --- |
-| CommandIgnored | The command is currently not executable. Also refer Timing section. Also sent when a value is outside the range of the command; nothing is applied (the motor ID is 255 for `/setPositionListReportInterval`). |
+| CommandIgnored | The command is currently not executable: the state of the motor or the driver refuses it. Also refer Timing section. |
 | MotorIdNotMatch | Motor ID is not appropriate. A motor ID outside 0-255 is replied with the value sent. **v2.2.0**: A motor ID outside 0-255 is replied with the value sent. Before, 257 and 511 were read as 1 and 255. |
 | BrakeEngaged | A motion command was sent while the electromagnetic brake was active. Also sent for `/enableServoMode 1` and `/homing` while the brake is engaged, releasing or engaging (not while stopping or after `/free`). |
 | HomeSwActivating | Movement from home switch position towards the origin point. Also sent by `/goUntil` and `/goUntilRaw` when the home switch is already activated. **v2.2.0**: Sent by `/goUntil` and `/goUntilRaw` when the home switch is already activated. It was sent as `HomeSwActivated` before. |
@@ -183,6 +183,7 @@ Enables or disables the automatic message notification for [`/error/command`](au
 | ServoModeCancelledOnHiZ | The driver went HiZ by itself (overcurrent shutdown, thermal shutdown, UVLO) in the servo mode, so the servo mode was cancelled. Enable it again with `/enableServoMode 1`. Added in v2.2.0. |
 | MotorNotHiZ | The command writes a driver register that can be written only while the outputs are HiZ, and the motor is not HiZ. A motor holding its position is not HiZ: send `/softHiZ` or `/hardHiZ` first. Nothing is applied. Added in v2.2.0. |
 | MotorNotStopped | The command writes a driver register that can be written only while the motor is stopped or HiZ, and the motor is turning. Nothing is applied. Added in v2.2.0. |
+| ArgumentOutOfRange | A value is outside the range of the command. Nothing is applied. With the motor ID 255, it is sent once for each motor (`/setPositionListReportInterval` sends it once, with the motor ID 255). Added in v2.3.0. |
 
 [`/error/osc`](automatically-sent-messages.md#error-osc)
 
@@ -200,7 +201,7 @@ Enables or disables the automatic message notification for [`/error/command`](au
 | --- | --- |
 | MessageNotMatch | There is no corresponding command |
 | OscSyntaxError | The OSC format is out of standard. Also sent for a packet larger than 512 bytes and for a message with more than 16 arguments. **v2.2.0**: Also sent for a packet larger than 512 bytes and for a message with more than 16 arguments. |
-| WrongDataType | Wrong datatype of in argument(s): a string for a number, NaN or infinity, or a non-string for `/setConfigName`. Nothing is applied. **v2.2.0**: Nothing is applied. Before, such an argument was applied as 0. |
+| WrongDataType | Wrong datatype of in argument(s): a string for a number, NaN or infinity, a non-string for `/setConfigName`, or a float outside the 32-bit integer range for an integer argument. Nothing is applied. **v2.2.0**: Nothing is applied. Before, such an argument was applied as 0. **v2.3.0**: A float outside the 32-bit integer range given for an integer argument is refused with `WrongDataType`. |
 | MissingArgument | The message has fewer arguments than the command needs. Nothing is applied. Added in v2.2.0. |
 
 #### Initial value

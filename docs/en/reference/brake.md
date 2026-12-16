@@ -37,7 +37,7 @@ The setting is changed only while the driver is HiZ, and the brake is disabled o
 
 #### Errors
 
-- `CommandIgnored`: The command is currently not executable. Also refer Timing section. Also sent when a value is outside the range of the command; nothing is applied (the motor ID is 255 for `/setPositionListReportInterval`).
+- `CommandIgnored`: The command is currently not executable: the state of the motor or the driver refuses it. Also refer Timing section.
 
 #### Initial value
 
@@ -100,7 +100,7 @@ When: While homing is in progress
 
 #### Errors
 
-- `CommandIgnored`: The command is currently not executable. Also refer Timing section. Also sent when a value is outside the range of the command; nothing is applied (the motor ID is 255 for `/setPositionListReportInterval`).
+- `CommandIgnored`: The command is currently not executable: the state of the motor or the driver refuses it. Also refer Timing section.
 - `BrakeReleaseFailed`: `/activate 1` was sent but the driver stayed HiZ (for example without motor power), so the brake stays engaged. Added in v2.2.0.
 
 #### See also
@@ -158,7 +158,7 @@ When: While homing is in progress
 
 #### Errors
 
-- `CommandIgnored`: The command is currently not executable. Also refer Timing section. Also sent when a value is outside the range of the command; nothing is applied (the motor ID is 255 for `/setPositionListReportInterval`).
+- `CommandIgnored`: The command is currently not executable: the state of the motor or the driver refuses it. Also refer Timing section.
 
 #### See also
 
@@ -195,7 +195,7 @@ A value outside 0-65535 replies `CommandIgnored` and the setting is kept. The re
 
 #### Errors
 
-- `CommandIgnored`: The command is currently not executable. Also refer Timing section. Also sent when a value is outside the range of the command; nothing is applied (the motor ID is 255 for `/setPositionListReportInterval`).
+- `CommandIgnored`: The command is currently not executable: the state of the motor or the driver refuses it. Also refer Timing section.
 
 #### Initial value
 

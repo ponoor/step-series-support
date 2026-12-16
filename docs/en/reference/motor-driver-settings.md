@@ -48,7 +48,7 @@ A value outside 0-7 is not rejected: it is converted to 8 bits and then limited 
 #### Errors
 
 - `MotorNotHiZ`: The command writes a driver register that can be written only while the outputs are HiZ, and the motor is not HiZ. A motor holding its position is not HiZ: send `/softHiZ` or `/hardHiZ` first. Nothing is applied. Added in v2.2.0.
-- `CommandIgnored`: The command is currently not executable. Also refer Timing section. Also sent when a value is outside the range of the command; nothing is applied (the motor ID is 255 for `/setPositionListReportInterval`).
+- `CommandIgnored`: The command is currently not executable: the state of the motor or the driver refuses it. Also refer Timing section.
 
 #### Initial value
 
@@ -626,7 +626,7 @@ An interval above 65535 replies `CommandIgnored` and nothing is applied. A negat
 
 #### Errors
 
-- `CommandIgnored`: The command is currently not executable. Also refer Timing section. Also sent when a value is outside the range of the command; nothing is applied (the motor ID is 255 for `/setPositionListReportInterval`).
+- `CommandIgnored`: The command is currently not executable: the state of the motor or the driver refuses it. Also refer Timing section.
 
 #### Initial value
 
@@ -678,7 +678,7 @@ An interval above 65535 replies `CommandIgnored` with the motor ID 255 and nothi
 
 #### Errors
 
-- `CommandIgnored`: The command is currently not executable. Also refer Timing section. Also sent when a value is outside the range of the command; nothing is applied (the motor ID is 255 for `/setPositionListReportInterval`).
+- `CommandIgnored`: The command is currently not executable: the state of the motor or the driver refuses it. Also refer Timing section.
 
 #### Initial value
 
@@ -841,7 +841,7 @@ With the electromagnetic brake enabled, the command is accepted only while the b
 
 #### Errors
 
-- `CommandIgnored`: The command is currently not executable. Also refer Timing section. Also sent when a value is outside the range of the command; nothing is applied (the motor ID is 255 for `/setPositionListReportInterval`).
+- `CommandIgnored`: The command is currently not executable: the state of the motor or the driver refuses it. Also refer Timing section.
 
 #### Changes
 

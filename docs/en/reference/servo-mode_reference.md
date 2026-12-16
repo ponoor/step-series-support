@@ -99,7 +99,7 @@ A negative gain replies `CommandIgnored` and nothing is applied. The update peri
 
 #### Errors
 
-- `CommandIgnored`: The command is currently not executable. Also refer Timing section. Also sent when a value is outside the range of the command; nothing is applied (the motor ID is 255 for `/setPositionListReportInterval`).
+- `CommandIgnored`: The command is currently not executable: the state of the motor or the driver refuses it. Also refer Timing section.
 
 #### Initial value
 
