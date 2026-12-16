@@ -63,7 +63,7 @@ A value outside 0-7 replies `ArgumentOutOfRange` and nothing is applied.
 - **v2.2.0**: The motor must be HiZ; otherwise `/error/command MotorNotHiZ` is replied and nothing is applied. Before, the driver ignored the write while the firmware variable and the saved configuration took the new value.
 - **v2.2.0**: STEP400 in the current mode: a step mode finer than 1/16 replies `CommandIgnored` (the PowerSTEP01 current mode goes up to 1/16).
 - **v2.3.0**: STEP400 in the current mode: a step mode finer than 1/16 replies `/error/command ArgumentOutOfRange` instead of `CommandIgnored`.
-- **v2.3.0**: A value outside 0-7 replies `/error/command ArgumentOutOfRange` and nothing is applied. Before, 8 and above were taken as 7.
+- **v2.3.0**: A value outside 0-7 replies `/error/command ArgumentOutOfRange` and nothing is applied. Before, it was converted to 8 bits and then limited to 0-7 (-1 became 7, 256 became 0).
 <!-- generated:end osc /setMicrostepMode -->
 
 <!-- osc: /getMicrostepMode -->
@@ -173,7 +173,7 @@ Set the threshold for phase current distortion compensation at very low speed. F
 
 The board replies `/lowSpeedOptimizeThreshold`, as [`/getLowSpeedOptimizeThreshold`](motor-driver-settings.md#getlowspeedoptimizethreshold) does.
 
-A negative value replies `ArgumentOutOfRange` and nothing is applied. A value above 976.5 step/s is not rejected: it is clamped to 976.5 step/s.
+A negative value replies `ArgumentOutOfRange` and nothing is applied. A value above the range is not rejected: the register takes 976.3 step/s and the saved value is clamped to 976.5 step/s.
 
 While the low speed optimization is enabled, the motor must be stopped or HiZ; a turning motor replies `MotorNotStopped` and nothing is applied.
 
@@ -218,6 +218,7 @@ While the low speed optimization is enabled, the motor must be stopped or HiZ; a
 - **v2.2.0**: While the low speed optimization is enabled, a turning motor replies `/error/command MotorNotStopped` and nothing is applied.
 - **v2.3.0**: Replies `/lowSpeedOptimizeThreshold`, as the get command. It sent no reply.
 - **v2.3.0**: A negative value replies `/error/command ArgumentOutOfRange` and nothing is applied. Before, it set the largest speed.
+- **v2.3.0**: A speed above the range is clamped to 976.5 step/s, in the value kept and saved too. Before, the value was kept as given.
 <!-- generated:end osc /setLowSpeedOptimizeThreshold -->
 
 <!-- osc: /getLowSpeedOptimizeThreshold -->
@@ -880,6 +881,7 @@ With the electromagnetic brake enabled, the command is accepted only while the b
 - **v2.2.0**: With the electromagnetic brake enabled, accepted only while the brake is engaged or after `/free`; otherwise `/error/command CommandIgnored`. Before, it made the driver HiZ with the brake released.
 - **v2.2.0**: Cancels pending motion (a `/goTo` etc. waiting for the BUSY flag, the homing, the servo mode) when it is accepted, also with the brake disabled. A refused command (`CommandIgnored`) cancels nothing.
 - **v2.2.0**: The settings applied again after the reset include those made with the Raw commands (see [`/setAccRaw`](speed-profile.md#setaccraw)).
+- **v2.3.0**: Values written with `{` over USB serial are not applied by this command: they take effect after a reboot.
 <!-- generated:end osc /resetMotorDriver -->
 
 <!-- osc: /getStatusList -->

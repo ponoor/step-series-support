@@ -127,6 +127,7 @@ A negative value replies `ArgumentOutOfRange` and nothing is applied. A value ab
 #### Changes
 
 - **v2.3.0**: A negative value replies `/error/command ArgumentOutOfRange` and nothing is applied. Before, it set the largest speed.
+- **v2.3.0**: A speed above the range is clamped to 15625 step/s, in the value kept and saved too. Before, the value was kept as given.
 <!-- generated:end osc /setFullstepSpeed -->
 
 <!-- osc: /getFullstepSpeed -->
@@ -196,6 +197,7 @@ A negative value replies `ArgumentOutOfRange` and nothing is applied. A value ab
 
 - **v2.2.0**: STEP400: a maximum speed of 0 is written as 1 (the register value 0 is reserved). STEP800 is unchanged.
 - **v2.3.0**: A negative value replies `/error/command ArgumentOutOfRange` and nothing is applied. Before, it set the largest speed.
+- **v2.3.0**: A speed above the range is clamped to 15610 step/s, in the value kept and saved too. Before, the value was kept as given.
 <!-- generated:end osc /setMaxSpeed -->
 
 <!-- osc: /setAcc -->
@@ -301,7 +303,7 @@ When the motor is stopped
 
 Set the speed profile minimum speed. This value is also used for the motor speed of [`/releaseSw`](homing.md#releasesw). When Low speed optimization ([`/enableLowSpeedOptimize`](motor-driver-settings.md#enablelowspeedoptimize)) is enabled, the minimum speed of the speed profile is set to zero.
 
-While the low speed optimization is disabled, the motor must be stopped or HiZ; a turning motor replies `MotorNotStopped` and keeps its old value. While it is enabled, only the saved value changes and no error is sent.
+While the low speed optimization is disabled, the motor must be stopped or HiZ; a turning motor replies `MotorNotStopped` and keeps its old value. While it is enabled, nothing is written to the register, only the running value and the saved setting change, and no error is sent.
 
 A negative value replies `ArgumentOutOfRange` and nothing is applied. A value above the range is not rejected: the register takes 976.3 step/s, and the saved value is clamped to 976.5 step/s.
 
@@ -323,6 +325,7 @@ A negative value replies `ArgumentOutOfRange` and nothing is applied. A value ab
 - **v2.2.0**: While the low speed optimization is disabled, the motor must be stopped or HiZ; a turning motor replies `/error/command MotorNotStopped` and keeps its old value.
 - **v2.2.0**: `/setMinSpeed 255` (all motors) checks the low speed optimization setting of each motor. It read an invalid array element.
 - **v2.3.0**: A negative value replies `/error/command ArgumentOutOfRange` and nothing is applied. Before, it set the largest speed.
+- **v2.3.0**: A speed above the range is clamped to 976.5 step/s, in the value kept and saved too. Before, the value was kept as given.
 <!-- generated:end osc /setMinSpeed -->
 
 <!-- osc: /getMinSpeed -->
@@ -522,7 +525,7 @@ When the motor is stopped
 
 Sets the minimum speed of the speed profile using a raw register value.
 
-A value outside the range replies `ArgumentOutOfRange` and nothing is applied. While the low speed optimization is disabled, the motor must be stopped or HiZ; a turning motor replies `MotorNotStopped` and keeps its old value. While it is enabled, only the saved value changes and no error is sent.
+A value outside the range replies `ArgumentOutOfRange` and nothing is applied. While the low speed optimization is disabled, the motor must be stopped or HiZ; a turning motor replies `MotorNotStopped` and keeps its old value. While it is enabled, nothing is written to the register, only the running value and the saved setting change, and no error is sent.
 
 #### Errors
 

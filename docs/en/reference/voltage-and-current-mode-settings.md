@@ -70,7 +70,7 @@ Sets the four KVALs together.
 
 A value outside 0-255 is not rejected: it is limited to 0-255.
 
-On STEP400 in the current mode only the stored setting changes; [`/setVoltageMode`](voltage-and-current-mode-settings.md#setvoltagemode) writes it to the registers.
+On STEP400 in the current mode nothing is written to the registers, and only the running value and the saved setting change; [`/setVoltageMode`](voltage-and-current-mode-settings.md#setvoltagemode) writes it to the registers.
 
 #### Initial value
 
@@ -223,7 +223,7 @@ Sets only the hold KVAL value.
 
 A value outside 0-255 is not rejected: it is limited to 0-255.
 
-On STEP400 in the current mode only the stored setting changes; [`/setVoltageMode`](voltage-and-current-mode-settings.md#setvoltagemode) writes it to the registers.
+On STEP400 in the current mode nothing is written to the registers, and only the running value and the saved setting change; [`/setVoltageMode`](voltage-and-current-mode-settings.md#setvoltagemode) writes it to the registers.
 
 #### Initial value
 
@@ -255,7 +255,7 @@ Sets only the run KVAL value.
 
 A value outside 0-255 is not rejected: it is limited to 0-255.
 
-On STEP400 in the current mode only the stored setting changes; [`/setVoltageMode`](voltage-and-current-mode-settings.md#setvoltagemode) writes it to the registers.
+On STEP400 in the current mode nothing is written to the registers, and only the running value and the saved setting change; [`/setVoltageMode`](voltage-and-current-mode-settings.md#setvoltagemode) writes it to the registers.
 
 #### Initial value
 
@@ -287,7 +287,7 @@ Sets only the acceleration KVAL value.
 
 A value outside 0-255 is not rejected: it is limited to 0-255.
 
-On STEP400 in the current mode only the stored setting changes; [`/setVoltageMode`](voltage-and-current-mode-settings.md#setvoltagemode) writes it to the registers.
+On STEP400 in the current mode nothing is written to the registers, and only the running value and the saved setting change; [`/setVoltageMode`](voltage-and-current-mode-settings.md#setvoltagemode) writes it to the registers.
 
 #### Initial value
 
@@ -319,7 +319,7 @@ Sets only the deceleration KVAL value.
 
 A value outside 0-255 is not rejected: it is limited to 0-255.
 
-On STEP400 in the current mode only the stored setting changes; [`/setVoltageMode`](voltage-and-current-mode-settings.md#setvoltagemode) writes it to the registers.
+On STEP400 in the current mode nothing is written to the registers, and only the running value and the saved setting change; [`/setVoltageMode`](voltage-and-current-mode-settings.md#setvoltagemode) writes it to the registers.
 
 #### Initial value
 
@@ -397,7 +397,7 @@ In STEP400, the TVAL is as follows.
 
 A value outside 0-64 is not rejected: it is limited to 0-64. The upper limit 64 (about 5 A) is a safety limit of the firmware.
 
-In the voltage mode only the stored setting changes; [`/setCurrentMode`](voltage-and-current-mode-settings.md#setcurrentmode) writes it to the registers.
+In the voltage mode nothing is written to the registers, and only the running value and the saved setting change; [`/setCurrentMode`](voltage-and-current-mode-settings.md#setcurrentmode) writes it to the registers.
 
 #### Initial value
 
@@ -619,7 +619,7 @@ Sets only the hold TVAL value.
 
 A value outside 0-64 is not rejected: it is limited to 0-64. The upper limit 64 (about 5 A) is a safety limit of the firmware.
 
-In the voltage mode only the stored setting changes; [`/setCurrentMode`](voltage-and-current-mode-settings.md#setcurrentmode) writes it to the registers.
+In the voltage mode nothing is written to the registers, and only the running value and the saved setting change; [`/setCurrentMode`](voltage-and-current-mode-settings.md#setcurrentmode) writes it to the registers.
 
 #### Initial value
 
@@ -653,7 +653,7 @@ Sets only the run TVAL value.
 
 A value outside 0-64 is not rejected: it is limited to 0-64. The upper limit 64 (about 5 A) is a safety limit of the firmware.
 
-In the voltage mode only the stored setting changes; [`/setCurrentMode`](voltage-and-current-mode-settings.md#setcurrentmode) writes it to the registers.
+In the voltage mode nothing is written to the registers, and only the running value and the saved setting change; [`/setCurrentMode`](voltage-and-current-mode-settings.md#setcurrentmode) writes it to the registers.
 
 #### Initial value
 
@@ -687,7 +687,7 @@ Sets only the acceleration TVAL value.
 
 A value outside 0-64 is not rejected: it is limited to 0-64. The upper limit 64 (about 5 A) is a safety limit of the firmware.
 
-In the voltage mode only the stored setting changes; [`/setCurrentMode`](voltage-and-current-mode-settings.md#setcurrentmode) writes it to the registers.
+In the voltage mode nothing is written to the registers, and only the running value and the saved setting change; [`/setCurrentMode`](voltage-and-current-mode-settings.md#setcurrentmode) writes it to the registers.
 
 #### Initial value
 
@@ -721,7 +721,7 @@ Sets only the deceleration TVAL value.
 
 A value outside 0-64 is not rejected: it is limited to 0-64. The upper limit 64 (about 5 A) is a safety limit of the firmware.
 
-In the voltage mode only the stored setting changes; [`/setCurrentMode`](voltage-and-current-mode-settings.md#setcurrentmode) writes it to the registers.
+In the voltage mode nothing is written to the registers, and only the running value and the saved setting change; [`/setCurrentMode`](voltage-and-current-mode-settings.md#setcurrentmode) writes it to the registers.
 
 #### Initial value
 

@@ -67,7 +67,7 @@ KVAL4種をまとめて設定します。
 
 0〜255の範囲外の値は拒否されず、0〜255に制限されます。
 
-STEP400の電流モードでは、保存される設定だけが変わります。[`/setVoltageMode`](voltage-and-current-mode-settings.md#setvoltagemode)でレジスタに書き込まれます。
+STEP400の電流モードでは、レジスタには書き込まれず、使用中の値と保存される設定だけが変わります。[`/setVoltageMode`](voltage-and-current-mode-settings.md#setvoltagemode)でレジスタに書き込まれます。
 
 #### 初期値
 
@@ -220,7 +220,7 @@ BEMFパラメータを設定するレジスタ値を取得します。
 
 0〜255の範囲外の値は拒否されず、0〜255に制限されます。
 
-STEP400の電流モードでは、保存される設定だけが変わります。[`/setVoltageMode`](voltage-and-current-mode-settings.md#setvoltagemode)でレジスタに書き込まれます。
+STEP400の電流モードでは、レジスタには書き込まれず、使用中の値と保存される設定だけが変わります。[`/setVoltageMode`](voltage-and-current-mode-settings.md#setvoltagemode)でレジスタに書き込まれます。
 
 #### 初期値
 
@@ -252,7 +252,7 @@ STEP400の電流モードでは、保存される設定だけが変わります�
 
 0〜255の範囲外の値は拒否されず、0〜255に制限されます。
 
-STEP400の電流モードでは、保存される設定だけが変わります。[`/setVoltageMode`](voltage-and-current-mode-settings.md#setvoltagemode)でレジスタに書き込まれます。
+STEP400の電流モードでは、レジスタには書き込まれず、使用中の値と保存される設定だけが変わります。[`/setVoltageMode`](voltage-and-current-mode-settings.md#setvoltagemode)でレジスタに書き込まれます。
 
 #### 初期値
 
@@ -284,7 +284,7 @@ STEP400の電流モードでは、保存される設定だけが変わります�
 
 0〜255の範囲外の値は拒否されず、0〜255に制限されます。
 
-STEP400の電流モードでは、保存される設定だけが変わります。[`/setVoltageMode`](voltage-and-current-mode-settings.md#setvoltagemode)でレジスタに書き込まれます。
+STEP400の電流モードでは、レジスタには書き込まれず、使用中の値と保存される設定だけが変わります。[`/setVoltageMode`](voltage-and-current-mode-settings.md#setvoltagemode)でレジスタに書き込まれます。
 
 #### 初期値
 
@@ -316,7 +316,7 @@ STEP400の電流モードでは、保存される設定だけが変わります�
 
 0〜255の範囲外の値は拒否されず、0〜255に制限されます。
 
-STEP400の電流モードでは、保存される設定だけが変わります。[`/setVoltageMode`](voltage-and-current-mode-settings.md#setvoltagemode)でレジスタに書き込まれます。
+STEP400の電流モードでは、レジスタには書き込まれず、使用中の値と保存される設定だけが変わります。[`/setVoltageMode`](voltage-and-current-mode-settings.md#setvoltagemode)でレジスタに書き込まれます。
 
 #### 初期値
 
@@ -349,7 +349,7 @@ STEP400のみ。
 
 指定したモータを電流モードに切り替えます。
 
-PowerSTEP01の電流モードは1/16マイクロステップまでです。それより細かいマイクロステップモードは1/16に下げられ、下がるのは使用中の値だけで、保存する設定（`driverSettings.stepMode`）は変わりません。
+PowerSTEP01の電流モードは1/16マイクロステップまでです。それより細かいマイクロステップモードは1/16に下げられます。下がるのは使用中の値だけで、保存される設定（`driverSettings.stepMode`）は変わりません。
 
 #### エラー
 
@@ -364,7 +364,7 @@ PowerSTEP01の電流モードは1/16マイクロステップまでです。そ�
 
 - **v2.2.0**: 出力は無励磁でなければなりません。そうでないときは`/error/command MotorNotHiZ`を返し、何も適用されません。
 - **v2.2.0**: ドライバがモードを受け付けたとき（STEP_MODEを読み戻して確認します）だけモードを変更します。そうでないときは`/error/command CommandIgnored`を返します。以前は、ドライバが元のモードのままなのに保存されるモードだけが変わっていたため、その後の[`/setKval`](voltage-and-current-mode-settings.md#setkval)と[`/setTval`](voltage-and-current-mode-settings.md#settval)が誤ったレジスタに書き込んでいました。
-- **v2.3.0**: 1/16に下げたマイクロステップは保存されなくなりました。保存する`driverSettings.stepMode`は変わりません。
+- **v2.3.0**: 1/16に下げたマイクロステップは保存されなくなりました。保存される`driverSettings.stepMode`は変わりません。
 <!-- generated:end osc /setCurrentMode -->
 
 <!-- osc: /setTval -->
@@ -395,7 +395,7 @@ STEP400では、TVALは以下のようになっています。
 
 0〜64の範囲外の値は拒否されず、0〜64に制限されます。上限の64（約5A）はファームウェアの安全上の上限です。
 
-電圧モードでは、保存される設定だけが変わります。[`/setCurrentMode`](voltage-and-current-mode-settings.md#setcurrentmode)でレジスタに書き込まれます。
+電圧モードでは、レジスタには書き込まれず、使用中の値と保存される設定だけが変わります。[`/setCurrentMode`](voltage-and-current-mode-settings.md#setcurrentmode)でレジスタに書き込まれます。
 
 #### 初期値
 
@@ -617,7 +617,7 @@ STEP400のみ。
 
 0〜64の範囲外の値は拒否されず、0〜64に制限されます。上限の64（約5A）はファームウェアの安全上の上限です。
 
-電圧モードでは、保存される設定だけが変わります。[`/setCurrentMode`](voltage-and-current-mode-settings.md#setcurrentmode)でレジスタに書き込まれます。
+電圧モードでは、レジスタには書き込まれず、使用中の値と保存される設定だけが変わります。[`/setCurrentMode`](voltage-and-current-mode-settings.md#setcurrentmode)でレジスタに書き込まれます。
 
 #### 初期値
 
@@ -651,7 +651,7 @@ STEP400のみ。
 
 0〜64の範囲外の値は拒否されず、0〜64に制限されます。上限の64（約5A）はファームウェアの安全上の上限です。
 
-電圧モードでは、保存される設定だけが変わります。[`/setCurrentMode`](voltage-and-current-mode-settings.md#setcurrentmode)でレジスタに書き込まれます。
+電圧モードでは、レジスタには書き込まれず、使用中の値と保存される設定だけが変わります。[`/setCurrentMode`](voltage-and-current-mode-settings.md#setcurrentmode)でレジスタに書き込まれます。
 
 #### 初期値
 
@@ -685,7 +685,7 @@ STEP400のみ。
 
 0〜64の範囲外の値は拒否されず、0〜64に制限されます。上限の64（約5A）はファームウェアの安全上の上限です。
 
-電圧モードでは、保存される設定だけが変わります。[`/setCurrentMode`](voltage-and-current-mode-settings.md#setcurrentmode)でレジスタに書き込まれます。
+電圧モードでは、レジスタには書き込まれず、使用中の値と保存される設定だけが変わります。[`/setCurrentMode`](voltage-and-current-mode-settings.md#setcurrentmode)でレジスタに書き込まれます。
 
 #### 初期値
 
@@ -719,7 +719,7 @@ STEP400のみ。
 
 0〜64の範囲外の値は拒否されず、0〜64に制限されます。上限の64（約5A）はファームウェアの安全上の上限です。
 
-電圧モードでは、保存される設定だけが変わります。[`/setCurrentMode`](voltage-and-current-mode-settings.md#setcurrentmode)でレジスタに書き込まれます。
+電圧モードでは、レジスタには書き込まれず、使用中の値と保存される設定だけが変わります。[`/setCurrentMode`](voltage-and-current-mode-settings.md#setcurrentmode)でレジスタに書き込まれます。
 
 #### 初期値
 

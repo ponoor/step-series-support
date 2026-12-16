@@ -193,6 +193,8 @@ Sets the transitional duration to keep the motor excited when the electromagneti
 
 A value outside 0-65535 replies `ArgumentOutOfRange` and the setting is kept. The release after [`/activate`](brake.md#activate) comes 0-5 ms after the set time, because the brake is handled every 5 ms.
 
+Before a restart (`/resetDevice`, `R`, watchdog, CPU fault), the board waits at most 1000 ms for the brake: with a longer duration, the driver goes HiZ before the brake has had the set time.
+
 #### Errors
 
 - `ArgumentOutOfRange`: A value is outside the range of the command. Nothing is applied. With the motor ID 255, it is sent once for each motor (`/setPositionListReportInterval` sends it once, with the motor ID 255). Added in v2.3.0.

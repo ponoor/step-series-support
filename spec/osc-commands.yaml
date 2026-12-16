@@ -115,6 +115,11 @@ settings:
     type: ip
     default: [10, 0, 0, 10]
     commands: [/setDestIp]
+    description:
+      en: "[[/setDestIp]] changes only the destination in use; the address it sets is not saved."
+      ja: "[[/setDestIp]]は使用中の送信先だけを変えます。指定したアドレスは保存されません。"
+    changes:
+      - {version: "2.3.0", en: "A save no longer writes the address set by `/setDestIp`.", ja: "`/setDestIp`で指定したアドレスは、保存されなくなりました。"}
 
   - key: network.dns
     section: network
@@ -324,7 +329,7 @@ settings:
 
         設定ファイルとUSBシリアルの`{`では、範囲外の値は範囲内に制限されます（負の値は0、65535を超える値は65535になります）。[[/setPositionReportInterval]]は65535を超える値を`ArgumentOutOfRange`で拒否し、負の値では通知を止めます。
     changes:
-      - {version: "2.3.0", en: "A value out of range in the configuration file or in `{` is clamped to 0-65535. Before, it wrapped around in the file (65536 became 0) and was ignored by `{`.", ja: "設定ファイルと`{`の範囲外の値は、0〜65535に制限されます。以前は、設定ファイルでは別の値に置き換わり（65536は0）、`{`では無視されていました。"}
+      - {version: "2.3.0", en: "A value out of range in the configuration file or in `{` is clamped to 0-65535. Before, it wrapped around in the file (65536 became 0) and was ignored by `{`.", ja: "設定ファイルと`{`の範囲外の値は、0〜65535に制限されます。以前は、設定ファイルでは最大値の次を0として数え直した値になり（65536は0）、`{`では無視されていました。"}
 
   - key: alarmAndReport.reportPositionListInterval
     section: alarmAndReport
@@ -344,7 +349,7 @@ settings:
 
         設定ファイルとUSBシリアルの`{`では、範囲外の値は範囲内に制限されます（負の値は0、65535を超える値は65535になります）。[[/setPositionListReportInterval]]は65535を超える値を`ArgumentOutOfRange`で拒否します。
     changes:
-      - {version: "2.3.0", en: "A value out of range in the configuration file or in `{` is clamped to 0-65535. Before, it wrapped around in the file (65536 became 0) and was ignored by `{`.", ja: "設定ファイルと`{`の範囲外の値は、0〜65535に制限されます。以前は、設定ファイルでは別の値に置き換わり（65536は0）、`{`では無視されていました。"}
+      - {version: "2.3.0", en: "A value out of range in the configuration file or in `{` is clamped to 0-65535. Before, it wrapped around in the file (65536 became 0) and was ignored by `{`.", ja: "設定ファイルと`{`の範囲外の値は、0〜65535に制限されます。以前は、設定ファイルでは最大値の次を0として数え直した値になり（65536は0）、`{`では無視されていました。"}
 
   - key: alarmAndReport.OCThreshold
     section: alarmAndReport
@@ -501,7 +506,7 @@ settings:
 
         設定ファイルとUSBシリアルの`{`の範囲外の値は拒否されず、範囲内に制限されます（負の値は0、大きい値は最大の値になります）。
     changes:
-      - {version: "2.3.0", en: "A value out of range in `{` is clamped to the range, as in the configuration file. `{` ignored it.", ja: "`{`の範囲外の値も、設定ファイルと同じく範囲内に制限されます。以前は`{`では無視されていました。"}
+      - {version: "2.3.0", en: "A value out of range in `{` is clamped to the range, as in the configuration file. `{` ignored negative values and values above 255.", ja: "`{`の範囲外の値も、設定ファイルと同じく範囲内に制限されます。以前は`{`では、負の値と255を超える値が無視されていました。"}
 
   - key: driverSettings.electromagnetBrakeEnable
     section: driverSettings
@@ -530,7 +535,7 @@ settings:
 
         設定ファイルとUSBシリアルの`{`では、範囲外の値は範囲内に制限されます（負の値は0、65535を超える値は65535になります）。[[/setBrakeTransitionDuration]]はこのような値を`ArgumentOutOfRange`で拒否します。
     changes:
-      - {version: "2.3.0", en: "A value out of range in the configuration file or in `{` is clamped to 0-65535. Before, it wrapped around in the file (65536 became 0) and was ignored by `{`.", ja: "設定ファイルと`{`の範囲外の値は、0〜65535に制限されます。以前は、設定ファイルでは別の値に置き換わり（65536は0）、`{`では無視されていました。"}
+      - {version: "2.3.0", en: "A value out of range in the configuration file or in `{` is clamped to 0-65535. Before, it wrapped around in the file (65536 became 0) and was ignored by `{`.", ja: "設定ファイルと`{`の範囲外の値は、0〜65535に制限されます。以前は、設定ファイルでは最大値の次を0として数え直した値になり（65536は0）、`{`では無視されていました。"}
 
   # --- speedProfile ---
   - key: speedProfile.acc
@@ -956,7 +961,7 @@ commands:
       - {version: "2.2.0", en: "The motor must be HiZ; otherwise `/error/command MotorNotHiZ` is replied and nothing is applied. Before, the driver ignored the write while the firmware variable and the saved configuration took the new value.", ja: "モータは無励磁でなければなりません。そうでないときは`/error/command MotorNotHiZ`を返し、何も適用されません。以前は、ドライバが書き込みを無視する一方で、ファームウェアの変数と保存される設定は新しい値になっていました。"}
       - {version: "2.2.0", en: "STEP400 in the current mode: a step mode finer than 1/16 replies `CommandIgnored` (the PowerSTEP01 current mode goes up to 1/16).", ja: "STEP400の電流モードでは、1/16より細かいステップモードに`CommandIgnored`を返します（PowerSTEP01の電流モードは1/16までです）。"}
       - {version: "2.3.0", en: "STEP400 in the current mode: a step mode finer than 1/16 replies `/error/command ArgumentOutOfRange` instead of `CommandIgnored`.", ja: "STEP400の電流モードでは、1/16より細かいステップモードには、`CommandIgnored`の代わりに`/error/command ArgumentOutOfRange`を返します。"}
-      - {version: "2.3.0", en: "A value outside 0-7 replies `/error/command ArgumentOutOfRange` and nothing is applied. Before, 8 and above were taken as 7.", ja: "0〜7の範囲外の値には`/error/command ArgumentOutOfRange`を返し、何も適用されません。以前は、8以上の値は7として扱われていました。"}
+      - {version: "2.3.0", en: "A value outside 0-7 replies `/error/command ArgumentOutOfRange` and nothing is applied. Before, it was converted to 8 bits and then limited to 0-7 (-1 became 7, 256 became 0).", ja: "0〜7の範囲外の値には`/error/command ArgumentOutOfRange`を返し、何も適用されません。以前は、8ビットに変換してから0〜7に制限していました（-1は7、256は0になっていました）。"}
     see_also: [/getMicrostepMode, /setCurrentMode]
 
   - address: /getMicrostepMode
@@ -999,7 +1004,7 @@ commands:
 
         The board replies `/lowSpeedOptimizeThreshold`, as [[/getLowSpeedOptimizeThreshold]] does.
 
-        A negative value replies `ArgumentOutOfRange` and nothing is applied. A value above 976.5 step/s is not rejected: it is clamped to 976.5 step/s.
+        A negative value replies `ArgumentOutOfRange` and nothing is applied. A value above the range is not rejected: the register takes 976.3 step/s and the saved value is clamped to 976.5 step/s.
 
         While the low speed optimization is enabled, the motor must be stopped or HiZ; a turning motor replies `MotorNotStopped` and nothing is applied.
       ja: |-
@@ -1007,7 +1012,7 @@ commands:
 
         [[/getLowSpeedOptimizeThreshold]]と同じく、`/lowSpeedOptimizeThreshold`を返します。
 
-        負の値には`ArgumentOutOfRange`を返し、何も適用されません。976.5step/sを超える値は拒否されず、976.5step/sに制限されます。
+        負の値には`ArgumentOutOfRange`を返し、何も適用されません。範囲を超える値は拒否されず、レジスタには976.3step/sが書き込まれ、保存される値は976.5step/sに制限されます。
 
         低速最適化が有効の間は、モータは停止中か無励磁でなければなりません。回転中のモータには`MotorNotStopped`を返し、何も適用されません。
     response: [/lowSpeedOptimizeThreshold]
@@ -1016,6 +1021,7 @@ commands:
       - {version: "2.2.0", en: "While the low speed optimization is enabled, a turning motor replies `/error/command MotorNotStopped` and nothing is applied.", ja: "低速最適化が有効の間は、回転中のモータに`/error/command MotorNotStopped`を返し、何も適用されません。"}
       - {version: "2.3.0", en: "Replies `/lowSpeedOptimizeThreshold`, as the get command. It sent no reply.", ja: "取得のコマンドと同じく、`/lowSpeedOptimizeThreshold`を返します。以前は返信がありませんでした。"}
       - {version: "2.3.0", en: "A negative value replies `/error/command ArgumentOutOfRange` and nothing is applied. Before, it set the largest speed.", ja: "負の値には`/error/command ArgumentOutOfRange`を返し、何も適用されません。以前は、最大の速度になっていました。"}
+      - {version: "2.3.0", en: "A speed above the range is clamped to 976.5 step/s, in the value kept and saved too. Before, the value was kept as given.", ja: "範囲を超える速度は、使用中の値と保存される値も976.5step/sに制限されます。以前は、指定した値がそのまま使われていました。"}
     see_also: [/getLowSpeedOptimizeThreshold, /enableLowSpeedOptimize]
 
   - address: /getLowSpeedOptimizeThreshold
@@ -1258,6 +1264,7 @@ commands:
       - {version: "2.2.0", en: "With the electromagnetic brake enabled, accepted only while the brake is engaged or after `/free`; otherwise `/error/command CommandIgnored`. Before, it made the driver HiZ with the brake released.", ja: "電磁ブレーキが有効なときは、ブレーキが保持されている間か`/free`の後だけ受け付けます。それ以外では`/error/command CommandIgnored`を返します。以前は、ブレーキを解放したままドライバを無励磁にしていました。"}
       - {version: "2.2.0", en: "Cancels pending motion (a `/goTo` etc. waiting for the BUSY flag, the homing, the servo mode) when it is accepted, also with the brake disabled. A refused command (`CommandIgnored`) cancels nothing.", ja: "受け付けたときは、保留中の動作（BUSYフラグが下りるのを待つ`/goTo`など、原点復帰、サーボモード）を取り消します。ブレーキが無効なモータでも同じです。拒否されたコマンド（`CommandIgnored`）は、何も取り消しません。"}
       - {version: "2.2.0", en: "The settings applied again after the reset include those made with the Raw commands (see [[/setAccRaw]]).", ja: "リセット後に再び適用される設定には、Rawコマンドで設定したもの（[[/setAccRaw]]を参照）も含まれます。"}
+      - {version: "2.3.0", en: "Values written with `{` over USB serial are not applied by this command: they take effect after a reboot.", ja: "USBシリアルの`{`で書き込んだ値は、このコマンドでは反映されません。再起動の後に反映されます。"}
 
   - address: /getStatusList
     group: driver
@@ -1364,7 +1371,7 @@ commands:
     response: [/overCurrentThreshold]
     errors: [ArgumentOutOfRange]
     changes:
-      - {version: "2.3.0", en: "A value outside the range replies `/error/command ArgumentOutOfRange` and nothing is applied. Before, it wrapped around (`-1` set the largest threshold).", ja: "範囲外の値には`/error/command ArgumentOutOfRange`を返し、何も適用されません。以前は別の値に置き換わっていました（`-1`は最大の閾値になっていました）。"}
+      - {version: "2.3.0", en: "A value outside the range replies `/error/command ArgumentOutOfRange` and nothing is applied. Before, it wrapped around (`-1` set the largest threshold).", ja: "範囲外の値には`/error/command ArgumentOutOfRange`を返し、何も適用されません。以前は最大値の次を0として数え直した値になっていました（`-1`は最大の閾値になっていました）。"}
     see_also: [/getOverCurrentThreshold, /enableOverCurrentReport]
     tables:
       - title: {en: Overcurrent detection threshold, ja: 過電流検出の閾値}
@@ -1434,7 +1441,7 @@ commands:
     errors: [ArgumentOutOfRange]
     changes:
       - {version: "2.2.0", en: "Also changes the saved STALL_TH (`/saveConfig`, `/resetMotorDriver`). Before, it changed the register only.", ja: "保存されるSTALL_TH（`/saveConfig`、`/resetMotorDriver`）も変更します。以前は、レジスタだけを変更していました。"}
-      - {version: "2.3.0", en: "A value outside the range replies `/error/command ArgumentOutOfRange` and nothing is applied. Before, it wrapped around (`-1` set the largest threshold).", ja: "範囲外の値には`/error/command ArgumentOutOfRange`を返し、何も適用されません。以前は別の値に置き換わっていました（`-1`は最大の閾値になっていました）。"}
+      - {version: "2.3.0", en: "A value outside the range replies `/error/command ArgumentOutOfRange` and nothing is applied. Before, it wrapped around (`-1` set the largest threshold).", ja: "範囲外の値には`/error/command ArgumentOutOfRange`を返し、何も適用されません。以前は最大値の次を0として数え直した値になっていました（`-1`は最大の閾値になっていました）。"}
     see_also: [/getStallThreshold, /enableStallReport]
     tables:
       - title: {en: Stall detection threshold, ja: ストール検出の閾値}
@@ -1509,7 +1516,7 @@ commands:
 
         有効な間は、スイッチに向かって動いているモータを、スイッチがオンになったときに即停止します。スイッチの動作の設定（[[/setLimitSwMode]]）がどちらでも同じです。
     changes:
-      - {version: "2.3.0", en: "With the limit switch mode \"user\" and [[/setProhibitMotionOnLimitSw]] enabled, a motor running toward the switch is now stopped (hard stop) when the switch closes. Before, only the next command was refused.", ja: "LIMITスイッチの動作がUser disposalで、[[/setProhibitMotionOnLimitSw]]が有効なとき、スイッチに向かって動いているモータを、スイッチがオンになったときに即停止します。以前は、次のコマンドを拒否するだけでした。"}
+      - {version: "2.3.0", en: "With the limit switch mode \"user\" and `/setProhibitMotionOnLimitSw` enabled, a motor running toward the switch is now stopped (hard stop) when the switch closes. Before, only the next command was refused.", ja: "LIMITスイッチの動作がUser disposalで、`/setProhibitMotionOnLimitSw`が有効なとき、スイッチに向かって動いているモータを、スイッチがオンになったときに即停止します。以前は、次のコマンドを拒否するだけでした。"}
     see_also: [/getProhibitMotionOnLimitSw, /setHomingDirection]
 
   - address: /getProhibitMotionOnLimitSw
@@ -1574,13 +1581,13 @@ commands:
 
         A value outside 0-255 is not rejected: it is limited to 0-255.
 
-        On STEP400 in the current mode only the stored setting changes; [[/setVoltageMode]] writes it to the registers.
+        On STEP400 in the current mode nothing is written to the registers, and only the running value and the saved setting change; [[/setVoltageMode]] writes it to the registers.
       ja: |-
         KVAL4種をまとめて設定します。
 
         0〜255の範囲外の値は拒否されず、0〜255に制限されます。
 
-        STEP400の電流モードでは、保存される設定だけが変わります。[[/setVoltageMode]]でレジスタに書き込まれます。
+        STEP400の電流モードでは、レジスタには書き込まれず、使用中の値と保存される設定だけが変わります。[[/setVoltageMode]]でレジスタに書き込まれます。
     see_also: [/getKval, /setHoldKval, /setRunKval, /setAccKval, /setDecKval]
 
   - address: /getKval
@@ -1668,13 +1675,13 @@ commands:
 
         A value outside 0-255 is not rejected: it is limited to 0-255.
 
-        On STEP400 in the current mode only the stored setting changes; [[/setVoltageMode]] writes it to the registers.
+        On STEP400 in the current mode nothing is written to the registers, and only the running value and the saved setting change; [[/setVoltageMode]] writes it to the registers.
       ja: |-
         停止時のKVALのみを設定します。
 
         0〜255の範囲外の値は拒否されず、0〜255に制限されます。
 
-        STEP400の電流モードでは、保存される設定だけが変わります。[[/setVoltageMode]]でレジスタに書き込まれます。
+        STEP400の電流モードでは、レジスタには書き込まれず、使用中の値と保存される設定だけが変わります。[[/setVoltageMode]]でレジスタに書き込まれます。
     see_also: [/setKval]
 
   - address: /setRunKval
@@ -1693,13 +1700,13 @@ commands:
 
         A value outside 0-255 is not rejected: it is limited to 0-255.
 
-        On STEP400 in the current mode only the stored setting changes; [[/setVoltageMode]] writes it to the registers.
+        On STEP400 in the current mode nothing is written to the registers, and only the running value and the saved setting change; [[/setVoltageMode]] writes it to the registers.
       ja: |-
         一定速運転時のKVALのみを設定します。
 
         0〜255の範囲外の値は拒否されず、0〜255に制限されます。
 
-        STEP400の電流モードでは、保存される設定だけが変わります。[[/setVoltageMode]]でレジスタに書き込まれます。
+        STEP400の電流モードでは、レジスタには書き込まれず、使用中の値と保存される設定だけが変わります。[[/setVoltageMode]]でレジスタに書き込まれます。
     see_also: [/setKval]
 
   - address: /setAccKval
@@ -1718,13 +1725,13 @@ commands:
 
         A value outside 0-255 is not rejected: it is limited to 0-255.
 
-        On STEP400 in the current mode only the stored setting changes; [[/setVoltageMode]] writes it to the registers.
+        On STEP400 in the current mode nothing is written to the registers, and only the running value and the saved setting change; [[/setVoltageMode]] writes it to the registers.
       ja: |-
         加速時のKVALのみを設定します。
 
         0〜255の範囲外の値は拒否されず、0〜255に制限されます。
 
-        STEP400の電流モードでは、保存される設定だけが変わります。[[/setVoltageMode]]でレジスタに書き込まれます。
+        STEP400の電流モードでは、レジスタには書き込まれず、使用中の値と保存される設定だけが変わります。[[/setVoltageMode]]でレジスタに書き込まれます。
     see_also: [/setKval]
 
   - address: /setDecKval
@@ -1743,13 +1750,13 @@ commands:
 
         A value outside 0-255 is not rejected: it is limited to 0-255.
 
-        On STEP400 in the current mode only the stored setting changes; [[/setVoltageMode]] writes it to the registers.
+        On STEP400 in the current mode nothing is written to the registers, and only the running value and the saved setting change; [[/setVoltageMode]] writes it to the registers.
       ja: |-
         減速時のKVALのみを設定します。
 
         0〜255の範囲外の値は拒否されず、0〜255に制限されます。
 
-        STEP400の電流モードでは、保存される設定だけが変わります。[[/setVoltageMode]]でレジスタに書き込まれます。
+        STEP400の電流モードでは、レジスタには書き込まれず、使用中の値と保存される設定だけが変わります。[[/setVoltageMode]]でレジスタに書き込まれます。
     see_also: [/setKval]
 
   - address: /setCurrentMode
@@ -1765,12 +1772,12 @@ commands:
       ja: |-
         指定したモータを電流モードに切り替えます。
 
-        PowerSTEP01の電流モードは1/16マイクロステップまでです。それより細かいマイクロステップモードは1/16に下げられ、下がるのは使用中の値だけで、保存する設定（`driverSettings.stepMode`）は変わりません。
+        PowerSTEP01の電流モードは1/16マイクロステップまでです。それより細かいマイクロステップモードは1/16に下げられます。下がるのは使用中の値だけで、保存される設定（`driverSettings.stepMode`）は変わりません。
     errors: [MotorNotHiZ, CommandIgnored]
     changes:
       - {version: "2.2.0", en: "The outputs must be HiZ; otherwise `/error/command MotorNotHiZ` is replied and nothing is applied.", ja: "出力は無励磁でなければなりません。そうでないときは`/error/command MotorNotHiZ`を返し、何も適用されません。"}
       - {version: "2.2.0", en: "The mode is changed only if the driver took it (STEP_MODE is read back); otherwise `/error/command CommandIgnored`. Before, the stored mode was changed while the driver kept the old one, so [[/setKval]] and [[/setTval]] then wrote the wrong registers.", ja: "ドライバがモードを受け付けたとき（STEP_MODEを読み戻して確認します）だけモードを変更します。そうでないときは`/error/command CommandIgnored`を返します。以前は、ドライバが元のモードのままなのに保存されるモードだけが変わっていたため、その後の[[/setKval]]と[[/setTval]]が誤ったレジスタに書き込んでいました。"}
-      - {version: "2.3.0", en: "The microstep lowered to 1/16 is no longer saved: the saved `driverSettings.stepMode` stays.", ja: "1/16に下げたマイクロステップは保存されなくなりました。保存する`driverSettings.stepMode`は変わりません。"}
+      - {version: "2.3.0", en: "The microstep lowered to 1/16 is no longer saved: the saved `driverSettings.stepMode` stays.", ja: "1/16に下げたマイクロステップは保存されなくなりました。保存される`driverSettings.stepMode`は変わりません。"}
     see_also: [/setVoltageMode, /setMicrostepMode]
 
   - address: /setTval
@@ -1806,7 +1813,7 @@ commands:
 
         A value outside 0-64 is not rejected: it is limited to 0-64. The upper limit 64 (about 5 A) is a safety limit of the firmware.
 
-        In the voltage mode only the stored setting changes; [[/setCurrentMode]] writes it to the registers.
+        In the voltage mode nothing is written to the registers, and only the running value and the saved setting change; [[/setCurrentMode]] writes it to the registers.
       ja: |-
         TVAL4種をまとめて設定します。
 
@@ -1814,7 +1821,7 @@ commands:
 
         0〜64の範囲外の値は拒否されず、0〜64に制限されます。上限の64（約5A）はファームウェアの安全上の上限です。
 
-        電圧モードでは、保存される設定だけが変わります。[[/setCurrentMode]]でレジスタに書き込まれます。
+        電圧モードでは、レジスタには書き込まれず、使用中の値と保存される設定だけが変わります。[[/setCurrentMode]]でレジスタに書き込まれます。
     see_also: [/getTval, /getTval_mA, /setHoldTval, /setRunTval, /setAccTval, /setDecTval]
     tables:
       - columns: [TVAL, {en: Current, ja: 電流}]
@@ -1925,13 +1932,13 @@ commands:
 
         A value outside 0-64 is not rejected: it is limited to 0-64. The upper limit 64 (about 5 A) is a safety limit of the firmware.
 
-        In the voltage mode only the stored setting changes; [[/setCurrentMode]] writes it to the registers.
+        In the voltage mode nothing is written to the registers, and only the running value and the saved setting change; [[/setCurrentMode]] writes it to the registers.
       ja: |-
         停止時のTVALのみを設定します。
 
         0〜64の範囲外の値は拒否されず、0〜64に制限されます。上限の64（約5A）はファームウェアの安全上の上限です。
 
-        電圧モードでは、保存される設定だけが変わります。[[/setCurrentMode]]でレジスタに書き込まれます。
+        電圧モードでは、レジスタには書き込まれず、使用中の値と保存される設定だけが変わります。[[/setCurrentMode]]でレジスタに書き込まれます。
     see_also: [/setTval]
 
   - address: /setRunTval
@@ -1951,13 +1958,13 @@ commands:
 
         A value outside 0-64 is not rejected: it is limited to 0-64. The upper limit 64 (about 5 A) is a safety limit of the firmware.
 
-        In the voltage mode only the stored setting changes; [[/setCurrentMode]] writes it to the registers.
+        In the voltage mode nothing is written to the registers, and only the running value and the saved setting change; [[/setCurrentMode]] writes it to the registers.
       ja: |-
         一定速運転時のTVALのみを設定します。
 
         0〜64の範囲外の値は拒否されず、0〜64に制限されます。上限の64（約5A）はファームウェアの安全上の上限です。
 
-        電圧モードでは、保存される設定だけが変わります。[[/setCurrentMode]]でレジスタに書き込まれます。
+        電圧モードでは、レジスタには書き込まれず、使用中の値と保存される設定だけが変わります。[[/setCurrentMode]]でレジスタに書き込まれます。
     see_also: [/setTval]
 
   - address: /setAccTval
@@ -1977,13 +1984,13 @@ commands:
 
         A value outside 0-64 is not rejected: it is limited to 0-64. The upper limit 64 (about 5 A) is a safety limit of the firmware.
 
-        In the voltage mode only the stored setting changes; [[/setCurrentMode]] writes it to the registers.
+        In the voltage mode nothing is written to the registers, and only the running value and the saved setting change; [[/setCurrentMode]] writes it to the registers.
       ja: |-
         加速時のTVALのみを設定します。
 
         0〜64の範囲外の値は拒否されず、0〜64に制限されます。上限の64（約5A）はファームウェアの安全上の上限です。
 
-        電圧モードでは、保存される設定だけが変わります。[[/setCurrentMode]]でレジスタに書き込まれます。
+        電圧モードでは、レジスタには書き込まれず、使用中の値と保存される設定だけが変わります。[[/setCurrentMode]]でレジスタに書き込まれます。
     see_also: [/setTval]
 
   - address: /setDecTval
@@ -2003,13 +2010,13 @@ commands:
 
         A value outside 0-64 is not rejected: it is limited to 0-64. The upper limit 64 (about 5 A) is a safety limit of the firmware.
 
-        In the voltage mode only the stored setting changes; [[/setCurrentMode]] writes it to the registers.
+        In the voltage mode nothing is written to the registers, and only the running value and the saved setting change; [[/setCurrentMode]] writes it to the registers.
       ja: |-
         減速時のTVALのみを設定します。
 
         0〜64の範囲外の値は拒否されず、0〜64に制限されます。上限の64（約5A）はファームウェアの安全上の上限です。
 
-        電圧モードでは、保存される設定だけが変わります。[[/setCurrentMode]]でレジスタに書き込まれます。
+        電圧モードでは、レジスタには書き込まれず、使用中の値と保存される設定だけが変わります。[[/setCurrentMode]]でレジスタに書き込まれます。
     see_also: [/setTval]
 
   # ---------------------------------------------------------------------------
@@ -2050,7 +2057,7 @@ commands:
 
         スピードプロファイルは、モータドライバに書き込んでおく加速度・減速度・最大速度の組です。コマンドごとに送るものではなく、書き込んだ後のすべての動作（[[/run]]、[[/goTo]]など）に使われます。最小速度は[[/setMinSpeed]]で別に設定します。
 
-        ACCとDECは最も近いレジスタ値に丸められるため、書き込まれる値は1LSBずれることがあります。MAX_SPEEDだけはいつでも書き込めますが、`MotorNotStopped`を返したモータには何も書き込まれません。最大速度が負の値のときは`ArgumentOutOfRange`を返し、何も適用されません。そのほかの範囲外の値は拒否されません。ドライバには範囲の端の値が書き込まれ、保存する値は範囲内（最大速度0〜15610step/s、加速度0〜59575step/s/s、減速度0〜59590step/s/s）に制限されます。STEP400では、最大速度0は1として書き込まれます（レジスタ値0は予約されています）。
+        ACCとDECは最も近いレジスタ値に丸められるため、書き込まれる値は1LSBずれることがあります。MAX_SPEEDだけはいつでも書き込めますが、`MotorNotStopped`を返したモータには何も書き込まれません。最大速度が負の値のときは`ArgumentOutOfRange`を返し、何も適用されません。そのほかの範囲外の値は拒否されません。ドライバには範囲の端の値が書き込まれ、保存される値は範囲内（最大速度0〜15610step/s、加速度0〜59575step/s/s、減速度0〜59590step/s/s）に制限されます。STEP400では、最大速度0は1として書き込まれます（レジスタ値0は予約されています）。
     errors: [ArgumentOutOfRange, MotorNotStopped]
     changes:
       - {version: "2.2.0", en: "The motor must be stopped or HiZ; a turning motor replies `/error/command MotorNotStopped` and keeps its old values.", ja: "モータは停止中か無励磁でなければなりません。回転中のモータには`/error/command MotorNotStopped`を返し、元の値のままにします。"}
@@ -2090,10 +2097,11 @@ commands:
       ja: |-
         マイクロステップモードが自動でフルステップモードに切り替わる閾値を設定します。
 
-        負の値には`ArgumentOutOfRange`を返し、何も適用されません。範囲を超える値は、保存する値も含めて15625step/sに制限されます。0から範囲の下限までの値は、下限（7.63step/s）として書き込まれます。
+        負の値には`ArgumentOutOfRange`を返し、何も適用されません。範囲を超える値は、保存される値も含めて15625step/sに制限されます。0から範囲の下限までの値は、下限（7.63step/s）として書き込まれます。
     errors: [ArgumentOutOfRange]
     changes:
       - {version: "2.3.0", en: "A negative value replies `/error/command ArgumentOutOfRange` and nothing is applied. Before, it set the largest speed.", ja: "負の値には`/error/command ArgumentOutOfRange`を返し、何も適用されません。以前は、最大の速度になっていました。"}
+      - {version: "2.3.0", en: "A speed above the range is clamped to 15625 step/s, in the value kept and saved too. Before, the value was kept as given.", ja: "範囲を超える速度は、使用中の値と保存される値も15625step/sに制限されます。以前は、指定した値がそのまま使われていました。"}
     see_also: [/getFullstepSpeed]
 
   - address: /getFullstepSpeed
@@ -2124,11 +2132,12 @@ commands:
       ja: |-
         スピードプロファイルの最大速度を設定します。
 
-        負の値には`ArgumentOutOfRange`を返し、何も適用されません。15610step/sを超える値は拒否されず、保存する値も含めて15610step/sに制限されます。0から範囲の下限までの値は、ドライバライブラリによって制限されます。STEP400では、最大速度0は1として書き込まれます（レジスタ値0は予約されています）。
+        負の値には`ArgumentOutOfRange`を返し、何も適用されません。15610step/sを超える値は拒否されず、保存される値も含めて15610step/sに制限されます。0から範囲の下限までの値は、ドライバライブラリによって制限されます。STEP400では、最大速度0は1として書き込まれます（レジスタ値0は予約されています）。
     errors: [ArgumentOutOfRange]
     changes:
       - {version: "2.2.0", en: "STEP400: a maximum speed of 0 is written as 1 (the register value 0 is reserved). STEP800 is unchanged.", ja: "STEP400: 最大速度0は1として書き込まれます（レジスタ値0は予約されています）。STEP800は変わりません。"}
       - {version: "2.3.0", en: "A negative value replies `/error/command ArgumentOutOfRange` and nothing is applied. Before, it set the largest speed.", ja: "負の値には`/error/command ArgumentOutOfRange`を返し、何も適用されません。以前は、最大の速度になっていました。"}
+      - {version: "2.3.0", en: "A speed above the range is clamped to 15610 step/s, in the value kept and saved too. Before, the value was kept as given.", ja: "範囲を超える速度は、使用中の値と保存される値も15610step/sに制限されます。以前は、指定した値がそのまま使われていました。"}
     see_also: [/setSpeedProfile]
 
   - address: /setAcc
@@ -2152,7 +2161,7 @@ commands:
       ja: |-
         スピードプロファイルの加速度を設定します。
 
-        最も近いレジスタ値に丸められるため、書き込まれる値は1LSBずれることがあります。範囲外の値は拒否されません。ドライバには範囲の端の値が書き込まれ、保存する値は0〜59575step/s/sに制限されます。
+        最も近いレジスタ値に丸められるため、書き込まれる値は1LSBずれることがあります。範囲外の値は拒否されません。ドライバには範囲の端の値が書き込まれ、保存される値は0〜59575step/s/sに制限されます。
 
         モータは停止中か無励磁でなければなりません。回転中のモータには`MotorNotStopped`を返し、元の値のままにします。
     errors: [MotorNotStopped]
@@ -2183,7 +2192,7 @@ commands:
       ja: |-
         スピードプロファイルの減速度（deceleration）を設定します。
 
-        最も近いレジスタ値に丸められるため、書き込まれる値は1LSBずれることがあります。範囲外の値は拒否されません。ドライバには範囲の端の値が書き込まれ、保存する値は0〜59590step/s/sに制限されます。
+        最も近いレジスタ値に丸められるため、書き込まれる値は1LSBずれることがあります。範囲外の値は拒否されません。ドライバには範囲の端の値が書き込まれ、保存される値は0〜59590step/s/sに制限されます。
 
         モータは停止中か無励磁でなければなりません。回転中のモータには`MotorNotStopped`を返し、元の値のままにします。
     errors: [MotorNotStopped]
@@ -2208,20 +2217,21 @@ commands:
       en: |-
         Set the speed profile minimum speed. This value is also used for the motor speed of [[/releaseSw]]. When Low speed optimization ([[/enableLowSpeedOptimize]]) is enabled, the minimum speed of the speed profile is set to zero.
 
-        While the low speed optimization is disabled, the motor must be stopped or HiZ; a turning motor replies `MotorNotStopped` and keeps its old value. While it is enabled, only the saved value changes and no error is sent.
+        While the low speed optimization is disabled, the motor must be stopped or HiZ; a turning motor replies `MotorNotStopped` and keeps its old value. While it is enabled, nothing is written to the register, only the running value and the saved setting change, and no error is sent.
 
         A negative value replies `ArgumentOutOfRange` and nothing is applied. A value above the range is not rejected: the register takes 976.3 step/s, and the saved value is clamped to 976.5 step/s.
       ja: |-
         スピードプロファイルの最小速度を設定します。この値は[[/releaseSw]]時のモータ回転速度にも使用されます。Low speed optimization（[[/enableLowSpeedOptimize]]）が有効になっている場合、minSpeedは強制的に0になります。
 
-        低速最適化が無効の間は、モータは停止中か無励磁でなければなりません。回転中のモータには`MotorNotStopped`を返し、元の値のままにします。有効の間は、保存される値だけが変わり、エラーは送信されません。
+        低速最適化が無効の間は、モータは停止中か無励磁でなければなりません。回転中のモータには`MotorNotStopped`を返し、元の値のままにします。有効の間は、レジスタには書き込まれず、使用中の値と保存される設定だけが変わり、エラーは送信されません。
 
-        負の値には`ArgumentOutOfRange`を返し、何も適用されません。範囲を超える値は拒否されず、レジスタには976.3step/sが書き込まれ、保存する値は976.5step/sに制限されます。
+        負の値には`ArgumentOutOfRange`を返し、何も適用されません。範囲を超える値は拒否されず、レジスタには976.3step/sが書き込まれ、保存される値は976.5step/sに制限されます。
     errors: [ArgumentOutOfRange, MotorNotStopped]
     changes:
       - {version: "2.2.0", en: "While the low speed optimization is disabled, the motor must be stopped or HiZ; a turning motor replies `/error/command MotorNotStopped` and keeps its old value.", ja: "低速最適化が無効の間は、モータは停止中か無励磁でなければなりません。回転中のモータには`/error/command MotorNotStopped`を返し、元の値のままにします。"}
       - {version: "2.2.0", en: "`/setMinSpeed 255` (all motors) checks the low speed optimization setting of each motor. It read an invalid array element.", ja: "`/setMinSpeed 255`（全モータ）は、モータごとに低速最適化の設定を確認します。以前は、不正な配列の要素を読んでいました。"}
       - {version: "2.3.0", en: "A negative value replies `/error/command ArgumentOutOfRange` and nothing is applied. Before, it set the largest speed.", ja: "負の値には`/error/command ArgumentOutOfRange`を返し、何も適用されません。以前は、最大の速度になっていました。"}
+      - {version: "2.3.0", en: "A speed above the range is clamped to 976.5 step/s, in the value kept and saved too. Before, the value was kept as given.", ja: "範囲を超える速度は、使用中の値と保存される値も976.5step/sに制限されます。以前は、指定した値がそのまま使われていました。"}
     see_also: [/getMinSpeed]
 
   - address: /getMinSpeed
@@ -2333,11 +2343,11 @@ commands:
       en: |-
         Sets the minimum speed of the speed profile using a raw register value.
 
-        A value outside the range replies `ArgumentOutOfRange` and nothing is applied. While the low speed optimization is disabled, the motor must be stopped or HiZ; a turning motor replies `MotorNotStopped` and keeps its old value. While it is enabled, only the saved value changes and no error is sent.
+        A value outside the range replies `ArgumentOutOfRange` and nothing is applied. While the low speed optimization is disabled, the motor must be stopped or HiZ; a turning motor replies `MotorNotStopped` and keeps its old value. While it is enabled, nothing is written to the register, only the running value and the saved setting change, and no error is sent.
       ja: |-
         レジスタ値（Raw）で、スピードプロファイルの最小速度を設定します。
 
-        範囲外の値には`ArgumentOutOfRange`を返し、何も適用されません。低速最適化が無効の間は、モータは停止中か無励磁でなければなりません。回転中のモータには`MotorNotStopped`を返し、元の値のままにします。有効の間は、保存される値だけが変わり、エラーは送信されません。
+        範囲外の値には`ArgumentOutOfRange`を返し、何も適用されません。低速最適化が無効の間は、モータは停止中か無励磁でなければなりません。回転中のモータには`MotorNotStopped`を返し、元の値のままにします。有効の間は、レジスタには書き込まれず、使用中の値と保存される設定だけが変わり、エラーは送信されません。
     errors: [ArgumentOutOfRange, MotorNotStopped]
     changes:
       - {version: "2.2.0", en: "Also sets the minimum speed setting that `/saveConfig` saves and `/resetMotorDriver` applies again. Before, only the register was changed, so a reset or a saved configuration brought back the value from before.", ja: "保存される設定（`/saveConfig`）と、`/resetMotorDriver`で再び適用される最小速度の設定も変更します。以前はレジスタだけを変更していたため、リセットや保存した設定で元の値に戻っていました。"}
@@ -2751,7 +2761,7 @@ commands:
         setting: driverSettings.limitSwMode
         values:
           - {value: 0, en: HardStop interrupt (Immediate stop), ja: HardStop interrupt（即停止する）}
-          - {value: 1, en: User disposal (Does not stop), ja: User disposal（停止しない）}
+          - {value: 1, en: "User disposal (does not stop, unless motion on the switch is prohibited)", ja: "User disposal（スイッチ上の動作の禁止が無効なら停止しない）"}
         description: {en: Switch mode, ja: スイッチがオンになったときの動作}
     boards: [STEP400]
     timing: always
@@ -2759,11 +2769,11 @@ commands:
       en: |-
         Sets the Switch mode whether to stop the motor immediately when the LIMIT switch terminal condition is changed.
 
-        Also in the "User disposal" mode, a motor running toward the switch is stopped while [[/setProhibitMotionOnLimitSw]] is enabled.
+        Also in the "User disposal" mode, while [[/setProhibitMotionOnLimitSw]] is enabled, a motor running toward the switch is stopped (hard stop) when the switch closes. A HiZ motor is left as it is.
       ja: |-
         LIMIT端子に入力があった際に即停止するかどうか（Switch mode）を指定します。
 
-        User disposalでも、[[/setProhibitMotionOnLimitSw]]が有効な間は、スイッチに向かって動いているモータは停止します。
+        User disposalでも、[[/setProhibitMotionOnLimitSw]]が有効な間は、スイッチに向かって動いているモータを、スイッチがオンになったときに即停止します。無励磁のモータには何もしません。
     changes:
       - {version: "2.2.0", en: "The automatic hard stop at the limit switch (`SW_HARD_STOP`) is not sent to a motor whose driver is HiZ, also with the brake disabled (a hard stop energizes a HiZ driver).", ja: "ドライバが無励磁のモータには、LIMITスイッチでの自動の即停止（`SW_HARD_STOP`）を送りません。電磁ブレーキが無効でも同じです（即停止は無励磁のドライバを励磁してしまうため）。"}
       - {version: "2.3.0", en: "With the limit switch mode \"user\" and [[/setProhibitMotionOnLimitSw]] enabled, a motor running toward the switch is now stopped (hard stop) when the switch closes. Before, only the next command was refused.", ja: "LIMITスイッチの動作がUser disposalで、[[/setProhibitMotionOnLimitSw]]が有効なとき、スイッチに向かって動いているモータを、スイッチがオンになったときに即停止します。以前は、次のコマンドを拒否するだけでした。"}
@@ -3479,10 +3489,14 @@ commands:
         Sets the transitional duration to keep the motor excited when the electromagnetic brake is activated or released. This is to keep holding the motor axis until the brake movement is completed, due to the physical transition time for the brake mechanism.
 
         A value outside 0-65535 replies `ArgumentOutOfRange` and the setting is kept. The release after [[/activate]] comes 0-5 ms after the set time, because the brake is handled every 5 ms.
+
+        Before a restart (`/resetDevice`, `R`, watchdog, CPU fault), the board waits at most 1000 ms for the brake: with a longer duration, the driver goes HiZ before the brake has had the set time.
       ja: |-
         電磁ブレーキの保持・解放時に、モータを励磁したままにしておく移行時間を指定します。これは物理的にブレーキ機構が動作する時間がかかるため、ブレーキの動作が完了するまでモータ軸を励磁したまま保っておくために必要な時間です。
 
         0〜65535の範囲外の値には`ArgumentOutOfRange`を返し、設定は変わりません。ブレーキは5msごとに処理されるため、[[/activate]]の後の解放は、設定した時間の0〜5ms後になります。
+
+        再起動（`/resetDevice`、`R`、ウォッチドッグ、CPU動作異常）の前にブレーキを待つ時間は、最大1000msです。それより長い移行時間では、設定した時間が経つ前にドライバが無励磁になります。
     errors: [ArgumentOutOfRange]
     changes:
       - {version: "2.2.0", en: "A value outside 0-65535 replies `/error/command CommandIgnored` and keeps the setting. Before, the value was taken as a 16-bit unsigned integer, so only its lower 16 bits were used (65536 became 0, -1 became 65535).", ja: "0〜65535の範囲外の値には`/error/command CommandIgnored`を返し、設定は変わりません。以前は、値が16ビットの符号なし整数として扱われ、下位16ビットだけが使われていました（65536は0、-1は65535になっていました）。"}
@@ -4398,5 +4412,5 @@ messages:
       - {version: "2.2.0", en: "`CommandIgnored` is also replied when a value is outside the range of the command, and nothing is applied: [[/setPositionReportInterval]] and [[/setPositionListReportInterval]] above 65535 (255 for the list), [[/setGoUntilTimeout]] and [[/setReleaseSwTimeout]] below 0, [[/setElPos]] with a full step outside 0-3 or a microstep outside 0-127, [[/setServoParam]] with a negative gain, [[/setBrakeTransitionDuration]] outside 0-65535, [[/setDecayModeParam]] with TON_MIN or TOFF_MIN above 127.", ja: "`CommandIgnored`は、値がコマンドの範囲外のときにも返され、何も適用されません: 65535を超える[[/setPositionReportInterval]]と[[/setPositionListReportInterval]]（リストは255）、0未満の[[/setGoUntilTimeout]]と[[/setReleaseSwTimeout]]、0〜3の範囲外のフルステップまたは0〜127の範囲外のマイクロステップの[[/setElPos]]、負のゲインの[[/setServoParam]]、0〜65535の範囲外の[[/setBrakeTransitionDuration]]、127を超えるTON_MINまたはTOFF_MINの[[/setDecayModeParam]]。"}
       - {version: "2.2.0", en: "`MotorIdNotMatch` is replied for a motor ID outside 0-255, with the value sent. Before, 257 and 511 were read as 1 and 255.", ja: "`MotorIdNotMatch`は、0〜255の範囲外のモータIDに対して、送信された値とともに返されます。以前は、257と511が1と255として読まれていました。"}
       - {version: "2.2.0", en: "`HomeSwActivating` is replied by `/goUntil` and `/goUntilRaw` for an activated home switch. It was sent as `HomeSwActivated`, and it now follows `/reportError` like the other command errors.", ja: "`HomeSwActivating`は、HOMEスイッチがオンのときの`/goUntil`と`/goUntilRaw`が返します。以前は`HomeSwActivated`として送信され、今は他のコマンドのエラーと同じように`/reportError`に従います。"}
-      - {version: "2.3.0", en: "New error: `ArgumentOutOfRange`, for a value outside the range of a command. It replaces `CommandIgnored` for [[/setPositionReportInterval]], [[/setPositionListReportInterval]] (the motor ID stays 255), [[/setDecayModeParam]], [[/setGoUntilTimeout]], [[/setReleaseSwTimeout]], [[/setServoParam]], [[/setElPos]], [[/setBrakeTransitionDuration]] and [[/setMicrostepMode]] finer than 1/16 in the current mode. `CommandIgnored` remains for commands that the state of the motor or the driver refuses.", ja: "新しいエラー`ArgumentOutOfRange`を追加しました。値がコマンドの範囲外のときに返します。次のコマンドでは、`CommandIgnored`の代わりに返します: [[/setPositionReportInterval]]、[[/setPositionListReportInterval]]（モータIDは255のまま）、[[/setDecayModeParam]]、[[/setGoUntilTimeout]]、[[/setReleaseSwTimeout]]、[[/setServoParam]]、[[/setElPos]]、[[/setBrakeTransitionDuration]]、電流モードで1/16より細かい[[/setMicrostepMode]]。モータやドライバの状態がコマンドを拒否した場合は、これまでどおり`CommandIgnored`を返します。"}
+      - {version: "2.3.0", en: "New error: `ArgumentOutOfRange`, for a value outside the range of a command. It replaces `CommandIgnored` for [[/setPositionReportInterval]], [[/setPositionListReportInterval]] (the motor ID stays 255), [[/setDecayModeParam]], [[/setGoUntilTimeout]], [[/setReleaseSwTimeout]], [[/setServoParam]], [[/setElPos]], [[/setBrakeTransitionDuration]] and [[/setMicrostepMode]] finer than 1/16 in the current mode. With the motor ID 255, it is sent once for each motor with its ID, where `CommandIgnored` was sent once with 255. `CommandIgnored` remains for commands that the state of the motor or the driver refuses.", ja: "新しいエラー`ArgumentOutOfRange`を追加しました。値がコマンドの範囲外のときに返します。次のコマンドでは、`CommandIgnored`の代わりに返します: [[/setPositionReportInterval]]、[[/setPositionListReportInterval]]（モータIDは255のまま）、[[/setDecayModeParam]]、[[/setGoUntilTimeout]]、[[/setReleaseSwTimeout]]、[[/setServoParam]]、[[/setElPos]]、[[/setBrakeTransitionDuration]]、STEP400の電流モードで1/16より細かい[[/setMicrostepMode]]。モータID 255のときは、モータごとにそのモータIDで送信します（`CommandIgnored`は255で1回だけ送信していました）。モータやドライバの状態がコマンドを拒否した場合は、これまでどおり`CommandIgnored`を返します。"}
       - {version: "2.3.0", en: "Values that wrapped around or were masked are now refused with `ArgumentOutOfRange`: [[/setMicrostepMode]] outside 0-7, [[/setOverCurrentThreshold]] and [[/setStallThreshold]] outside the register, the six Raw speed profile commands outside the register width, and negative speeds of [[/setMaxSpeed]], [[/setMinSpeed]], [[/setFullstepSpeed]], [[/setLowSpeedOptimizeThreshold]] and [[/setSpeedProfile]].", ja: "これまで別の値に置き換わっていた範囲外の値を、`ArgumentOutOfRange`で拒否します: 0〜7の範囲外の[[/setMicrostepMode]]、レジスタの範囲外の[[/setOverCurrentThreshold]]と[[/setStallThreshold]]、レジスタの幅を超える値を指定した6つのRawのスピードプロファイルのコマンド、負の速度を指定した[[/setMaxSpeed]]、[[/setMinSpeed]]、[[/setFullstepSpeed]]、[[/setLowSpeedOptimizeThreshold]]、[[/setSpeedProfile]]。"}

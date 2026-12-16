@@ -64,7 +64,7 @@ title: モータドライバの設定
 - **v2.2.0**: モータは無励磁でなければなりません。そうでないときは`/error/command MotorNotHiZ`を返し、何も適用されません。以前は、ドライバが書き込みを無視する一方で、ファームウェアの変数と保存される設定は新しい値になっていました。
 - **v2.2.0**: STEP400の電流モードでは、1/16より細かいステップモードに`CommandIgnored`を返します（PowerSTEP01の電流モードは1/16までです）。
 - **v2.3.0**: STEP400の電流モードでは、1/16より細かいステップモードには、`CommandIgnored`の代わりに`/error/command ArgumentOutOfRange`を返します。
-- **v2.3.0**: 0〜7の範囲外の値には`/error/command ArgumentOutOfRange`を返し、何も適用されません。以前は、8以上の値は7として扱われていました。
+- **v2.3.0**: 0〜7の範囲外の値には`/error/command ArgumentOutOfRange`を返し、何も適用されません。以前は、8ビットに変換してから0〜7に制限していました（-1は7、256は0になっていました）。
 <!-- generated:end osc /setMicrostepMode -->
 
 <!-- osc: /getMicrostepMode -->
@@ -174,7 +174,7 @@ title: モータドライバの設定
 
 [`/getLowSpeedOptimizeThreshold`](motor-driver-settings.md#getlowspeedoptimizethreshold)と同じく、`/lowSpeedOptimizeThreshold`を返します。
 
-負の値には`ArgumentOutOfRange`を返し、何も適用されません。976.5step/sを超える値は拒否されず、976.5step/sに制限されます。
+負の値には`ArgumentOutOfRange`を返し、何も適用されません。範囲を超える値は拒否されず、レジスタには976.3step/sが書き込まれ、保存される値は976.5step/sに制限されます。
 
 低速最適化が有効の間は、モータは停止中か無励磁でなければなりません。回転中のモータには`MotorNotStopped`を返し、何も適用されません。
 
@@ -219,6 +219,7 @@ title: モータドライバの設定
 - **v2.2.0**: 低速最適化が有効の間は、回転中のモータに`/error/command MotorNotStopped`を返し、何も適用されません。
 - **v2.3.0**: 取得のコマンドと同じく、`/lowSpeedOptimizeThreshold`を返します。以前は返信がありませんでした。
 - **v2.3.0**: 負の値には`/error/command ArgumentOutOfRange`を返し、何も適用されません。以前は、最大の速度になっていました。
+- **v2.3.0**: 範囲を超える速度は、使用中の値と保存される値も976.5step/sに制限されます。以前は、指定した値がそのまま使われていました。
 <!-- generated:end osc /setLowSpeedOptimizeThreshold -->
 
 <!-- osc: /getLowSpeedOptimizeThreshold -->
@@ -879,6 +880,7 @@ CONFIGレジスタにはモータドライバの各種設定が収められて�
 - **v2.2.0**: 電磁ブレーキが有効なときは、ブレーキが保持されている間か`/free`の後だけ受け付けます。それ以外では`/error/command CommandIgnored`を返します。以前は、ブレーキを解放したままドライバを無励磁にしていました。
 - **v2.2.0**: 受け付けたときは、保留中の動作（BUSYフラグが下りるのを待つ`/goTo`など、原点復帰、サーボモード）を取り消します。ブレーキが無効なモータでも同じです。拒否されたコマンド（`CommandIgnored`）は、何も取り消しません。
 - **v2.2.0**: リセット後に再び適用される設定には、Rawコマンドで設定したもの（[`/setAccRaw`](speed-profile.md#setaccraw)を参照）も含まれます。
+- **v2.3.0**: USBシリアルの`{`で書き込んだ値は、このコマンドでは反映されません。再起動の後に反映されます。
 <!-- generated:end osc /resetMotorDriver -->
 
 <!-- osc: /getStatusList -->

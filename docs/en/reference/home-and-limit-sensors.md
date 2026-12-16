@@ -371,7 +371,7 @@ Available on STEP400 only.
 | Value | Meaning |
 | --- | --- |
 | 0 | HardStop interrupt (Immediate stop) |
-| 1 | User disposal (Does not stop) |
+| 1 | User disposal (does not stop, unless motion on the switch is prohibited) |
 
 #### Executable timing
 
@@ -381,11 +381,11 @@ Always
 
 Sets the Switch mode whether to stop the motor immediately when the LIMIT switch terminal condition is changed.
 
-Also in the "User disposal" mode, a motor running toward the switch is stopped while [`/setProhibitMotionOnLimitSw`](alarm-settings.md#setprohibitmotiononlimitsw) is enabled.
+Also in the "User disposal" mode, while [`/setProhibitMotionOnLimitSw`](alarm-settings.md#setprohibitmotiononlimitsw) is enabled, a motor running toward the switch is stopped (hard stop) when the switch closes. A HiZ motor is left as it is.
 
 #### Initial value
 
-- `SW_MODE`: true (User disposal (Does not stop)) ([driverSettings.limitSwMode](../connections/configuration-items.md#driversettings-limitswmode))
+- `SW_MODE`: true (User disposal (does not stop, unless motion on the switch is prohibited)) ([driverSettings.limitSwMode](../connections/configuration-items.md#driversettings-limitswmode))
 
 #### See also
 

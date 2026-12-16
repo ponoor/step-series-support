@@ -314,7 +314,7 @@
   note: 範囲外の値をエラーなしで捨てていた
 - where: "settings[driverSettings.slewRate].changes[0].ja"
   term: 無視
-  text: "`{`では無視されていました"
+  text: "`{`では、負の値と255を超える値が無視されていました"
   note: 範囲外の値をエラーなしで捨てていた
 - where: "settings[driverSettings.brakeTransitionDuration].changes[0].ja"
   term: 無視
