@@ -46,9 +46,9 @@ def test_screenshot_save_errors_from_the_card(make_env, scheme):
 
 @pytest.mark.parametrize('scheme', ['light', 'dark'])
 def test_screenshot_firmware_notice_and_unplug_banner(make_env, scheme):
-    env = make_env('STEP800', scheme=scheme, fw=(2, 3, 0)).open().connect()
+    env = make_env('STEP800', scheme=scheme, fw=(2, 4, 0)).open().connect()
     env.expect_unplug()
-    env.wait_err('This tool was checked with firmware v2.2.0')
+    env.wait_err('This tool was checked with firmware v2.3.0')
     env.shot(f'firmware_notice_{scheme}')
     env.backend.disconnect(stay_unplugged=False)
     expect(env.page.locator('#dc-banner')).to_be_visible()

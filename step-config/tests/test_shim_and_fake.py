@@ -176,15 +176,16 @@ def lines(io):
     return [json.loads(l) for l in io.out.decode().splitlines() if l.startswith('{')]
 
 
-def test_fake_G_and_T_shape():
-    b = FakeBoard('STEP400', chunk='whole', emit_boot_lines=False)
+@pytest.mark.parametrize('fw', [(2, 3, 0), (2, 2, 0)])
+def test_fake_G_and_T_shape(fw):
+    b = FakeBoard('STEP400', chunk='whole', emit_boot_lines=False, fw=fw)
     async def s(b, io):
         b.feed(b'GT')
         await asyncio.sleep(0.2)
     io = run_board(b, s)
     g, t = lines(io)
     assert list(g)[:3] == ['board', 'information', 'network']
-    assert g['board'] == {'product': 'STEP400', 'numMotors': 4, 'firmwareVersion': [2, 2, 0],
+    assert g['board'] == {'product': 'STEP400', 'numMotors': 4, 'firmwareVersion': list(fw),
                           'configFilename': '/config.txt'}
     assert list(g['driverSettings']) == ['homingAtStartup', 'homingDirection', 'homingSpeed', 'homeSwMode',
         'prohibitMotionOnHomeSw', 'limitSwMode', 'prohibitMotionOnLimitSw', 'goUntilTimeout', 'releaseSwTimeout',
@@ -237,13 +238,14 @@ def test_fake_startup_file_order():
     assert b.config_filename == '/My Config.json'
 
 
-def test_fake_filename_rules():
+def test_fake_filename_rules_v220():
+    # firmware v2.2.0 (fw below 2.3.0): any /name.json or /name.txt, and a name cut at 63 bytes
     async def s(b, io):
         for cmd in (b'Fnoslash.json\n', b'F/a.csv\n', b'F/\n', b'F/ok.JSON\n', b'F/' + b'y' * 80 + b'.json\n',
                     b'F/' + b'z' * 70 + b'\n'):
             b.feed(cmd)
             await asyncio.sleep(0.05)
-    b = FakeBoard('STEP400', chunk='whole', emit_boot_lines=False)
+    b = FakeBoard('STEP400', chunk='whole', emit_boot_lines=False, fw=(2, 2, 0))
     io = run_board(b, s)
     r = lines(io)
     assert r[0] == {'result': 'error', 'message': 'Filename must start with /'}
@@ -253,6 +255,28 @@ def test_fake_filename_rules():
     # 82 bytes sent: cut at 63 -> "/yyy..." without the ending -> must end with .json or .txt
     assert r[4]['message'] == 'Filename must end with .json or .txt'
     assert len(b.config_filename) <= MAX_CONFIG_FILENAME - 1
+
+
+FNAME_ERR = {'result': 'error', 'message': "Filename must be /config.txt or /*.json (not starting with '.'), "
+             "at most 63 bytes"}
+
+
+def test_fake_filename_rules_v230():
+    names = [b'Fnoslash.json\n', b'F/a.csv\n', b'F/\n', b'F/ok.JSON\n', b'F/' + b'y' * 80 + b'.json\n',
+             b'F/sub/a.json\n', b'F/a.txt\n', b'F/.hid.json\n', b'F/CONFIG.TXT\n', b'F/a"b.json\n',
+             b'F/a\\b.json\n', b'F/' + b'a' * 57 + b'.json\n', b'F/' + b'a' * 58 + b'.json\n']
+    async def s(b, io):
+        for cmd in names:
+            b.feed(cmd)
+            await asyncio.sleep(0.05)
+    b = FakeBoard('STEP400', chunk='whole', emit_boot_lines=False)
+    io = run_board(b, s)
+    r = lines(io)
+    want = [FNAME_ERR, FNAME_ERR, FNAME_ERR, {'result': 'ok', 'configFilename': '/ok.JSON'}, FNAME_ERR,
+            FNAME_ERR, FNAME_ERR, FNAME_ERR, {'result': 'ok', 'configFilename': '/CONFIG.TXT'},
+            FNAME_ERR, FNAME_ERR, {'result': 'ok', 'configFilename': '/' + 'a' * 57 + '.json'}, FNAME_ERR]
+    assert r == want
+    assert b.config_filename == '/' + 'a' * 57 + '.json'      # a rejected name leaves the last good one
 
 
 def test_fake_brace_overflow_and_timeout_and_garbage():

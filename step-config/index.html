@@ -287,9 +287,9 @@ select{width:auto;min-width:80px}
 
 // ── Versions ─────────────────────────────────────────────────────────────────
 // The tool has its own version, separate from the firmware (see README, Changelog).
-const TOOL_VERSION = '2.1.0';
+const TOOL_VERSION = '2.2.0';
 const MIN_FIRMWARE = '2.1.0';      // oldest firmware with the USB serial protocol the tool uses
-const TESTED_FIRMWARE = '2.2.0';   // firmware the tool was checked against
+const TESTED_FIRMWARE = '2.3.0';   // firmware the tool was checked against
 
 // Notice for the firmware version read from the board ([major, minor, patch]), or '' if none.
 // Older than MIN_FIRMWARE, or newer than TESTED_FIRMWARE in major/minor: a notice, not a refusal.
@@ -1215,15 +1215,16 @@ function assembleConfig() {
   if (!loadedCfg) { showErr('Load a config first.'); return null; }
   formProblems = [];
 
-  // The board finds the end of the JSON by counting { and } (diagnosis.cpp receiveConfigJson()),
-  // so a brace in the name would end the transfer early.
+  // The board finds the end of the JSON by counting { and } (diagnosis.cpp receiveConfigJson()).
+  // v2.3.0 skips the braces inside strings; v2.1.0 and v2.2.0 count them, and a brace in the
+  // name would end the transfer early. The tool refuses it for every version.
   const cfgName = document.getElementById('bi-cfgname')?.value ?? '';
   if (/[{}]/.test(cfgName)) formProblems.push('Config Name: { and } cannot be used');
 
   // A file needs information.configVersion to be accepted as *.json at start-up (loadConfig.cpp
   // findFirstValidJson()); a board that started without a file reports [-1, 0] and targetProduct
   // "---" (loadedConfigVersion, configTargetProduct), which a downloaded file must not keep.
-  // 1.2 is applicableConfigVersion of v2.1.0 / v2.2.0 (boardsDef.h).
+  // 1.2 is applicableConfigVersion of v2.1.0 to v2.3.0 (boardsDef.h).
   const info = loadedCfg.information || {};
   const cfg = {
     information: {

@@ -42,7 +42,7 @@ def test_board_info_with_card(make_env, product, axes):
     env = make_env(product, card=make_card(product)).open().connect()
     t = lambda i: env.page.locator(i).inner_text()
     assert t('#bi-product') == product
-    assert t('#bi-fw') == '2.2.0'
+    assert t('#bi-fw') == '2.3.0'
     assert t('#bi-cfgver') == '1.2'
     assert t('#bi-target') == product
     assert env.page.locator('#bi-axes-fixed').inner_text() == f'{axes} (from board)'
@@ -51,7 +51,15 @@ def test_board_info_with_card(make_env, product, axes):
 
 @pytest.mark.checklist('1.2')
 def test_board_info_without_card(make_env):
+    # v2.3.0: without a configuration read at start, G gives the version and product of the firmware
     env = make_env('STEP400', card=Card('none')).open().connect()
+    assert env.page.locator('#bi-cfgver').inner_text() == '1.2'      # applicableConfigVersion
+    assert env.page.locator('#bi-target').inner_text() == 'STEP400'
+
+
+@pytest.mark.checklist('1.2')
+def test_board_info_without_card_v220(make_env):
+    env = make_env('STEP400', fw=(2, 2, 0), card=Card('none')).open().connect()
     assert env.page.locator('#bi-cfgver').inner_text() == '-1.0'      # loadedConfigVersion {-1, 0}
     assert env.page.locator('#bi-target').inner_text() == '---'
 

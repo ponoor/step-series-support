@@ -1,17 +1,26 @@
-"""A fake STEP400 / STEP800 board for the USB serial commands of firmware v2.2.0.
+"""A fake STEP400 / STEP800 board for the USB serial commands of firmware v2.3.0 (and v2.2.0).
 
 It imitates the behaviour of `G`, `T`, `{`, `F` and `R` (and the start-up configuration
-loading) from the firmware source at tag v2.2.0 (step-series-unified-firmware):
+loading) from the firmware source at tag v2.3.0 (step-series-unified-firmware):
 
     src/diagnosis.cpp   diagnosisCommand(), printConfigAsJson(), serializeConfigSectionsTo(),
                         printStatusAsJson(), receiveConfigJson(), receiveFilename(),
-                        sdSaveConfig(), saveCurrentConfigAsJson(), rebootBoard()
+                        sdSaveConfig(), printWarningList(), saveCurrentConfigAsJson(),
+                        rebootBoard()
+    src/configItems.cpp the table of the saved items (`ITEMS`), configReadSection(),
+                        readValue(), configNormalize(), configWarningText(),
+                        configFilenameAllowed()
     src/loadConfig.cpp  loadConfig(), findFirstValidJson()
     src/boardsDef.h     PRODUCT_NAME, NUM_OF_MOTOR, HAVE_BRAKE / HAVE_LIMIT_ADC / DRIVER_*
     src/globals.cpp     default values, loadedConfigVersion = {-1, 0}
     src/globals.h       MAX_CONFIG_FILENAME = 64
     src/idOffset.cpp    addIdToIpLastByte(), addIdToPort()
     src/main.cpp        setup(): the "myId:" and "eth ok" lines
+
+With `fw` older than (2, 3, 0) the board behaves as firmware v2.2.0 did (the code of that
+version is kept in the `_v22` branches): `{` and the start-up load use the `x[i] | current`
+pattern with no warnings, `F` accepts any `/name.json` or `/name.txt`, `T` sends a fixed false
+for `ocd` and `stall`, and `G` of a board that read no configuration file says [-1, 0] / "---".
 
 It is a stand-in for tests of the browser tool. A pass against it says nothing about the
 firmware: the places where it guesses are listed in `GUESSES` at the end of this file.
@@ -26,8 +35,10 @@ import json
 import os
 import random
 
-FIRMWARE_DEFAULT = (2, 2, 0)
+FIRMWARE_DEFAULT = (2, 3, 0)
+APPLICABLE_CONFIG_VERSION = [1, 2]  # boardsDef.h applicableConfigVersion
 MAX_CONFIG_FILENAME = 64          # globals.h
+CONFIG_WARNING_MAX = 24           # configItems.h
 BUF_SIZE = 4096                   # receiveConfigJson()
 HERE = os.path.dirname(os.path.abspath(__file__))
 import pathlib
@@ -67,6 +78,226 @@ PRODUCTS = {
     'STEP800': dict(n=8, brake=True, limit=False, current=False, driver='L6470',
                     slew_default=2, template='configTemplate_step800.json'),
 }
+
+
+# ---------------------------------------------------------------------------------------------
+# The table of the saved items: configItems.cpp items[] (v2.3.0). (key, section, type, count,
+# needs, min, max). count: 'M' per motor, 1 a single value, or the length of a fixed array.
+# needs: a set of POWERSTEP / L6470 / LIMIT / BRAKE (the item exists only on a board that has all).
+POWERSTEP, L6470, LIMIT, BRAKE = 'POWERSTEP', 'L6470', 'LIMIT', 'BRAKE'
+CFG_MAX_ACC, CFG_MAX_DEC = 59575.0, 59590.0
+CFG_MAX_SPEED, CFG_MAX_FS_SPEED, CFG_MAX_MIN_SPEED = 15610.0, 15625.0, 976.5
+FLT_MAX = 3.4028234663852886e38
+MAX_2P31 = 2147483520.0          # the largest float below 2^31
+
+SECTION_NAMES = ['network', 'alarmAndReport', 'driverSettings', 'speedProfile', 'voltageMode',
+                 'currentMode', 'servoMode']        # configSectionNames[]
+
+
+def _item(key, sec, typ, count, needs, lo, hi):
+    return dict(key=key, section=sec, type=typ, count=count, needs=frozenset(needs), min=lo, max=hi)
+
+
+def _build_items():
+    I = []
+    net = 'network'
+    for k in ('myIp', 'destIp', 'dns', 'gateway', 'subnet'):
+        I.append(_item(k, net, 'U8', 4, (), 0, 255))
+    I.append(_item('isMyIpAddId', net, 'BOOL', 1, (), 0, 1))
+    I.append(_item('inPort', net, 'U16', 1, (), 0, 65535))
+    I.append(_item('outPort', net, 'U16', 1, (), 0, 65535))
+    I.append(_item('isOutPortAddId', net, 'BOOL', 1, (), 0, 1))
+    I.append(_item('mac', net, 'U8', 6, (), 0, 255))
+    for k in ('isMacAddId', 'bootedMsgEnable', 'canSendMsgBeforeDestIp', 'reportError'):
+        I.append(_item(k, net, 'BOOL', 1, (), 0, 1))
+    al = 'alarmAndReport'
+    for k in ('reportBUSY', 'reportHiZ', 'reportHomeSwStatus', 'reportDir', 'reportMotorStatus',
+              'reportSwEvn', 'reportUVLO', 'reportThermalStatus', 'reportOCD', 'reportStall'):
+        I.append(_item(k, al, 'BOOL', 'M', (), 0, 1))
+    I.append(_item('reportLimitSwStatus', al, 'BOOL', 'M', (LIMIT,), 0, 1))
+    I.append(_item('OCThreshold', al, 'U8', 'M', (POWERSTEP,), 0, 31))
+    I.append(_item('OCThreshold', al, 'U8', 'M', (L6470,), 0, 15))
+    I.append(_item('reportPositionInterval', al, 'U16', 'M', (), 0, 65535))
+    I.append(_item('reportPositionListInterval', al, 'U16', 1, (), 0, 65535))
+    dr = 'driverSettings'
+    I.append(_item('homingAtStartup', dr, 'BOOL', 'M', (), 0, 1))
+    I.append(_item('homingDirection', dr, 'BOOL', 'M', (), 0, 1))
+    I.append(_item('homingSpeed', dr, 'F32', 'M', (), 0, CFG_MAX_SPEED))
+    I.append(_item('homeSwMode', dr, 'BOOL', 'M', (), 0, 1))
+    I.append(_item('prohibitMotionOnHomeSw', dr, 'BOOL', 'M', (), 0, 1))
+    I.append(_item('limitSwMode', dr, 'BOOL', 'M', (LIMIT,), 0, 1))
+    I.append(_item('prohibitMotionOnLimitSw', dr, 'BOOL', 'M', (LIMIT,), 0, 1))
+    I.append(_item('goUntilTimeout', dr, 'U32', 'M', (), 0, MAX_2P31))
+    I.append(_item('releaseSwTimeout', dr, 'U32', 'M', (), 0, MAX_2P31))
+    I.append(_item('stepMode', dr, 'U8', 'M', (), 0, 7))
+    I.append(_item('isCurrentMode', dr, 'BOOL', 'M', (POWERSTEP,), 0, 1))
+    I.append(_item('slewRate', dr, 'U8', 'M', (POWERSTEP,), 0, 5))
+    I.append(_item('slewRate', dr, 'U8', 'M', (L6470,), 0, 2))
+    I.append(_item('electromagnetBrakeEnable', dr, 'BOOL', 'M', (BRAKE,), 0, 1))
+    I.append(_item('brakeTransitionDuration', dr, 'U16', 'M', (BRAKE,), 0, 65535))
+    sp = 'speedProfile'
+    I.append(_item('acc', sp, 'F32', 'M', (), 0, CFG_MAX_ACC))
+    I.append(_item('dec', sp, 'F32', 'M', (), 0, CFG_MAX_DEC))
+    I.append(_item('maxSpeed', sp, 'F32', 'M', (), 0, CFG_MAX_SPEED))
+    I.append(_item('fullStepSpeed', sp, 'F32', 'M', (), 0, CFG_MAX_FS_SPEED))
+    I.append(_item('minSpeed', sp, 'F32', 'M', (), 0, CFG_MAX_MIN_SPEED))
+    vo = 'voltageMode'
+    for k in ('KVAL_HOLD', 'KVAL_RUN', 'KVAL_ACC', 'KVAL_DEC'):
+        I.append(_item(k, vo, 'U8', 'M', (), 0, 255))
+    I.append(_item('INT_SPEED', vo, 'U16', 'M', (), 0, 0x3FFF))
+    for k in ('ST_SLP', 'FN_SLP_ACC', 'FN_SLP_DEC'):
+        I.append(_item(k, vo, 'U8', 'M', (), 0, 255))
+    I.append(_item('STALL_TH', vo, 'U8', 'M', (POWERSTEP,), 0, 31))
+    I.append(_item('STALL_TH', vo, 'U8', 'M', (L6470,), 0, 127))
+    I.append(_item('lowSpeedOptimizeEnable', vo, 'BOOL', 'M', (), 0, 1))
+    I.append(_item('lowSpeedOptimize', vo, 'F32', 'M', (), 0, CFG_MAX_MIN_SPEED))
+    cu = 'currentMode'
+    for k in ('TVAL_HOLD', 'TVAL_RUN', 'TVAL_ACC', 'TVAL_DEC'):
+        I.append(_item(k, cu, 'U8', 'M', (POWERSTEP,), 0, 64))
+    I.append(_item('T_FAST', cu, 'U8', 'M', (POWERSTEP,), 0, 255))
+    I.append(_item('TON_MIN', cu, 'U8', 'M', (POWERSTEP,), 0, 127))
+    I.append(_item('TOFF_MIN', cu, 'U8', 'M', (POWERSTEP,), 0, 127))
+    sv = 'servoMode'
+    for k in ('kP', 'kI', 'kD'):
+        I.append(_item(k, sv, 'F32', 'M', (), 0, FLT_MAX))
+    return I
+
+
+ITEMS = _build_items()
+
+
+class Warnings:
+    """ConfigWarnings: the first CONFIG_WARNING_MAX texts are kept, `total` counts all."""
+
+    def __init__(self):
+        self.entries = []
+        self.total = 0
+
+    def add(self, text):
+        if self.total < CONFIG_WARNING_MAX:
+            self.entries.append(text)
+        self.total += 1
+
+    def __len__(self):
+        return self.total
+
+    def reply_list(self):
+        """printWarningList(): the kept texts, then "and N more" if there were more."""
+        out = list(self.entries)
+        if self.total > len(self.entries):
+            out.append(f'and {self.total - len(self.entries)} more')
+        return out
+
+
+def _needs_ok(item, spec):
+    n = item['needs']
+    if POWERSTEP in n and spec['driver'] != 'POWERSTEP01':
+        return False
+    if L6470 in n and spec['driver'] == 'POWERSTEP01':
+        return False
+    if LIMIT in n and not spec['limit']:
+        return False
+    if BRAKE in n and not spec['brake']:
+        return False
+    return True
+
+
+def items_of(product, section=None):
+    """The items a board of `product` has (configItems.cpp used()), optionally of one section."""
+    spec = PRODUCTS[product]
+    return [it for it in ITEMS if _needs_ok(it, spec) and (section is None or it['section'] == section)]
+
+
+def _read_value(it, v, warn, label):
+    """readValue(): returns (store, value). store False: ignored (a warning was added)."""
+    if it['type'] == 'BOOL' and isinstance(v, bool):
+        return True, v
+    if isinstance(v, bool) or not isinstance(v, (int, float)):
+        warn.add(f'{label}: wrong type, ignored')
+        return False, None
+    d = float(v)
+    if d != d or d in (float('inf'), float('-inf')) \
+            or (it['type'] == 'BOOL' and d not in (0.0, 1.0)) \
+            or (it['type'] not in ('BOOL', 'F32') and d != int(d)):
+        warn.add(f'{label}: wrong type, ignored')
+        return False, None
+    if d < it['min'] or d > it['max']:
+        d = it['min'] if d < it['min'] else it['max']
+        warn.add(f'{label}: out of range, clamped')
+    if it['type'] == 'BOOL':
+        return True, d != 0
+    if it['type'] == 'F32':
+        return True, float(d)
+    return True, int(d)
+
+
+def read_section(cfg, product, section, value, warn):
+    """configReadSection(): the items of one section into cfg (a dict of sections)."""
+    spec = PRODUCTS[product]
+    if value is None:
+        return
+    if section == 'currentMode' and spec['driver'] != 'POWERSTEP01':
+        return                                    # configSectionUsed()
+    if not isinstance(value, dict):
+        warn.add(f'{section}: not an object, ignored')
+        return
+    dst = cfg[section]
+    for it in items_of(product, section):
+        key = it['key']
+        if key not in value and key == 'goUntilTimeout':
+            key = 'goUnitlTimeout'                # the misspelled key of older files
+        if key not in value:
+            continue
+        v = value[key]
+        name = it['key']
+        if it['count'] == 1:
+            ok, nv = _read_value(it, v, warn, f'{section}.{name}')
+            if ok:
+                dst[name] = nv
+            continue
+        if not isinstance(v, list):
+            warn.add(f'{section}.{name}: wrong type, ignored')
+            continue
+        n = len(dst[name])                          # numMotors, or the fixed length
+        for i, e in enumerate(v):
+            if i >= n:
+                break
+            ok, nv = _read_value(it, e, warn, f'{section}.{name}[{i}]')
+            if ok:
+                dst[name][i] = nv
+
+
+def normalize(cfg):
+    """configNormalize(): a position list report replaces the reports of the single motors."""
+    ar = cfg['alarmAndReport']
+    if ar['reportPositionListInterval'] > 0:
+        ar['reportPositionInterval'] = [0] * len(ar['reportPositionInterval'])
+
+
+def read_sections(cfg, product, doc, warn=None):
+    """The `{` command and the start-up load (v2.3.0): every section of `doc` into `cfg`,
+    then configNormalize(). Returns the Warnings."""
+    warn = warn if warn is not None else Warnings()
+    for sec in SECTION_NAMES:
+        if isinstance(doc, dict):
+            read_section(cfg, product, sec, doc.get(sec), warn)
+    normalize(cfg)
+    return warn
+
+
+def filename_allowed(raw):
+    """configFilenameAllowed() on the bytes of the name (a C string: cut at the first NUL)."""
+    path = bytes(raw).split(b'\0')[0]
+    if len(path) < 2 or len(path) > 63 or path[0:1] != b'/':
+        return False
+    for c in path[1:]:
+        if c < 0x20 or c in b'"\\/':
+            return False
+    low = path.lower()
+    if low == b'/config.txt':
+        return True
+    dot = low.rfind(b'.')
+    return path[1:2] != b'.' and dot >= 0 and low[dot:] == b'.json'
 
 
 def default_config(product):
@@ -166,6 +397,7 @@ class FakeBoard:
         self.spec = PRODUCTS[product]
         self.n = self.spec['n']
         self.fw = tuple(fw)
+        self.v23 = self.fw >= (2, 3, 0)  # False: the behaviour of firmware v2.2.0
         self.card = card if card is not None else Card('fat32')
         self.my_id = my_id
         self.rng = random.Random(seed)
@@ -206,7 +438,7 @@ class FakeBoard:
     def _motor(self):
         m = dict(position=0, speed=0.0, busy=False, HiZ=True, dir=False, motorStatus=0,
                  homeSwState=False, uvlo=False, thermalStatus=0, homingStatus=0,
-                 isServoMode=False)
+                 isServoMode=False, ocd=False, stall=False)   # ocd / stall: sent by v2.3.0 only
         if self.spec['limit']:
             m['limitSwState'] = False
         return m
@@ -252,8 +484,12 @@ class FakeBoard:
             self.loaded_config_version = [(v[i] if isinstance(v, list) and len(v) > i and isinstance(v[i], int) else 0) for i in range(2)]
         t = info.get('targetProduct', '---') if isinstance(info, dict) else '---'
         self.config_target_product = t if isinstance(t, str) else '---'
-        if isinstance(doc, dict):
-            self._apply_sections(doc, boot=True)
+        self.boot_warnings = Warnings()
+        if self.v23:
+            # loadConfig(): the defaults, then every section through configReadSection()
+            read_sections(self.cfg, self.product, doc, self.boot_warnings)
+        elif isinstance(doc, dict):
+            self._apply_sections(doc, boot=True)      # v2.2.0
         # running values: myIp / outPort / mac are the config values plus the board ID
         net = self.cfg['network']
         ip = list(net['myIp'])
@@ -300,8 +536,9 @@ class FakeBoard:
         return False
 
     def _apply_sections(self, doc, boot=False):
-        """The `x[i] | current` pattern of loadConfig() / receiveConfigJson(): an element that
-        is missing or has the wrong type keeps its current value."""
+        """Firmware v2.2.0 only. The `x[i] | current` pattern of loadConfig() /
+        receiveConfigJson(): an element that is missing or has the wrong type keeps its current
+        value. (v2.3.0: read_sections().)"""
         for sec, cur_sec in self.cfg.items():
             new_sec = doc.get(sec)
             if not isinstance(new_sec, dict):
@@ -328,31 +565,36 @@ class FakeBoard:
             if ar['reportPositionListInterval'] > 0:
                 ar['reportPositionInterval'] = [0] * self.n
 
-    def _section(self, name, keys):
-        src = self.cfg[name]
+    def _section(self, name, keys, cfg=None):
+        src = (self.cfg if cfg is None else cfg)[name]
         return {k: src[k] for k in keys if k in src}
 
-    def config_sections(self):
-        """serializeConfigSectionsTo(): all sections except `board`, in the firmware's order."""
-        c = self.cfg
+    def config_sections(self, cfg=None, name=None):
+        """serializeConfigSectionsTo(): all sections except `board`, in the firmware's order.
+        `{` passes the settings it is about to save (v2.3.0); the default is the saved cfg."""
+        c = self.cfg if cfg is None else cfg
+        name = self.config_name if name is None else name
+        if self.v23 and not self.config_file_parse:
+            # No configuration read at start: the version and product of this firmware
+            ver, target = list(APPLICABLE_CONFIG_VERSION), self.product
+        else:
+            ver, target = list(self.loaded_config_version), self.config_target_product
         out = {
-            'information': {'configName': self.config_name,
-                            'configVersion': list(self.loaded_config_version),
-                            'targetProduct': self.config_target_product},
-            'network': self._section('network', NETWORK_KEYS),
-            'alarmAndReport': self._section('alarmAndReport', ALARM_KEYS),
-            'driverSettings': self._section('driverSettings', DRIVER_KEYS),
-            'speedProfile': self._section('speedProfile', SPEED_KEYS),
-            'voltageMode': self._section('voltageMode', VOLTAGE_KEYS),
+            'information': {'configName': name, 'configVersion': ver, 'targetProduct': target},
+            'network': self._section('network', NETWORK_KEYS, c),
+            'alarmAndReport': self._section('alarmAndReport', ALARM_KEYS, c),
+            'driverSettings': self._section('driverSettings', DRIVER_KEYS, c),
+            'speedProfile': self._section('speedProfile', SPEED_KEYS, c),
+            'voltageMode': self._section('voltageMode', VOLTAGE_KEYS, c),
         }
         if 'currentMode' in c:
-            out['currentMode'] = self._section('currentMode', CURRENT_KEYS)
-        out['servoMode'] = self._section('servoMode', SERVO_KEYS)
+            out['currentMode'] = self._section('currentMode', CURRENT_KEYS, c)
+        out['servoMode'] = self._section('servoMode', SERVO_KEYS, c)
         return copy.deepcopy(out)
 
     # ---------------------------------------------------------------- responses
     def config_json(self):
-        """printConfigAsJson()"""
+        """printConfigAsJson(). v2.3.0: the saved settings (cfg), not the running values."""
         board = {'product': self.product, 'numMotors': self.n,
                  'firmwareVersion': list(self.fw), 'configFilename': self.config_filename}
         d = {'board': board}
@@ -360,7 +602,8 @@ class FakeBoard:
         return json.dumps(d, separators=(',', ':'))
 
     def status_json(self):
-        """printStatusAsJson(). `ocd` and `stall` are a fixed false in v2.2.0."""
+        """printStatusAsJson(). `ocd` and `stall`: the flags of the last status read of the driver
+        (v2.3.0); a fixed false in v2.2.0."""
         board = {'product': self.product, 'mcu': 'SAMD21', 'resetCause': self.reset_cause,
                  'resetCauseRaw': self.reset_cause_raw, 'firmwareVersion': list(self.fw),
                  'myIp': list(self.running_my_ip), 'myId': self.my_id,
@@ -372,7 +615,9 @@ class FakeBoard:
             o = {'position': m['position'], 'speed': m['speed'], 'busy': m['busy'],
                  'HiZ': m['HiZ'], 'dir': m['dir'], 'motorStatus': m['motorStatus'],
                  'homeSwState': m['homeSwState'], 'uvlo': m['uvlo'],
-                 'thermalStatus': m['thermalStatus'], 'ocd': False, 'stall': False}
+                 'thermalStatus': m['thermalStatus'],
+                 'ocd': bool(m.get('ocd', False)) if self.v23 else False,
+                 'stall': bool(m.get('stall', False)) if self.v23 else False}
             if self.spec['limit']:
                 o['limitSwState'] = m.get('limitSwState', False)
             o['homingStatus'] = m['homingStatus']
@@ -493,6 +738,40 @@ class FakeBoard:
         await self._out(self.status_json())
 
     async def _cmd_F(self):          # receiveFilename()
+        if self.v23:
+            await self._cmd_F_v23()
+        else:
+            await self._cmd_F_v22()
+
+    async def _read_filename_bytes(self, size):
+        """The loop of receiveFilename(): up to `size` bytes, until CR / LF, 2 s without a
+        character, or 10 s in all. Later bytes are read to the end of the line and dropped."""
+        loop = asyncio.get_running_loop()
+        buf = bytearray()
+        t0 = loop.time()
+        while (loop.time() - t0) < self.fname_total_timeout:
+            b = await self._byte(self.fname_idle_timeout)
+            if b is None:
+                break
+            if b in (10, 13):
+                break
+            if len(buf) < size:
+                buf.append(b)
+        return buf
+
+    async def _cmd_F_v23(self):      # receiveFilename() + configFilenameAllowed() (v2.3.0)
+        buf = await self._read_filename_bytes(MAX_CONFIG_FILENAME)    # 64 bytes: one more than allowed
+        await asyncio.sleep(self.delay_F)
+        name = bytes(buf).split(b'\0')[0].decode('utf-8', errors='replace')   # a C string
+        self.log('F', name)
+        if not filename_allowed(buf):
+            await self._out('{"result":"error","message":"Filename must be /config.txt or /*.json '
+                            '(not starting with \'.\'), at most 63 bytes"}')
+            return
+        self.config_filename = name
+        await self._out(json.dumps({'result': 'ok', 'configFilename': name}, separators=(',', ':')))
+
+    async def _cmd_F_v22(self):      # receiveFilename() of v2.2.0
         loop = asyncio.get_running_loop()
         buf = bytearray()
         t0 = loop.time()
@@ -522,6 +801,7 @@ class FakeBoard:
         start = loop.time()
         buf = bytearray(b'{')
         depth = 1
+        in_string = escaped = False      # v2.3.0: braces in a string do not count
         while depth > 0:
             left = self.brace_timeout - (loop.time() - start)
             b = await self._byte(max(left, 0)) if left > 0 else None
@@ -536,11 +816,28 @@ class FakeBoard:
                 await self._out('{"result":"error","message":"Buffer overflow"}')
                 return
             buf.append(b)
-            if b == ord('{'):
+            if self.v23:
+                if escaped:
+                    escaped = False
+                elif in_string:
+                    if b == ord('\\'):
+                        escaped = True
+                    elif b == ord('"'):
+                        in_string = False
+                elif b == ord('"'):
+                    in_string = True
+                elif b == ord('{'):
+                    depth += 1
+                elif b == ord('}'):
+                    depth -= 1
+            elif b == ord('{'):
                 depth += 1
             elif b == ord('}'):
                 depth -= 1
         self.log('{', bytes(buf))
+        if self.v23:
+            await self._brace_v23(buf)
+            return
         try:
             doc = json.loads(buf.decode('utf-8'))
             if not isinstance(doc, dict):
@@ -555,7 +852,39 @@ class FakeBoard:
         self._apply_sections(doc)
         await self._save()
 
-    def _sd_save(self):
+    async def _brace_v23(self, buf):
+        """receiveConfigJson() after the braces: the received values go into a copy of the saved
+        settings; cfg takes them only when the save succeeded."""
+        try:
+            doc = json.loads(bytes(buf).decode('utf-8'))
+            if not isinstance(doc, dict):
+                raise ValueError
+        except ValueError:
+            await self._out('{"result":"error","message":"JSON parse failed"}')
+            return
+        nxt = copy.deepcopy(self.cfg)
+        next_name = self.config_name
+        warn = Warnings()
+        info = doc.get('information')
+        if isinstance(info, dict) and info.get('configName') is not None:
+            if isinstance(info['configName'], str):
+                next_name = info['configName']
+            else:
+                warn.add('information.configName: not a string, ignored')
+        read_sections(nxt, self.product, doc, warn)
+        await asyncio.sleep(self.delay_save)
+        err = self._sd_save(nxt, next_name)
+        self.log('save', err or 'ok', self.config_filename)
+        if err is None:
+            self.cfg, self.config_name = nxt, next_name
+            reply = {'result': 'ok', 'message': "Saved to SD. Reboot (send 'R') to apply."}
+            if warn.total > 0:
+                reply['warnings'] = warn.reply_list()
+            await self._out(json.dumps(reply, separators=(',', ':')))
+        else:
+            await self._out(json.dumps({'result': 'error', 'message': err}, separators=(',', ':')))
+
+    def _sd_save(self, cfg=None, config_name=None):
         """sdSaveConfig(): temp file + rename in the folder of configFilename."""
         if not self.sd_initialized:
             return 'No SD card'
@@ -567,7 +896,7 @@ class FakeBoard:
         if not c.has_dir(d):
             return 'SD open failed'      # the folder does not exist: O_CREAT does not make it
         body = '{' + ','.join(f'"{k}":{json.dumps(v, separators=(",", ":"))}'
-                              for k, v in self.config_sections().items()) + '}\n'
+                              for k, v in self.config_sections(cfg, config_name).items()) + '}\n'
         c.write(name, body.encode('utf-8'))
         return None
 
@@ -603,20 +932,35 @@ class FakeBoard:
             await io.set_plugged(True)
 
 
-# Places where this fake guesses (to be checked against a real board in stage 2):
+# Places where this fake guesses (to be checked against a real board):
 GUESSES = [
     "`G` / `T` key set, key order and value types (bool vs int, float formatting) follow the "
-    "source but have not been compared with a real response.",
-    "`T`: board.mcu string, resetCause / resetCauseRaw values, destMac and arpPending values.",
-    "Default values come from configGenerator/configTemplate_step*.json, not the firmware "
-    "defaults (the two differ, see NOTES_v2.2.0 S1).",
-    "A configuration with a section that fails ArduinoJson's filtered parse is reported only for "
-    "`network` (as in the source); the fake treats any invalid JSON as 'JSON parse failed'.",
+    "source but have not been compared with a real response. F32 values are Python floats: the "
+    "32-bit rounding of the firmware (and the way ArduinoJson prints a float) is not imitated.",
+    "`T`: board.mcu string, resetCause / resetCauseRaw values, destMac and arpPending values. "
+    "`ocd` / `stall` are the flags the test sets on `motors[i]` (the driver's own flags are not "
+    "modelled).",
+    "Default values come from configGenerator/configTemplate_step*.json (with the values of the "
+    "firmware defaults of a real board where the real G was captured), not from "
+    "configSetDefaults(); the two can differ (see NOTES_v2.2.0 S1). The defaults are not passed "
+    "through the range check.",
+    "`{` (v2.3.0) parses the whole text with json.loads() instead of a filtered parse per "
+    "section, so an invalid text is 'JSON parse failed' as a whole (in the firmware the first "
+    "section that fails to parse is the one that reports it). Python accepts NaN / Infinity and "
+    "duplicate keys; ArduinoJson may differ. The text is taken as UTF-8.",
+    "`s` (printCurrentState) is not imitated: the tool does not use it. Neither are `m`, `c`, "
+    "`t`, `p`.",
     "The write/rename of the SD save is modelled as: not initialised -> 'No SD card'; "
-    "card gone / put back / full / folder missing -> 'SD open failed'.",
-    "Running myIp / outPort follow idOffset.cpp; the running MAC (isMacAddId) is not modelled.",
+    "card gone / put back / full / folder missing -> 'SD open failed'. The temporary file "
+    "(.name.tmp) is not modelled; the file is replaced at once.",
+    "Running myIp / outPort follow idOffset.cpp; the running MAC (isMacAddId) is not modelled. "
+    "The running values do not change on `{` (v2.3.0: the board applies the saved file after a "
+    "reboot) and the fake has no OSC, so nothing here can change them.",
     "Bytes the host sends while the board sleeps are buffered without limit (USB buffer sizes "
     "are not modelled).",
     "The boot lines ('myId:', 'eth ok') and 'Ethernet link up' are text only; real boards lose "
     "what they print while no host has the port open.",
+    "With `fw` older than (2, 3, 0) the board follows the v2.2.0 behaviour recorded in the "
+    "`_v22` branches; the source of that version was read once (stage 2 of the v2.2.0 work), "
+    "not again.",
 ]

@@ -325,8 +325,8 @@ def test_eight_axes_with_long_values_are_sent(make_env):
     env = make_env('STEP800').open().connect()
     env.page.evaluate("""() => {
       for (let i = 0; i < 8; i++) {
-        document.getElementById('f-speed-acc-' + i).value = '59575.123';
-        document.getElementById('f-driver-goUntilTimeout-' + i).value = '2147483647';
+        document.getElementById('f-speed-acc-' + i).value = '59574.123';
+        document.getElementById('f-driver-goUntilTimeout-' + i).value = '2147483520';
       }
     }""")
     env.dialogs.answers = [False]
@@ -337,8 +337,8 @@ def test_eight_axes_with_long_values_are_sent(make_env):
     n = len(sent.split('\n', 1)[1].encode())
     assert 2500 < n <= 4095, n
     cfg = sent_json(env.backend, m)
-    assert cfg['speedProfile']['acc'] == [59575.123] * 8
-    assert env.board.cfg['driverSettings']['goUntilTimeout'] == [2147483647] * 8
+    assert cfg['speedProfile']['acc'] == [59574.123] * 8
+    assert env.board.cfg['driverSettings']['goUntilTimeout'] == [2147483520] * 8
 
 
 @pytest.mark.checklist('8.7')

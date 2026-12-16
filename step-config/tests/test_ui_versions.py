@@ -6,20 +6,28 @@ from testlib import make_card
 
 
 NOTICE_OLD = 'This tool requires firmware v2.1.0 or later (this board: v{v}).'
-NOTICE_NEW = 'This tool was checked with firmware v2.2.0. Some settings of firmware v{v} may not be shown.'
+NOTICE_NEW = 'This tool was checked with firmware v2.3.0. Some settings of firmware v{v} may not be shown.'
 
 
 @pytest.mark.checklist('13.1')
 def test_version_text_in_the_heading(env400):
     env400.open()
-    assert env400.page.locator('#tool-ver').inner_text() == 'v2.1.0 · checked with firmware v2.2.0'
+    assert env400.page.locator('#tool-ver').inner_text() == 'v2.2.0 · checked with firmware v2.3.0'
     assert env400.page.locator('h1').inner_text().startswith('STEP Series Config Tool')
 
 
 @pytest.mark.checklist('13.2')
 @pytest.mark.parametrize('product', ['STEP400', 'STEP800'])
+def test_no_notice_for_v230(make_env, product):
+    env = make_env(product).open().connect()      # the fake board is v2.3.0 by default
+    assert env.err() == ''
+    assert env.page.locator('#bi-fw').inner_text() == '2.3.0'
+
+
+@pytest.mark.checklist('13.2')
+@pytest.mark.parametrize('product', ['STEP400', 'STEP800'])
 def test_no_notice_for_v220(make_env, product):
-    env = make_env(product).open().connect()
+    env = make_env(product, fw=(2, 2, 0)).open().connect()
     assert env.err() == ''
 
 
@@ -39,10 +47,10 @@ def test_notice_for_older_firmware(make_env, fw):
 
 
 @pytest.mark.checklist('13.3', '13.4')
-@pytest.mark.parametrize('fw', [(2, 3, 0), (3, 0, 0)])
+@pytest.mark.parametrize('fw', [(2, 4, 0), (3, 0, 0)])
 def test_notice_for_newer_firmware_from_a_board(make_env, fw):
     env = make_env('STEP800', fw=fw).open().connect()
-    env.wait_err('This tool was checked with firmware v2.2.0')
+    env.wait_err('This tool was checked with firmware v2.3.0')
     assert NOTICE_NEW.format(v='.'.join(map(str, fw))) in env.err()
 
 
@@ -50,7 +58,9 @@ def test_notice_for_newer_firmware_from_a_board(make_env, fw):
 def test_firmware_notice_function(env400):
     env = env400.open()
     f = lambda fw: env.page.evaluate('fw => firmwareNotice(fw)', fw)
-    assert f([2, 3, 0]) == NOTICE_NEW.format(v='2.3.0')
+    assert f([2, 4, 0]) == NOTICE_NEW.format(v='2.4.0')
+    assert f([2, 3, 5]) == ''
+    assert f([2, 3, 0]) == ''
     assert f([2, 2, 5]) == ''
     assert f([2, 2, 0]) == ''
     assert f([2, 1, 0]) == ''
@@ -67,8 +77,8 @@ def test_firmware_notice_function(env400):
 def test_firmware_notice_called_in_the_page_console_way(env400):
     """The checklist calls firmwareNotice() from the developer console."""
     env = env400.open()
-    assert 'v2.3.0 may not be shown' in env.page.evaluate('firmwareNotice([2,3,0])')
-    assert env.page.evaluate('firmwareNotice([2,2,5])') == ''
+    assert 'v2.4.0 may not be shown' in env.page.evaluate('firmwareNotice([2,4,0])')
+    assert env.page.evaluate('firmwareNotice([2,3,5])') == ''
 
 
 @pytest.mark.checklist('13.5')
@@ -81,8 +91,8 @@ def test_save_note(env400):
 
 @pytest.mark.checklist('13.6')
 @pytest.mark.parametrize('product,axes', [('STEP400', 4), ('STEP800', 8)])
-def test_ocd_and_stall_are_not_reported(make_env, product, axes):
-    env = make_env(product, card=make_card(product)).open().connect()
+def test_ocd_and_stall_are_not_reported_by_v220(make_env, product, axes):
+    env = make_env(product, fw=(2, 2, 0), card=make_card(product)).open().connect()
     env.page.click('#btn-poll')
     expect(env.page.locator('#rt-board')).to_contain_text(product)
     for label in ('OCD', 'Stall'):
@@ -102,8 +112,8 @@ def test_ocd_and_stall_are_not_reported(make_env, product, axes):
 
 
 @pytest.mark.checklist('13.6')
-def test_ocd_stall_stay_not_reported_even_if_a_board_sent_true(make_env):
-    env = make_env('STEP400').open().connect()
+def test_ocd_stall_stay_not_reported_by_v220_even_if_a_board_sent_true(make_env):
+    env = make_env('STEP400', fw=(2, 2, 0)).open().connect()
     orig = env.board.status_json
     import json as _j
     def patched():

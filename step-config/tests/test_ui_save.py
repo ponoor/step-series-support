@@ -148,7 +148,8 @@ def test_bad_names_are_red_and_nothing_is_sent(make_env, name, msg):
 
 @pytest.mark.checklist('4.4')
 def test_subfolder_orange_cancel_then_ok(make_env):
-    env = make_env('STEP400', card=make_card('STEP400')).open().connect()
+    # v2.2.0 board for now: the name rules of v2.3.0 are in stage 3
+    env = make_env('STEP400', fw=(2, 2, 0), card=make_card('STEP400')).open().connect()
     env.fn('/sub/test.json')
     assert fn_color(env) == ORANGE
     env.dialogs.answers = [False]
@@ -168,9 +169,10 @@ def test_subfolder_orange_cancel_then_ok(make_env):
 
 @pytest.mark.checklist('4.4')
 def test_subfolder_that_exists_saves(make_env):
+    # v2.2.0 board for now: the name rules of v2.3.0 are in stage 3
     card = make_card('STEP400')
     card.dirs.add('/sub')
-    env = make_env('STEP400', card=card).open().connect()
+    env = make_env('STEP400', fw=(2, 2, 0), card=card).open().connect()
     env.fn('/sub/test.json')
     env.dialogs.answers = [True, False]
     env.page.click('#btn-save')
@@ -180,7 +182,8 @@ def test_subfolder_that_exists_saves(make_env):
 
 @pytest.mark.checklist('4.5')
 def test_txt_other_than_config_is_orange_with_confirm(make_env):
-    env = make_env('STEP400', card=make_card('STEP400')).open().connect()
+    # v2.2.0 board for now: the name rules of v2.3.0 are in stage 3
+    env = make_env('STEP400', fw=(2, 2, 0), card=make_card('STEP400')).open().connect()
     env.fn('/foo.txt')
     assert fn_color(env) == ORANGE
     env.dialogs.answers = [False]
@@ -351,9 +354,10 @@ def test_filename_rejected_by_board_is_reported(make_env):
 @pytest.mark.checklist('5.5')
 def test_json_parse_failed_from_board_is_reported(make_env):
     env = make_env('STEP400').open().connect()
-    async def reject():
+    async def reject(*args):
         await env.board._out('{"result":"error","message":"JSON parse failed"}')
-    env.board._save = reject
+    env.board._save = reject             # v2.2.0 path
+    env.board._brace_v23 = reject        # v2.3.0 path
     env.page.click('#btn-save')
     env.wait_err('Save failed: JSON parse failed')
     assert env.page.evaluate('isSaving') is False
