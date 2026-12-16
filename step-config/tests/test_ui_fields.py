@@ -247,14 +247,14 @@ def test_go_until_timeout_range(e400):
     sel = '#f-driver-goUntilTimeout-0'
     e400.set(sel, -1)
     blocked(e400, 'out of range')
-    e400.set(sel, 2147483648)
+    e400.set(sel, 2147483521)          # the board takes up to 2147483520 (v2.3.0; the largest float below 2^31)
     blocked(e400, 'out of range')
-    e400.set(sel, 2147483647)
+    e400.set(sel, 2147483520)
     e400.dialogs.answers = [False]
     m = e400.backend.mark()
     e400.page.click('#btn-save')
     e400.wait_status('Saved to SD')
-    assert sent_json(e400.backend, m)['driverSettings']['goUntilTimeout'][0] == 2147483647
+    assert sent_json(e400.backend, m)['driverSettings']['goUntilTimeout'][0] == 2147483520
 
 
 @pytest.mark.checklist('8.4')
@@ -344,11 +344,12 @@ def test_eight_axes_with_long_values_are_sent(make_env):
 @pytest.mark.checklist('8.7')
 def test_configuration_over_4095_bytes_is_refused_by_the_tool(make_env):
     """With plain numbers STEP800 reaches about 3.9 KB at most (all float fields at 17 digits);
-    exponent notation (accepted by the number fields) gets over the limit."""
+    exponent notation (accepted by the number fields) gets over the limit. The values are small
+    (1.2e-7), inside every range."""
     env = make_env('STEP800').open().connect()
     env.page.evaluate("""() => {
       document.querySelectorAll('#speed-tbl input[type=number], #voltage-tbl input[type=number], #servo-tbl input[type=number], #driver-tbl input[type=number]').forEach(e => {
-        if (e.max === '' ) e.value = '1.2345678901234567e+21';   // 22 characters each
+        if (e.step && e.step !== '1') e.value = '1.2345678901234567e-7';   // the float fields: 21 characters each
       });
     }""")
     m = env.backend.mark()

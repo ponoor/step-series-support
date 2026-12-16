@@ -869,6 +869,13 @@ function getOcThreshOpts() {
   return isL6470() ? OC_THRESH_L6470 : OC_THRESH_PS01;
 }
 
+// Upper ends of the numeric settings: configItems.cpp items[] and the CFG_MAX_* constants of configItems.h
+// (v2.3.0), which are the largest values of the driver registers. Larger values are clamped by the
+// board (v2.3.0), so the tool does not send them. goUntilTimeout / releaseSwTimeout: 2147483520 is the
+// largest float below 2^31 (the board keeps these values as float).
+const CFG_MAX_ACC = 59575, CFG_MAX_DEC = 59590, CFG_MAX_SPEED = 15610, CFG_MAX_FS_SPEED = 15625,
+      CFG_MAX_MIN_SPEED = 976.5, CFG_MAX_TIMEOUT = 2147483520;
+
 function alarmRows() { return [
   {k:'reportBUSY',            l:'Report BUSY flag',                t:'chk', tip:'Send OSC notification when the motor driver BUSY flag changes.'},
   {k:'reportHiZ',             l:'Report HiZ state',                t:'chk', tip:'Send OSC notification when the motor enters or leaves High-Impedance (coils de-energised) state.'},
@@ -888,13 +895,13 @@ function alarmRows() { return [
 function driverRows() { return [
   {k:'homingAtStartup',          l:'Homing when system starts',              t:'chk', tip:'Start a homing procedure automatically when the board boots.'},
   {k:'homingDirection',          l:'Homing direction',                       t:'sel', opts:[{v:0,l:'0 – Reverse'},{v:1,l:'1 – Forward'}], dflt:0, outBool:true, tip:'The direction the motor moves during the homing procedure.'},
-  {k:'homingSpeed',              l:'Homing speed (step/s)',                  t:'num', min:0, step:0.01, tip:'Motor speed during the homing procedure in steps per second.'},
+  {k:'homingSpeed',              l:'Homing speed (step/s)',                  t:'num', min:0, max:CFG_MAX_SPEED, step:0.01, tip:'Motor speed during the homing procedure in steps per second. Range 0–15610.'},
   {k:'homeSwMode',               l:'HOME switch mode',                       t:'chk', tip:'Unchecked = Latch mode (motor stops at switch). Checked = Position mode (records position at switch).'},
   {k:'prohibitMotionOnHomeSw',   l:'Prohibit motion when HOME SW active',   t:'chk', tip:'Prevent motor motion when the HOME switch is triggered.'},
   {k:'limitSwMode',              l:'LIMIT switch mode',                      t:'chk', hide:!has.limitSw(), tip:'Unchecked = Latch mode (motor stops at switch). Checked = Position mode (records position at switch).'},
   {k:'prohibitMotionOnLimitSw',  l:'Prohibit motion when LIMIT SW active',  t:'chk', hide:!has.limitSw(), tip:'Prevent motor motion when the LIMIT switch is triggered.'},
-  {k:'goUntilTimeout',           l:'goUntil timeout (ms)',                   t:'num', int:true, min:0, max:2147483647, tip:'Maximum time allowed for a goUntil command before timeout. 0 = no timeout.'},
-  {k:'releaseSwTimeout',         l:'releaseSW timeout (ms)',                 t:'num', int:true, min:0, max:2147483647, tip:'Maximum time allowed for a releaseSW command before timeout. 0 = no timeout.'},
+  {k:'goUntilTimeout',           l:'goUntil timeout (ms)',                   t:'num', int:true, min:0, max:CFG_MAX_TIMEOUT, tip:'Maximum time allowed for a goUntil command before timeout. 0 = no timeout.'},
+  {k:'releaseSwTimeout',         l:'releaseSW timeout (ms)',                 t:'num', int:true, min:0, max:CFG_MAX_TIMEOUT, tip:'Maximum time allowed for a releaseSW command before timeout. 0 = no timeout.'},
   {k:'stepMode',                 l:'Step mode (microstep resolution)',       t:'sel', opts:STEP_MODES, tip:'Microstep resolution. Full step = coarsest, 1/128 = finest. Higher resolution = lower speed range at same step rate.'},
   {k:'isCurrentMode',            l:'Current mode enable (PowerSTEP01)',      t:'chk', hide:!has.isCurrentM(), tip:'Enable current control mode. Voltage mode (unchecked) is the default.'},
   {k:'slewRate',                 l:'Slew rate (output voltage rise speed)',  t:'sel', opts:isL6470() ? SLEW_RATES_L6470 : SLEW_RATES_PS01, dflt:isL6470() ? 2 : 5, hide:!has.slewRate(), tip:'Rate of output voltage change. Lower slew rate reduces EMI but limits max speed.'},
@@ -903,11 +910,11 @@ function driverRows() { return [
 ];}
 
 function speedRows() { return [
-  {k:'acc',          l:'Acceleration (step/s²)', t:'num', min:0, step:0.01, tip:'Motor acceleration rate in steps per second squared.'},
-  {k:'dec',          l:'Deceleration (step/s²)', t:'num', min:0, step:0.01, tip:'Motor deceleration rate in steps per second squared.'},
-  {k:'maxSpeed',     l:'Maximum speed (step/s)', t:'num', min:0, step:0.01, tip:'Maximum motor speed in steps per second.'},
-  {k:'fullStepSpeed',l:'Full step speed (step/s)',t:'num', min:0, step:0.01, tip:'Speed at which the driver switches from microstepping to full-step mode.'},
-  {k:'minSpeed',     l:'Minimum speed (step/s)', t:'num', min:0, step:0.01, tip:'Minimum motor speed in steps per second. Set to 0 to disable.'},
+  {k:'acc',          l:'Acceleration (step/s²)', t:'num', min:0, max:CFG_MAX_ACC, step:0.01, tip:'Motor acceleration rate in steps per second squared. Range 0–59575.'},
+  {k:'dec',          l:'Deceleration (step/s²)', t:'num', min:0, max:CFG_MAX_DEC, step:0.01, tip:'Motor deceleration rate in steps per second squared. Range 0–59590.'},
+  {k:'maxSpeed',     l:'Maximum speed (step/s)', t:'num', min:0, max:CFG_MAX_SPEED, step:0.01, tip:'Maximum motor speed in steps per second. Range 0–15610.'},
+  {k:'fullStepSpeed',l:'Full step speed (step/s)',t:'num', min:0, max:CFG_MAX_FS_SPEED, step:0.01, tip:'Speed at which the driver switches from microstepping to full-step mode. Range 0–15625.'},
+  {k:'minSpeed',     l:'Minimum speed (step/s)', t:'num', min:0, max:CFG_MAX_MIN_SPEED, step:0.01, tip:'Minimum motor speed in steps per second. Set to 0 to disable. Range 0–976.5.'},
 ];}
 
 function voltageRows() { return [
@@ -921,7 +928,7 @@ function voltageRows() { return [
   {k:'FN_SLP_DEC',          l:'FN_SLP_DEC (0–255)',          t:'num', int:true, min:0, max:255, tip:'BEMF compensation slope coefficient during deceleration at high speed.'},
   {k:'STALL_TH',            l:'Stall detection threshold', t:'sel', opts:isL6470() ? STALL_TH_L6470 : STALL_TH_PS01, dflt:isL6470() ? 127 : 31, tip:'Stall detection threshold, (value + 1) x step. PowerSTEP01 (STEP400/100): 312.5 mA steps, 0–31. L6470 (STEP800/200): 31.25 mA steps, 0–127. Higher value = less sensitive to stall.'},
   {k:'lowSpeedOptimizeEnable',l:'Low speed optimize enable', t:'chk', tip:'Enable low-speed optimization for smoother motor motion at very low speeds.'},
-  {k:'lowSpeedOptimize',    l:'Low speed optimize value',   t:'num', min:0, step:0.01, tip:'Low-speed optimization coefficient. Only active when low speed optimize is enabled.'},
+  {k:'lowSpeedOptimize',    l:'Low speed optimize value',   t:'num', min:0, max:CFG_MAX_MIN_SPEED, step:0.01, tip:'Low-speed optimization coefficient. Only active when low speed optimize is enabled. Range 0–976.5.'},
 ];}
 
 // TVAL register → current mapping for STEP400 (PowerSTEP01): (TVAL + 1) x 78.125 mA

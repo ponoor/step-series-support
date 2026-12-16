@@ -86,3 +86,39 @@ def test_read_button_title_and_save_note(make_env):
     assert 'values changed over OSC and not saved (/saveConfig) are not included' in env.page.get_attribute('#btn-read', 'title')
     assert env.page.locator('#save-note').inner_text().endswith(
         'The saved values take effect after a reboot (firmware v2.3.0 or later).')
+
+
+# ---- ranges (configItems.cpp, v2.3.0): the value at the upper end is sent, above it nothing is sent
+RANGES = [('driver', 'homingSpeed', 15610, 'driverSettings'), ('driver', 'goUntilTimeout', 2147483520, 'driverSettings'),
+          ('driver', 'releaseSwTimeout', 2147483520, 'driverSettings'), ('speed', 'acc', 59575, 'speedProfile'),
+          ('speed', 'dec', 59590, 'speedProfile'), ('speed', 'maxSpeed', 15610, 'speedProfile'),
+          ('speed', 'fullStepSpeed', 15625, 'speedProfile'), ('speed', 'minSpeed', 976.5, 'speedProfile'),
+          ('voltage', 'lowSpeedOptimize', 976.5, 'voltageMode')]
+
+
+@pytest.mark.parametrize('sec,key,hi,section', RANGES)
+def test_upper_ends_of_the_ranges(make_env, sec, key, hi, section):
+    from testlib import sent_json
+    env = make_env('STEP400', card=make_card('STEP400')).open().connect()
+    env.set(f'#f-{sec}-{key}-0', hi)
+    env.dialogs.answers = [False]
+    m = env.backend.mark()
+    env.page.click('#btn-save')
+    env.wait_status('Saved to SD')
+    assert sent_json(env.backend, m)[section][key][0] == hi
+    assert env.board.cfg[section][key][0] == hi and env.status().endswith('Reboot (send \'R\') to apply.')
+    # above the end: refused by the tool, nothing is sent
+    over = hi + 1 if isinstance(hi, int) else hi + 0.5
+    env.set(f'#f-{sec}-{key}-0', over)
+    m = env.backend.mark()
+    env.page.click('#btn-save')
+    env.wait_err('Check the values')
+    assert 'out of range' in env.err() and env.backend.sent(m) == ''
+
+
+def test_range_is_in_the_speed_tooltips(make_env):
+    env = make_env('STEP400').open()
+    tips = env.page.eval_on_selector_all('#speed-tbl tbody tr td:first-child .tip', 'es => es.map(e => e.title)')
+    assert [t.rsplit(' Range ', 1)[1] for t in tips] == ['0–59575.', '0–59590.', '0–15610.', '0–15625.', '0–976.5.']
+    drv = env.page.eval_on_selector_all('#driver-tbl tbody tr td:first-child .tip', 'es => es.map(e => e.title)')
+    assert any(t.endswith(' Range 0–15610.') for t in drv)
