@@ -88,7 +88,7 @@ The current depends on KVAL and on the back-EMF compensation, so adjust them to 
 
 ## Switches that prohibit a motion {#switches}
 
-The motion that the HOME and LIMIT switches prohibit ([`/setProhibitMotionOnHomeSw`](../reference/alarm-settings.md#setprohibitmotiononhomesw), [`/setProhibitMotionOnLimitSw`](../reference/alarm-settings.md#setprohibitmotiononlimitsw)) is described in [Homing and position management](homing-and-position.md#collision-prevention).
+The motion that the HOME and LIMIT switches prohibit ([`/setProhibitMotionOnHomeSw`](../reference/alarm-settings.md#setprohibitmotiononhomesw), [`/setProhibitMotionOnLimitSw`](../reference/alarm-settings.md#setprohibitmotiononlimitsw)) is described in [Homing and position management](homing-and-position.md#collision-prevention). A motion command against the prohibited direction is refused with `HomeSwActivating` or `LimitSwActivating`. On the STEP400, from v2.3.0, a motor that is already running toward the LIMIT switch is stopped at once (hard stop) when the switch turns on, whatever the setting of [`/setLimitSwMode`](../reference/home-and-limit-sensors.md#setlimitswmode); no hard stop is sent to a HiZ motor. Before, only the next command was refused.
 
 ## Related commands and settings {#related}
 

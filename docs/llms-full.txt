@@ -4197,7 +4197,7 @@ The outputs of the motor must be HiZ before the mode is switched. A motor that i
 
 If the motor is not HiZ, the board replies `/error/command MotorNotHiZ` and does not change the mode (see Command executable timing in the common rules).
 
-Current mode supports microsteps only up to 1/16. When the motor is switched to current mode with a finer microstep setting, the microstep setting becomes 1/16, and `/setMicrostepMode` replies `CommandIgnored` for a finer setting while the motor is in current mode. When the microstep setting changes, the coordinate system changes too: one rotation of a 200-step motor is 200 × 128 = 25600 steps in 1/128 microstep mode, but 200 × 16 = 3200 steps in 1/16 microstep mode.
+Current mode supports microsteps only up to 1/16. When the motor is switched to current mode with a finer microstep setting, the microstep setting becomes 1/16, and `/setMicrostepMode` replies `ArgumentOutOfRange` for a finer setting while the motor is in current mode (`CommandIgnored` before v2.3.0). From v2.3.0, the microstep lowered to 1/16 by the current mode is not saved by `/saveConfig`: the saved value stays as it was (What is saved). When the microstep setting changes, the coordinate system changes too: one rotation of a 200-step motor is 200 × 128 = 25600 steps in 1/128 microstep mode, but 200 × 16 = 3200 steps in 1/16 microstep mode.
 
 #### Related commands and settings
 
@@ -4318,9 +4318,11 @@ The setting of the HOME switch (and the LIMIT switch on the STEP400) is either `
 
 You can limit the direction in which the motor can turn while the HOME or LIMIT switch is on. With `/setProhibitMotionOnHomeSw` and `/setProhibitMotionOnLimitSw`, you can prohibit the motion toward `homingDirection` while the HOME switch is on, and the motion in the opposite direction while the LIMIT switch is on. This prevents the mechanism from running into its ends with a wrong command. A motion command that does not meet the condition is rejected with `HomeSwActivating` or `LimitSwActivating`; see the motion start condition.
 
+On the STEP400, from v2.3.0, `/setProhibitMotionOnLimitSw` also stops a motion that is already running: when the LIMIT switch turns on while the motor runs toward it (opposite to `homingDirection`), the board stops the motor at once (hard stop), whatever the setting of `/setLimitSwMode`. Before, only the next command was refused. The board sends no hard stop to a HiZ motor, because the hard stop would energize it.
+
 For `/goTo`, `/goHome`, `/goMark` and `/goToDir` the direction of the motion is the direction of the way to the target that the driver takes (the shortest way, with wrap-around). Before v2.2.0 the board judged this direction wrongly for a target that was close, so a short move away from the switch was refused.
 
-`homingDirection` is set with `/setHomingDirection` or with the browser configuration tool. It is also used for `/homing`.
+`homingDirection` is set with `/setHomingDirection` or with the browser configuration tool. It is also used for `/homing`. Firmware v2.1.0 and v2.2.0 read the forward direction saved in the configuration file as the reverse direction at the next start; this is fixed in v2.3.0 (see Troubleshooting).
 
 Homing direction
 
@@ -4344,7 +4346,7 @@ A demonstration video of `/goUntil` and `/releaseSw`: Homing demo (Vimeo)
 
 You can send the two commands one after the other over OSC, but `/homing` runs the whole sequence as one command. It completes the home sequence automatically in the homing direction and at the homing speed that you set beforehand with the browser configuration tool or with `/setHomingDirection` and `/setHomingSpeed`.
 
-The progress is reported with `/homingStatus` (and `/getHomingStatus` asks for it). The homing ends with `HOMING_COMPLETED` when `/releaseSw` has finished, or with `HOMING_TIMEOUT` when a timeout elapsed (below). The values are listed at `/homingStatus`. A motion command that you send during the homing clears the homing state.
+The progress is reported with `/homingStatus` (and `/getHomingStatus` asks for it). The homing ends with `HOMING_COMPLETED` when `/releaseSw` has finished, or with `HOMING_TIMEOUT` when a timeout elapsed (below). The values are listed at `/homingStatus`. A motion command that you send during the homing clears the homing state. From v2.3.0 this includes `/goToDir`, `/goHome` and `/goMark`, as `/goTo`; before, they kept the homing state, so a `GoUntilTimeout` with a hard stop could come later, or the release from the switch could override the new motion.
 
 `/goUntil`, `/goUntilRaw` and `/releaseSw` are rejected with `InServoMode` while the motor is in the servo mode, and `/homing` is rejected with `BrakeEngaged` while the brake of the motor is not released.
 
@@ -4388,9 +4390,9 @@ The firmware updates the speed of the motor every 5 ms. At each update it compar
 
 ##### Toggling the mode
 
-`/enableServoMode` starts and stops the servo mode. When the mode starts, the board stops the motor with a hard stop, makes the current position the target position, and clears the integral and the previous error of the PID control. For a motor with an electromagnetic brake, `/enableServoMode 1` is a motion command: while the brake is engaged, the board replies `BrakeEngaged` and does not start the mode (see the motion start condition).
+`/enableServoMode` starts and stops the servo mode. When the mode starts, the board stops the motor with a hard stop, makes the current position the target position, and clears the integral and the previous error of the PID control. The hard stop is sent without checking BUSY: a running motion is stopped. The board also switches off the reports of BUSY, the motor status and the direction (`/enableBusyReport`, `/enableMotorStatusReport`, `/enableDirReport`), and they stay off after the mode stops. From v2.3.0, this change is not saved by `/saveConfig`: the saved settings of the reports stay as they were (What is saved). For a motor with an electromagnetic brake, `/enableServoMode 1` is a motion command: while the brake is engaged, the board replies `BrakeEngaged` and does not start the mode (see the motion start condition).
 
-When the mode stops, the board stops the motor with a soft stop and keeps it energized. For a motor with an electromagnetic brake, what `/enableServoMode 0` does depends on the state of the brake; see Electromagnetic brake.
+When the mode stops, the board stops the motor with a soft stop and keeps it energized. From v2.3.0, `/enableServoMode 0` to a motor that is not in the servo mode does nothing; before, it stopped the motor and cancelled `/homing`. For a motor with an electromagnetic brake, what `/enableServoMode 0` does depends on the state of the brake; see Electromagnetic brake.
 
 **Notifications are turned off.** When the servo mode starts, the notifications of `/busy`, `/motorStatus` and `/dir` are disabled (the settings that `/enableBusyReport`, `/enableMotorStatusReport` and `/enableDirReport` make). They are not enabled again when the mode stops. Enable them again if you need them.
 
@@ -4507,7 +4509,8 @@ This is what each command does to a motor with the brake enabled. "Nothing" mean
 | `/hardHiZ` | nothing | Engaging | stops the motor at once, Engaging | stops the motor at once, Engaging | nothing | Engaged |
 | `/free` | HiZ with the brake released, Free | same | same | same | same | nothing |
 | Motion commands (`/run`, `/move`, `/goTo`, ..., `/homing`, `/enableServoMode 1`) | `BrakeEngaged` | `BrakeEngaged` | executed | executed, Released (the engaging is cancelled) | `BrakeEngaged` | executed, the motor is energized, Released |
-| `/softStop`, `/hardStop`, `/enableServoMode 0` | nothing | executed | executed | executed, Released (the engaging is cancelled) | executed | nothing |
+| `/softStop`, `/hardStop` | nothing | executed | executed | executed, Released (the engaging is cancelled) | executed | nothing |
+| `/enableServoMode 0` | nothing | nothing | executed in the servo mode; otherwise nothing | nothing | nothing | nothing |
 | `/resetMotorDriver` | executed | `CommandIgnored` | `CommandIgnored` | `CommandIgnored` | `CommandIgnored` | executed |
 
 A motion command while the brake is engaged is rejected with `BrakeEngaged`; this is part of the motion start condition.
@@ -4518,10 +4521,11 @@ The commands for all motors (255) and the combined commands (`/combine/...`) act
 
 While the motor decelerates after `/softHiZ` or `/activate 0` (state Stopping), **the command that arrived last wins**:
 
-- `/softStop`, `/hardStop` and `/enableServoMode 0` cancel the plan to engage the brake. The state returns to Released and the motor stops and stays energized. These commands mean "stop and hold", so they override the earlier "stop and engage the brake". If you want the brake after that, send `/softHiZ`, `/activate 0` or `/hardHiZ` again.
+- `/softStop` and `/hardStop` cancel the plan to engage the brake. The state returns to Released and the motor stops and stays energized. These commands mean "stop and hold", so they override the earlier "stop and engage the brake". If you want the brake after that, send `/softHiZ`, `/activate 0` or `/hardHiZ` again.
 - `/hardHiZ` does not cancel the plan: it stops the motor at once and engages the brake.
 - `/softHiZ` and `/activate 0` do nothing: the deceleration and the plan go on.
 - A motion command and `/activate 1` also cancel the plan; the brake stays released.
+- `/enableServoMode 0` does nothing: `/softHiZ` and `/activate 0` have already ended the servo mode, and from v2.3.0 `/enableServoMode 0` does nothing to a motor that is not in the servo mode. (In v2.2.0 it cancelled the plan, as `/softStop` does.)
 
 The same happens for a motor whose brake is not enabled: a `/softStop` sent during the deceleration of a `/softHiZ` leaves the motor energized.
 
@@ -4536,11 +4540,11 @@ Brake transition duration
 
 The duration does not change how long the brake takes to lock; it changes how long the board waits before it makes the motor HiZ or releases the brake. The wait is counted in 5 ms steps, so the actual time is 0 to 5 ms longer than the setting.
 
-We do not give a recommended value: it depends on the response time of your brake, on the load and on the device. Set a value that is the release and engage time in the specification of the brake plus a margin. See `/setBrakeTransitionDuration` for the initial value and the range.
+We do not give a recommended value: it depends on the response time of your brake, on the load and on the device. Set a value that is the release and engage time in the specification of the brake plus a margin. See `/setBrakeTransitionDuration` for the initial value and the range. A value outside 0-65535 is refused with `ArgumentOutOfRange` (`CommandIgnored` before v2.3.0). Before a restart the board waits at most 1000 ms; see Restart, watchdog and CPU fault.
 
 #### Holding current
 
-When a motor with the brake enabled is energized again (`/activate 1`, and a motion command after `/free`), KVAL_HOLD (TVAL_HOLD in current mode) is raised to at least half of KVAL_RUN (TVAL_RUN), so that the motor holds the load while the brake is released. `/getKval` returns the raised value. See Voltage mode and current mode.
+When a motor with the brake enabled is energized again (`/activate 1`, and a motion command after `/free`), KVAL_HOLD (TVAL_HOLD in current mode) is raised to at least half of KVAL_RUN (TVAL_RUN), so that the motor holds the load while the brake is released. `/getKval` returns the raised value. From v2.3.0, the raised value is not saved by `/saveConfig`: the saved KVAL_HOLD (TVAL_HOLD) stays as you set it. See Voltage mode and current mode.
 
 #### Restart, watchdog and CPU fault
 
@@ -4550,6 +4554,8 @@ The board engages the brakes before it restarts, whatever the reason:
 - **Watchdog**: when the processing stops for about 250 ms, the board engages every brake, waits for the longest transition duration (at most 1 s), and then the watchdog restarts the board. Nothing is sent to the drivers; a turning motor is stopped by the brake. `/booted` reports the reset cause 4.
 - **CPU fault** (an exception of the CPU): the board engages every brake at once, waits in the same way, and restarts. `/booted` reports the reset cause 6.
 
+The wait before a restart is cut off at 1000 ms. With a transition duration above 1000 ms, the driver goes HiZ before the brake has had the set time.
+
 The reset cause is the second argument of `/booted`; see there for the numbers.
 
 When the USB cable is pulled out while the Ethernet cable is connected, the STEP400 (R1 board) can restart (a hardware problem). The brakes are engaged first, but pull the cable out only while the motors are stopped.
@@ -4558,8 +4564,10 @@ When the USB cable is pulled out while the Ethernet cable is connected, the STEP
 
 The firmware cannot prevent these times in which the load is not held:
 
-- **Power-on of the STEP800**: all the brakes stay released for about 250 ms after the power is applied, mostly the time of the bootloader. **Depending on the power supply and the conditions, it can be longer: with 24 V, the brakes stayed released for about 2 s in a measurement.** This depends on the hardware, not on the firmware.
-- **The RESET switch and a drop of the supply voltage**: the drivers are in standby and the brakes (STEP800) stay released for about 0.5 s, until the firmware starts.
+- **Power-on of the STEP800**: all the brakes stay released **for up to about 2 s** after the power is applied, until the firmware starts. This depends on the hardware, not on the firmware.
+- **The RESET switch and a drop of the supply voltage**: the drivers are in standby and the brakes (STEP800) stay released for about 0.6 s, until the firmware starts.
+
+The documents of v2.2.0 gave about 250 ms for the power-on and about 0.5 s for a reset.
 - On the STEP400 with the EMB-STEP400, the brakes engage at once also at a reset (the brake board pulls them down).
 - Even when the brake is engaged electrically first, the shaft is held only after the brake has locked mechanically, which takes tens of ms.
 
@@ -4675,7 +4683,7 @@ The current depends on KVAL and on the back-EMF compensation, so adjust them to 
 
 #### Switches that prohibit a motion
 
-The motion that the HOME and LIMIT switches prohibit (`/setProhibitMotionOnHomeSw`, `/setProhibitMotionOnLimitSw`) is described in Homing and position management.
+The motion that the HOME and LIMIT switches prohibit (`/setProhibitMotionOnHomeSw`, `/setProhibitMotionOnLimitSw`) is described in Homing and position management. A motion command against the prohibited direction is refused with `HomeSwActivating` or `LimitSwActivating`. On the STEP400, from v2.3.0, a motor that is already running toward the LIMIT switch is stopped at once (hard stop) when the switch turns on, whatever the setting of `/setLimitSwMode`; no hard stop is sent to a HiZ motor. Before, only the next command was refused.
 
 #### Related commands and settings
 

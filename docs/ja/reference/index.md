@@ -45,12 +45,12 @@ OSCコマンドのモータIDは、基板に印刷してある番号と一致し
 | 場合 | エラー |
 | --- | --- |
 | コマンドに必要な数より引数が少ない | `/error/osc MissingArgument` |
-| 型が違う引数: 数値の代わりの文字列、NaN、∞、文字列ではない`/setConfigName`の引数 | `/error/osc WrongDataType` |
+| 型が違う引数: 数値の代わりの文字列、NaN、∞、文字列ではない`/setConfigName`の引数、整数の引数に32ビット整数の範囲外のfloat（v2.3.0から） | `/error/osc WrongDataType` |
 | ボードにないモータID | `/error/command MotorIdNotMatch`（送ったモータIDつき） |
-| コマンドの範囲外の値 | `/error/command CommandIgnored` |
+| コマンドの範囲外の値 | `/error/command ArgumentOutOfRange`。モータID 255で送ったときは、モータごとに1回送信される。v2.3.0より前は`CommandIgnored` |
 | 16個を超える引数、または512バイトを超えるパケット | `/error/osc OscSyntaxError` |
 
-範囲外の値を拒否せず、制限したり、切り捨てたり、最大値の次を0として数え直したりして適用するコマンドもあります。各コマンドの説明をご覧ください。
+範囲外の値を拒否せず、制限したり、切り捨てたり（たとえば位置をドライバの22ビットに）して適用するコマンドもあります。各コマンドの説明をご覧ください。`CommandIgnored`は、モータやドライバの状態がコマンドを拒否したときに返されます。
 
 必要な数を超える引数は無視されます。エラーの送信を無効にしている間（[`/reportError`](system-settings.md#reporterror)）は、エラーは送信されません。エラーのメッセージは、[自動送信されるメッセージ](automatically-sent-messages.md)をご覧ください。
 

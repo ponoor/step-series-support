@@ -45,12 +45,12 @@ The board checks the arguments of a command before it applies the command. When 
 | Case | Error |
 | --- | --- |
 | Fewer arguments than the command needs | `/error/osc MissingArgument` |
-| An argument of the wrong type: a string for a number, NaN or infinity, or a non-string for `/setConfigName` | `/error/osc WrongDataType` |
+| An argument of the wrong type: a string for a number, NaN or infinity, a non-string for `/setConfigName`, or a float outside the 32-bit integer range for an integer argument (from v2.3.0) | `/error/osc WrongDataType` |
 | A motor ID outside the range of the board | `/error/command MotorIdNotMatch` with the motor ID sent |
-| A value outside the range of the command | `/error/command CommandIgnored` |
+| A value outside the range of the command | `/error/command ArgumentOutOfRange`. With the motor ID 255, it is sent once for each motor. Before v2.3.0, `CommandIgnored` |
 | More than 16 arguments, or a packet larger than 512 bytes | `/error/osc OscSyntaxError` |
 
-Some commands do not reject a value outside the range but limit it, truncate it or wrap it around, and apply it. See the description of each command.
+Some commands do not reject a value outside the range but limit it or truncate it (for example a position to the 22 bits of the driver), and apply it. See the description of each command. `CommandIgnored` is replied when the state of the motor or the driver refuses the command.
 
 Arguments beyond the ones a command needs are ignored. The errors are not sent while the error report is disabled ([`/reportError`](system-settings.md#reporterror)). See [Automatically sent messages](automatically-sent-messages.md) for the error messages.
 

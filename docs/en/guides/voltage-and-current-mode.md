@@ -61,7 +61,7 @@ The outputs of the motor must be HiZ before the mode is switched. A motor that i
 
 If the motor is not HiZ, the board replies `/error/command MotorNotHiZ` and does not change the mode (see [Command executable timing](../reference/index.md#command-executable-timing) in the common rules).
 
-Current mode supports microsteps only up to 1/16. When the motor is switched to current mode with a finer microstep setting, the microstep setting becomes 1/16, and [`/setMicrostepMode`](../reference/motor-driver-settings.md#setmicrostepmode) replies `CommandIgnored` for a finer setting while the motor is in current mode. When the microstep setting changes, the coordinate system changes too: one rotation of a 200-step motor is 200 × 128 = 25600 steps in 1/128 microstep mode, but 200 × 16 = 3200 steps in 1/16 microstep mode.
+Current mode supports microsteps only up to 1/16. When the motor is switched to current mode with a finer microstep setting, the microstep setting becomes 1/16, and [`/setMicrostepMode`](../reference/motor-driver-settings.md#setmicrostepmode) replies `ArgumentOutOfRange` for a finer setting while the motor is in current mode (`CommandIgnored` before v2.3.0). From v2.3.0, the microstep lowered to 1/16 by the current mode is not saved by [`/saveConfig`](../reference/system-settings.md#saveconfig): the saved value stays as it was ([What is saved](../connections/how-settings-work.md#what-is-saved)). When the microstep setting changes, the coordinate system changes too: one rotation of a 200-step motor is 200 × 128 = 25600 steps in 1/128 microstep mode, but 200 × 16 = 3200 steps in 1/16 microstep mode.
 
 ## Related commands and settings {#related}
 

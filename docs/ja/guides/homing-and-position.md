@@ -46,9 +46,11 @@ HOMEスイッチ（STEP400ではLIMITスイッチも）の設定は、`SW_HARD_S
 
 HOMEスイッチやLIMITスイッチがオンのときに、モータが回転できる向きを制限できます。[`/setProhibitMotionOnHomeSw`](../reference/alarm-settings.md#setprohibitmotiononhomesw)と[`/setProhibitMotionOnLimitSw`](../reference/alarm-settings.md#setprohibitmotiononlimitsw)で、HOMEスイッチがオンのときは`homingDirection`の向きへの動作を、LIMITスイッチがオンのときは`homingDirection`と逆向きへの動作を禁止できます。誤ったコマンドで機構がぶつかるのを防げます。条件を満たさない動作コマンドは、`HomeSwActivating`か`LimitSwActivating`で拒否されます。[動作開始条件](../reference/index.md#motion-start-condition)をご覧ください。
 
+STEP400では、v2.3.0から、`/setProhibitMotionOnLimitSw`は、すでに始まっている動作も止めます。モータがLIMITスイッチに向かって（`homingDirection`と逆向きに）動いているときにLIMITスイッチがオンになると、[`/setLimitSwMode`](../reference/home-and-limit-sensors.md#setlimitswmode)の設定によらず、ボードはモータを即停止します。以前は、次のコマンドが拒否されるだけでした。即停止はモータを励磁してしまうので、無励磁のモータには送りません。
+
 [`/goTo`](../reference/motor-control.md#goto)、[`/goHome`](../reference/position-management.md#gohome)、[`/goMark`](../reference/position-management.md#gomark)、[`/goToDir`](../reference/motor-control.md#gotodir)では、動作の向きは、ドライバが目標までに通る向き（最短の向き。範囲の端を越えて回り込む場合も含みます）で判定します。v2.2.0より前は、目標が近いときにこの向きを誤って判定し、スイッチから離れる向きの短い移動が拒否されていました。
 
-`homingDirection`は、[`/setHomingDirection`](../reference/homing.md#sethomingdirection)か[ブラウザ設定ツール](../connections/browser-config-tool.md)で設定します。[`/homing`](../reference/homing.md#homing)でも使われます。
+`homingDirection`は、[`/setHomingDirection`](../reference/homing.md#sethomingdirection)か[ブラウザ設定ツール](../connections/browser-config-tool.md)で設定します。[`/homing`](../reference/homing.md#homing)でも使われます。ファームウェアv2.1.0とv2.2.0は、設定ファイルに保存した正転方向を、次の起動で逆転方向として読んでいました。v2.3.0で直っています（[トラブルシューティング](../maintenance/troubleshooting.md#homing-direction)）。
 
 ![原点復帰の方向](../../assets/images/homingDirection-800x533.jpg)
 
@@ -72,7 +74,7 @@ HOMEスイッチやLIMITスイッチがオンのときに、モータが回転�
 
 2つのコマンドをOSCで続けて送ることもできますが、[`/homing`](../reference/homing.md#homing)は、この手順を1つのコマンドで実行します。[ブラウザ設定ツール](../connections/browser-config-tool.md)や、[`/setHomingDirection`](../reference/homing.md#sethomingdirection)と[`/setHomingSpeed`](../reference/homing.md#sethomingspeed)で、あらかじめ設定した原点復帰の方向と速度に従って、原点復帰の手順が自動で完了します。
 
-進行は[`/homingStatus`](../reference/automatically-sent-messages.md#homingstatus)で通知されます（[`/getHomingStatus`](../reference/homing.md#gethomingstatus)で問い合わせられます）。`/releaseSw`が終わると`HOMING_COMPLETED`で、タイムアウトになると（次の項）`HOMING_TIMEOUT`で終わります。値は[`/homingStatus`](../reference/automatically-sent-messages.md#homingstatus)に載せています。原点復帰の途中で動作コマンドを送ると、原点復帰の状態は消えます。
+進行は[`/homingStatus`](../reference/automatically-sent-messages.md#homingstatus)で通知されます（[`/getHomingStatus`](../reference/homing.md#gethomingstatus)で問い合わせられます）。`/releaseSw`が終わると`HOMING_COMPLETED`で、タイムアウトになると（次の項）`HOMING_TIMEOUT`で終わります。値は[`/homingStatus`](../reference/automatically-sent-messages.md#homingstatus)に載せています。原点復帰の途中で動作コマンドを送ると、原点復帰の状態は消えます。v2.3.0からは、[`/goTo`](../reference/motor-control.md#goto)と同じく、[`/goToDir`](../reference/motor-control.md#gotodir)、[`/goHome`](../reference/position-management.md#gohome)、[`/goMark`](../reference/position-management.md#gomark)も消します。以前はこれらで原点復帰の状態が残ったため、あとから即停止を伴う`GoUntilTimeout`が来たり、スイッチから離れる動作が新しい動作を上書きしたりしました。
 
 モータがサーボモードのときは、[`/goUntil`](../reference/homing.md#gountil)、[`/goUntilRaw`](../reference/motor-control.md#gountilraw)、[`/releaseSw`](../reference/homing.md#releasesw)は`InServoMode`で拒否されます。モータのブレーキが解放されていないときは、[`/homing`](../reference/homing.md#homing)は`BrakeEngaged`で拒否されます。
 
