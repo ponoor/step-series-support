@@ -145,74 +145,82 @@ def test_name_with_multibyte_characters_counted_in_bytes(make_env):
 @pytest.mark.checklist('4.3')
 @pytest.mark.parametrize('name,msg', [
     ('config.txt', 'must start with "/"'),
-    ('/a.csv', 'must end with .json or .txt'),
+    ('/a.csv', 'must be /config.txt or a .json file'),
     ('/', 'must start with "/"'),
+    ('/foo.txt', 'must be /config.txt or a .json file'),
+    ('/a.json.bak', 'must be /config.txt or a .json file'),
 ])
-def test_bad_names_are_red_and_nothing_is_sent(make_env, name, msg):
-    env = make_env('STEP400').open().connect()
+@pytest.mark.parametrize('fw', [(2, 3, 0), (2, 2, 0)])
+def test_bad_names_are_red_and_nothing_is_sent(make_env, name, msg, fw):
+    env = make_env('STEP400', fw=fw).open().connect()
     env.fn(name)
     assert fn_color(env) == RED
     assert save_expect_nothing_sent(env) == ''
     assert msg in env.err()
+    assert env.status() == 'Save failed'
 
 
 @pytest.mark.checklist('4.4')
-def test_subfolder_orange_cancel_then_ok(make_env):
-    # v2.2.0 board for now: the name rules of v2.3.0 are in stage 3
-    env = make_env('STEP400', fw=(2, 2, 0), card=make_card('STEP400')).open().connect()
-    env.fn('/sub/test.json')
-    assert fn_color(env) == ORANGE
-    env.dialogs.answers = [False]
-    assert save_expect_nothing_sent(env) == ''
-    assert env.dialogs.messages[-1].startswith('"/sub/test.json" is in a subfolder')
-    assert 'Save anyway?' in env.dialogs.messages[-1]
-    assert env.status() == 'Save cancelled'
-    # OK: sent; the folder does not exist -> SD open failed (with the hint)
-    env.dialogs.answers = [True]
-    m = env.backend.mark()
-    env.page.click('#btn-save')
-    env.wait_err('Save failed: SD open failed')
-    assert env.backend.sent(m).startswith('F/sub/test.json\n{')
-    assert 'folder of the file name does not exist' in env.err()
-    assert env.board.boot_count == 1
-
-
-@pytest.mark.checklist('4.4')
-def test_subfolder_that_exists_saves(make_env):
-    # v2.2.0 board for now: the name rules of v2.3.0 are in stage 3
+@pytest.mark.parametrize('fw', [(2, 3, 0), (2, 2, 0)])
+def test_subfolder_is_red_and_nothing_is_sent(make_env, fw):
     card = make_card('STEP400')
     card.dirs.add('/sub')
-    env = make_env('STEP400', fw=(2, 2, 0), card=card).open().connect()
+    env = make_env('STEP400', fw=fw, card=card).open().connect()
     env.fn('/sub/test.json')
-    env.dialogs.answers = [True, False]
-    env.page.click('#btn-save')
-    env.wait_status('Saved to SD')
-    assert card.read('/sub/test.json') is not None
+    assert fn_color(env) == RED
+    assert 'File name must be in the root folder (no "/" after the first)' in env.page.get_attribute('#sd-filename', 'title')
+    assert save_expect_nothing_sent(env) == ''
+    assert 'must be in the root folder' in env.err()
+    assert env.dialogs.messages == []
+    assert card.read('/sub/test.json') is None
 
 
 @pytest.mark.checklist('4.5')
-def test_txt_other_than_config_is_orange_with_confirm(make_env):
-    # v2.2.0 board for now: the name rules of v2.3.0 are in stage 3
-    env = make_env('STEP400', fw=(2, 2, 0), card=make_card('STEP400')).open().connect()
+@pytest.mark.parametrize('fw', [(2, 3, 0), (2, 2, 0)])
+def test_txt_other_than_config_is_red_and_nothing_is_sent(make_env, fw):
+    env = make_env('STEP400', fw=fw, card=make_card('STEP400')).open().connect()
     env.fn('/foo.txt')
-    assert fn_color(env) == ORANGE
-    env.dialogs.answers = [False]
+    assert fn_color(env) == RED
     assert save_expect_nothing_sent(env) == ''
-    assert '.txt file other than /config.txt' in env.dialogs.messages[-1]
-    env.dialogs.answers = [True, False]
-    env.page.click('#btn-save')
-    env.wait_status('Saved to SD')
-    assert env.board.card.read('/foo.txt') is not None
+    assert 'must be /config.txt or a .json file' in env.err()
+    assert env.dialogs.messages == []
+    assert env.board.card.read('/foo.txt') is None
 
 
 @pytest.mark.checklist('4.6')
-def test_hidden_name_is_orange_with_confirm(make_env):
-    env = make_env('STEP400', card=make_card('STEP400')).open().connect()
-    env.fn('/.hidden.json')
-    assert fn_color(env) == ORANGE
-    env.dialogs.answers = [False]
+@pytest.mark.parametrize('name', ['/.hidden.json', '/._config.json', '/.json'])
+@pytest.mark.parametrize('fw', [(2, 3, 0), (2, 2, 0)])
+def test_name_starting_with_dot_is_red_and_nothing_is_sent(make_env, name, fw):
+    env = make_env('STEP400', fw=fw, card=make_card('STEP400')).open().connect()
+    env.fn(name)
+    assert fn_color(env) == RED
     assert save_expect_nothing_sent(env) == ''
-    assert 'starts with "."' in env.dialogs.messages[-1]
+    assert 'must not start with "."' in env.err()
+    assert env.dialogs.messages == []
+
+
+@pytest.mark.checklist('4.6')
+@pytest.mark.parametrize('name', ['/a"b.json', '/a\\b.json', '/a\tb.json'])
+def test_quote_backslash_and_control_characters_are_red(make_env, name):
+    env = make_env('STEP400').open().connect()
+    env.fn(name)
+    assert fn_color(env) == RED
+    assert save_expect_nothing_sent(env) == ''
+    assert 'must not contain " or \\ or control characters' in env.err()
+
+
+def test_name_state_text_and_no_orange_any_more(make_env):
+    env = make_env('STEP400').open()
+    for name in ('/config.txt', '/CONFIG.TXT', '/a.JSON', '/My Config.json'):
+        env.fn(name)
+        assert fn_color(env) == NORMAL, name
+        assert env.page.get_attribute('#sd-filename', 'title') == (
+            'SD card save filename: /config.txt or a .json file in the root folder, at most 63 bytes. '
+            'At start-up the board reads /config.txt first, then the first *.json in the root folder.')
+    for name in ('/sub/a.json', '/a.txt', '/.a.json', 'x', '/a.csv'):
+        env.fn(name)
+        assert fn_color(env) == RED, name
+        assert fn_color(env) != ORANGE
 
 
 @pytest.mark.checklist('4.7')

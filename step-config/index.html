@@ -631,34 +631,38 @@ async function cmdReadStatus() {
   }
 }
 
-// The save file name sent with F (diagnosis.cpp receiveFilename()): starts with '/', ends with
-// .json or .txt, at most 63 bytes (MAX_CONFIG_FILENAME 64). At start-up the board reads only
-// /config.txt and the *.json files in the root folder (loadConfig.cpp), so a file saved under
-// another name is a valid save that is not loaded at the next start: that is a warning.
+// The save file name sent with F. The board checks it with configFilenameAllowed() (configItems.cpp,
+// v2.3.0) in receiveFilename() (diagnosis.cpp): "/config.txt" (any case), or a *.json file in the
+// root folder whose name does not start with "."; at most 63 bytes with the "/", and no '"', '\\' or
+// control characters. Those are the names the board reads at start-up (loadConfig.cpp), so every
+// accepted name is also loaded. Firmware v2.2.0 took more (a subfolder, any .txt, a name starting
+// with "."); the tool applies the v2.3.0 rule to every board, because a name outside it is a file
+// the board does not read. A name that breaks the rule is an error: nothing is sent.
 function checkSdFilename(name) {
-  const errors = [], warnings = [];
+  const errors = [];
   const bytes = new TextEncoder().encode(name).length;
-  if (name[0] !== '/' || name.length < 2) errors.push('must start with "/"');
-  if (!/\.(json|txt)$/i.test(name)) errors.push('must end with .json or .txt');
+  const startsOk = name[0] === '/' && name.length >= 2;
+  if (!startsOk) errors.push('must start with "/"');
   if (bytes > 63) errors.push(`is ${bytes} bytes long; the board takes at most 63 (with the leading "/")`);
-  if (!errors.length) {
+  if (startsOk) {
     const rest = name.slice(1);
-    if (rest.includes('/')) warnings.push('is in a subfolder: the board reads only the root folder at start-up');
-    else if (rest.startsWith('.')) warnings.push('starts with ".": the board ignores such files at start-up');
-    else if (/\.txt$/i.test(rest) && rest.toLowerCase() !== 'config.txt')
-      warnings.push('is a .txt file other than /config.txt: the board does not read it at start-up (only /config.txt and the *.json files)');
+    if (rest.includes('/')) errors.push('must be in the root folder (no "/" after the first)');
+    if (/["\\\u0000-\u001f]/.test(rest)) errors.push('must not contain " or \\ or control characters');
+    const isConfig = name.toLowerCase() === '/config.txt';
+    const isJson = /\.json$/i.test(name);
+    if (!isConfig && !isJson) errors.push('must be /config.txt or a .json file');
+    else if (!isConfig && rest.startsWith('.')) errors.push('must not start with "."');
   }
-  return { errors, warnings };
+  return { errors };
 }
 
 function showFilenameState() {
   const el = document.getElementById('sd-filename');
   const fn = checkSdFilename(el.value.trim() || '/config.txt');
-  const bad = fn.errors.length > 0, warn = !bad && fn.warnings.length > 0;
-  el.style.borderColor = bad ? 'var(--err)' : warn ? 'var(--warn)' : 'var(--border)';
+  const bad = fn.errors.length > 0;
+  el.style.borderColor = bad ? 'var(--err)' : 'var(--border)';
   el.title = bad ? 'File name ' + fn.errors.join('; ')
-    : warn ? 'This name ' + fn.warnings.join('; ')
-    : 'SD card save filename. At start-up the board reads /config.txt first, then the first *.json in the root folder.';
+    : 'SD card save filename: /config.txt or a .json file in the root folder, at most 63 bytes. At start-up the board reads /config.txt first, then the first *.json in the root folder.';
 }
 
 // Likely causes of the save errors (diagnosis.cpp saveCurrentConfigAsJson(); NOTES 3: the card is
@@ -692,11 +696,6 @@ async function cmdSaveConfig() {
     if (fn.errors.length) {
       showErr('File name ' + fn.errors.join('; '));
       setStatus('Save failed');
-      return;
-    }
-    if (fn.warnings.length &&
-        !confirm(`"${sdFilename}" ${fn.warnings.join('; ')}.\n\nSave anyway?`)) {
-      setStatus('Save cancelled');
       return;
     }
     setStatus('Saving…');
@@ -928,8 +927,8 @@ function voltageRows() { return [
 // TVAL register → current mapping for STEP400 (PowerSTEP01): (TVAL + 1) x 78.125 mA
 // (TvalToCurrent() in oscListeners.cpp; spec/osc-commands.yaml currentMode.TVAL_* current_step_mA).
 // The OSC commands limit TVAL to 0-64 (TVAL_LIMIT_VAL, about 5.08 A, a safety limit of the firmware).
-// A configuration file is not limited by the firmware (utils.cpp writes the values to the driver as they are),
-// so the tool does not offer more than 64.
+// v2.3.0 limits TVAL of a configuration to 0-64 as well (configItems.cpp); v2.1.0 and v2.2.0 write the
+// values to the driver as they are (utils.cpp). The tool does not offer more than 64.
 const TVAL_LIMIT = 64;
 const TVAL_OPTS = mAOpts(TVAL_LIMIT + 1, 78.125);
 const TVAL_DEFAULT = 16; // firmware default of TVAL_RUN/ACC/DEC (17 x 78.125 = 1328.125 mA); TVAL_HOLD is 0
@@ -1284,8 +1283,9 @@ function assembleConfig() {
 
 // Problems found while the form is read; assembleConfig() refuses to continue if there is any.
 // A number field that is empty, not a number or outside its range used to be written as 0 or
-// as the out-of-range value, and the firmware does not check most of the ranges (diagnosis.cpp
-// receiveConfigJson(), loadConfig.cpp: a value above the type wraps around, e.g. 256 → 0).
+// as the out-of-range value. v2.1.0 and v2.2.0 do not check most of the ranges (a value above the
+// type wraps around, e.g. 256 → 0); v2.3.0 clamps to the range of configItems.cpp and lists the
+// value in `warnings`. The tool refuses such a value for every version.
 let formProblems = [];
 
 function checkNumber(label, raw, min, max, int) {
