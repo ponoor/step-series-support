@@ -62,7 +62,7 @@ ARPに一度も答えない送信先（例えば誤った送信先のアドレ�
 | コマンドの範囲外の値 | `/error/command` `ArgumentOutOfRange`（v2.3.0から）。モータID 255で送ったときは、モータごとに、そのモータのIDつきで1回送信される。[`/setPositionListReportInterval`](../reference/motor-driver-settings.md#setpositionlistreportinterval)は255で1回 |
 | 512バイトを超えるパケット、または16個を超える引数 | `/error/osc` `OscSyntaxError` |
 
-v2.2.0より前は、引数の不足や型違いは0として適用されていました。例えば、`/setKval 1`は、そのモータのKVALをすべて0にしていました。v2.3.0より前は、範囲外の値に、`CommandIgnored`を返すコマンドと、最大値の次を0として数え直したり、ビットを切り捨てたりして適用するコマンド（たとえば`/setMicrostepMode 8`は1/128になった）がありました。[変更履歴](../maintenance/changelog.md)をご覧ください。
+v2.2.0より前は、引数の不足や型違いは0として適用されていました。例えば、`/setKval 1`は、そのモータのKVALをすべて0にしていました。v2.3.0より前は、範囲外の値に、`CommandIgnored`を返すコマンドと、最大値の次を0として数え直したり、ビットを切り捨てたりして適用するコマンド（たとえば`/setMicrostepMode 8`は1/128になった）がありました。[変更履歴](../maintenance/changelog.md#v2-3-0-arguments)をご覧ください。
 
 - コマンドに必要な数を超える引数は無視されます。
 - 範囲外の値を拒否せずに、制限したり、切り捨てたり（たとえば位置をドライバの22ビットに）するコマンドがあります。どれかは各コマンドのリファレンスに載せています。[共通の決まり: ボードへ送信するメッセージ](../reference/index.md#messages-to-the-board)もご覧ください。

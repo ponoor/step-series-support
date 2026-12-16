@@ -66,7 +66,7 @@ This file lists the pages of the English documentation. Every link is a path rel
 - [Diagnosis via USB serial port](en/maintenance/usb-serial-diagnosis/): You can connect a computer to the USB connector of the board to check its status and settings.
 - [Troubleshooting](en/maintenance/troubleshooting/): Symptoms, their causes, and what to do.
 - [Firmware changelog](en/maintenance/changelog/): This page summarizes what changed in each version of the firmware, from the point of view of the people who write OSC clients, make configuration files, use the board, or build the firmware.
-- [Migration guide](en/maintenance/migration-guide/): This page is for people who update the firmware from v2.1.0 to v2.2.0.
+- [Migration guide](en/maintenance/migration-guide/): This page is for people who update the firmware to v2.3.0.
 
 ## STEP100 / STEP200
 

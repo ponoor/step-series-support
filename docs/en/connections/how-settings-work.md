@@ -48,7 +48,7 @@ Before v2.3.0, the board had no copy: `/saveConfig` and `G` used the running val
 
 So after you save with the tool, **restart the board**. The tool offers to restart it after the save.
 
-Before v2.3.0, `{` also applied many of the values to the running board at once (for example `destIp`, the reports and `electromagnetBrakeEnable`), and the others at the next restart. See the [changelog](../maintenance/changelog.md).
+Before v2.3.0, `{` also applied many of the values to the running board at once (for example `destIp`, the reports and `electromagnetBrakeEnable`), and the others at the next restart. See the [changelog](../maintenance/changelog.md#v2-3-0-saved).
 
 ## What is saved {#what-is-saved}
 

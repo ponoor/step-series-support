@@ -62,7 +62,7 @@ The board checks the arguments of a command before it applies the command. When 
 | A value outside the range of the command | `/error/command` `ArgumentOutOfRange` (from v2.3.0). With the motor ID 255, it is sent once for each motor, with the ID of the motor; [`/setPositionListReportInterval`](../reference/motor-driver-settings.md#setpositionlistreportinterval) sends it once with 255 |
 | A packet larger than 512 bytes, or more than 16 arguments | `/error/osc` `OscSyntaxError` |
 
-Before v2.2.0, missing arguments and arguments of the wrong type were applied as 0. For example `/setKval 1` set every KVAL of the motor to 0. Before v2.3.0, a value outside the range was answered with `CommandIgnored` by some commands, and was applied by others after it wrapped around or was masked (for example `/setMicrostepMode 8` set 1/128); see the [changelog](../maintenance/changelog.md).
+Before v2.2.0, missing arguments and arguments of the wrong type were applied as 0. For example `/setKval 1` set every KVAL of the motor to 0. Before v2.3.0, a value outside the range was answered with `CommandIgnored` by some commands, and was applied by others after it wrapped around or was masked (for example `/setMicrostepMode 8` set 1/128); see the [changelog](../maintenance/changelog.md#v2-3-0-arguments).
 
 - Arguments beyond the ones that a command needs are ignored.
 - Some commands do not reject a value outside the range but limit it or truncate it (for example a position to the 22 bits of the driver). The reference of each command says which; see also the [Common rules: Messages to the board](../reference/index.md#messages-to-the-board).
