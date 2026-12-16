@@ -243,7 +243,7 @@ Set the threshold for phase current distortion compensation at very low speed. F
 
 The board replies `/lowSpeedOptimizeThreshold`, as `/getLowSpeedOptimizeThreshold` does.
 
-A negative value replies `ArgumentOutOfRange` and nothing is applied. A value above the range is not rejected: the register takes 976.3 step/s and the saved value is clamped to 976.5 step/s.
+A negative value replies `ArgumentOutOfRange` and nothing is applied. A value above the range is not rejected: while the low speed optimization is enabled, the register takes 976.3 step/s; the saved value is clamped to 976.5 step/s.
 
 While the low speed optimization is enabled, the motor must be stopped or HiZ; a turning motor replies `MotorNotStopped` and nothing is applied.
 
@@ -574,7 +574,7 @@ Changes:
 - v2.2.0: With the electromagnetic brake enabled, accepted only while the brake is engaged or after `/free`; otherwise `/error/command CommandIgnored`. Before, it made the driver HiZ with the brake released.
 - v2.2.0: Cancels pending motion (a `/goTo` etc. waiting for the BUSY flag, the homing, the servo mode) when it is accepted, also with the brake disabled. A refused command (`CommandIgnored`) cancels nothing.
 - v2.2.0: The settings applied again after the reset include those made with the Raw commands (see `/setAccRaw`).
-- v2.3.0: Values written with `{` over USB serial are not applied by this command: they take effect after a reboot.
+- v2.3.0: Values written with `{` over USB serial are not applied by this command: they take effect after a reboot. Before, it wrote the new motor settings to the drivers.
 
 #### /getStatusList
 
@@ -724,7 +724,7 @@ See also: `/getOverCurrentThreshold`, `/enableOverCurrentReport`
 
 Changes:
 
-- v2.3.0: A value outside the range replies `/error/command ArgumentOutOfRange` and nothing is applied. Before, it wrapped around (`-1` set the largest threshold).
+- v2.3.0: A value outside the range replies `/error/command ArgumentOutOfRange` and nothing is applied. Before, only the low bits of the value were used (`-1` set the largest threshold).
 
 #### /getOverCurrentThreshold
 
@@ -792,7 +792,7 @@ See also: `/getStallThreshold`, `/enableStallReport`
 Changes:
 
 - v2.2.0: Also changes the saved STALL_TH (`/saveConfig`, `/resetMotorDriver`). Before, it changed the register only.
-- v2.3.0: A value outside the range replies `/error/command ArgumentOutOfRange` and nothing is applied. Before, it wrapped around (`-1` set the largest threshold).
+- v2.3.0: A value outside the range replies `/error/command ArgumentOutOfRange` and nothing is applied. Before, only the low bits of the value were used (`-1` set the largest threshold).
 
 #### /getStallThreshold
 
@@ -2154,9 +2154,9 @@ Group: HOME and LIMIT switches. Signature: `/setLimitSwMode (int)motorID (bool)S
 Arguments:
 
 - `motorID` (int, range 1-4, 255 (all motors)): Motor ID
-- `SW_MODE` (bool, initial value true (User disposal (does not stop, unless motion on the switch is prohibited)), configuration item `driverSettings.limitSwMode`): Switch mode
+- `SW_MODE` (bool, initial value true (User disposal (does not stop, unless motion toward the switch is prohibited)), configuration item `driverSettings.limitSwMode`): Switch mode
   - `0`: HardStop interrupt (Immediate stop)
-  - `1`: User disposal (does not stop, unless motion on the switch is prohibited)
+  - `1`: User disposal (does not stop, unless motion toward the switch is prohibited)
 
 Description:
 
@@ -3858,7 +3858,7 @@ Changes:
 - v2.2.0: `CommandIgnored` is also replied when a value is outside the range of the command, and nothing is applied: `/setPositionReportInterval` and `/setPositionListReportInterval` above 65535 (255 for the list), `/setGoUntilTimeout` and `/setReleaseSwTimeout` below 0, `/setElPos` with a full step outside 0-3 or a microstep outside 0-127, `/setServoParam` with a negative gain, `/setBrakeTransitionDuration` outside 0-65535, `/setDecayModeParam` with TON_MIN or TOFF_MIN above 127.
 - v2.2.0: `MotorIdNotMatch` is replied for a motor ID outside 0-255, with the value sent. Before, 257 and 511 were read as 1 and 255.
 - v2.2.0: `HomeSwActivating` is replied by `/goUntil` and `/goUntilRaw` for an activated home switch. It was sent as `HomeSwActivated`, and it now follows `/reportError` like the other command errors.
-- v2.3.0: New error: `ArgumentOutOfRange`, for a value outside the range of a command. It replaces `CommandIgnored` for `/setPositionReportInterval`, `/setPositionListReportInterval` (the motor ID stays 255), `/setDecayModeParam`, `/setGoUntilTimeout`, `/setReleaseSwTimeout`, `/setServoParam`, `/setElPos`, `/setBrakeTransitionDuration` and `/setMicrostepMode` finer than 1/16 in the current mode. With the motor ID 255, it is sent once for each motor with its ID, where `CommandIgnored` was sent once with 255. `CommandIgnored` remains for commands that the state of the motor or the driver refuses.
+- v2.3.0: New error: `ArgumentOutOfRange`, for a value outside the range of a command. It replaces `CommandIgnored` for `/setPositionReportInterval`, `/setPositionListReportInterval` (the motor ID stays 255), `/setDecayModeParam`, `/setGoUntilTimeout`, `/setReleaseSwTimeout`, `/setServoParam`, `/setElPos`, `/setBrakeTransitionDuration` and `/setMicrostepMode` finer than 1/16 in the current mode. With the motor ID 255, it is sent once for each motor with its ID, where `CommandIgnored` was sent once with 255 (`/setMicrostepMode` already sent the error once for each motor in the current mode). `CommandIgnored` remains for commands that the state of the motor or the driver refuses.
 - v2.3.0: Values that wrapped around or were masked are now refused with `ArgumentOutOfRange`: `/setMicrostepMode` outside 0-7, `/setOverCurrentThreshold` and `/setStallThreshold` outside the register, the six Raw speed profile commands outside the register width, and negative speeds of `/setMaxSpeed`, `/setMinSpeed`, `/setFullstepSpeed`, `/setLowSpeedOptimizeThreshold` and `/setSpeedProfile`.
 
 ## Configuration file
@@ -4390,11 +4390,11 @@ The firmware updates the speed of the motor every 5 ms. At each update it compar
 
 ##### Toggling the mode
 
-`/enableServoMode` starts and stops the servo mode. When the mode starts, the board stops the motor with a hard stop, makes the current position the target position, and clears the integral and the previous error of the PID control. The hard stop is sent without checking BUSY: a running motion is stopped. The board also switches off the reports of BUSY, the motor status and the direction (`/enableBusyReport`, `/enableMotorStatusReport`, `/enableDirReport`), and they stay off after the mode stops. From v2.3.0, this change is not saved by `/saveConfig`: the saved settings of the reports stay as they were (What is saved). For a motor with an electromagnetic brake, `/enableServoMode 1` is a motion command: while the brake is engaged, the board replies `BrakeEngaged` and does not start the mode (see the motion start condition).
+`/enableServoMode` starts and stops the servo mode. When the mode starts, the board stops the motor with a hard stop, makes the current position the target position, and clears the integral and the previous error of the PID control. The hard stop is sent without checking BUSY: a running motion is stopped. The notifications are turned off (see below). For a motor with an electromagnetic brake, `/enableServoMode 1` is a motion command: while the brake is engaged, the board replies `BrakeEngaged` and does not start the mode (see the motion start condition).
 
 When the mode stops, the board stops the motor with a soft stop and keeps it energized. From v2.3.0, `/enableServoMode 0` to a motor that is not in the servo mode does nothing; before, it stopped the motor and cancelled `/homing`. For a motor with an electromagnetic brake, what `/enableServoMode 0` does depends on the state of the brake; see Electromagnetic brake.
 
-**Notifications are turned off.** When the servo mode starts, the notifications of `/busy`, `/motorStatus` and `/dir` are disabled (the settings that `/enableBusyReport`, `/enableMotorStatusReport` and `/enableDirReport` make). They are not enabled again when the mode stops. Enable them again if you need them.
+**Notifications are turned off.** When the servo mode starts, the notifications of `/busy`, `/motorStatus` and `/dir` are disabled (the settings that `/enableBusyReport`, `/enableMotorStatusReport` and `/enableDirReport` make). They are not enabled again when the mode stops. Enable them again if you need them. From v2.3.0, this change is not saved by `/saveConfig`: the saved settings of the notifications stay as they were (What is saved).
 
 ##### Updating the target position
 
@@ -4566,10 +4566,10 @@ The firmware cannot prevent these times in which the load is not held:
 
 - **Power-on of the STEP800**: all the brakes stay released **for up to about 2 s** after the power is applied, until the firmware starts. This depends on the hardware, not on the firmware.
 - **The RESET switch and a drop of the supply voltage**: the drivers are in standby and the brakes (STEP800) stay released for about 0.6 s, until the firmware starts.
-
-The documents of v2.2.0 gave about 250 ms for the power-on and about 0.5 s for a reset.
 - On the STEP400 with the EMB-STEP400, the brakes engage at once also at a reset (the brake board pulls them down).
 - Even when the brake is engaged electrically first, the shaft is held only after the brake has locked mechanically, which takes tens of ms.
+
+The documents of v2.2.0 gave about 250 ms for the power-on and about 0.5 s for a reset.
 
 If you hang a load on the motor, take these times into account.
 

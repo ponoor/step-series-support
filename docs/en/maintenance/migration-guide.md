@@ -38,7 +38,7 @@ Go through the list and read the items that apply to you.
 - [ ] You use `F<filename>` of the USB serial port → [File names of `F`](#f-filename)
 - [ ] Your configuration has `homingDirection` `true`, or you worked around the homing in the wrong direction → [`homingDirection` is read correctly](#homing-direction-fixed)
 
-**If you build the firmware yourself:** the libraries and the environments `step400`, `step800`, `step100` and `step200` are unchanged. A build with a board selected both in `boardsDef.h` and by the environment now stops with an error; see [Selecting the board](#board-select). New environments and custom boards are in the [changelog](changelog.md#v2-3-0-added).
+**If you build the firmware yourself:** the libraries and the environments `step400`, `step800`, `step100` and `step200` are unchanged. A build with two or more boards selected (for example one in `boardsDef.h` and another by the environment) now stops with an error; see [Selecting the board](#board-select). New environments and custom boards are in the [changelog](changelog.md#v2-3-0-added).
 
 ### The copy of the settings and `/saveConfig` {#saved-copy}
 
@@ -58,7 +58,7 @@ Go through the list and read the items that apply to you.
 
 ### Values out of range and of the wrong type {#config-clamped}
 
-**What changed.** The board checks every value of a configuration file and of `{`. A value out of the range of the item is clamped to the range (the range of the OSC command, for example TVAL to 64, KVAL to 255, a negative value to 0). In v2.2.0 a value out of range in a file wrapped around (65536 became 0), and TVAL up to 127 was written to the driver as it was (127 is about 10 A on the STEP400); `{` ignored it. A value of the wrong type is ignored and the item keeps its default. A boolean also accepts `0` / `1`, and an integer also a number without a fraction (`16.0`).
+**What changed.** The board checks every value of a configuration file and of `{`. A value out of the range of the item is clamped to the range (the range of the OSC command, for example TVAL to 64, KVAL to 255, a negative value to 0). In v2.2.0 a value out of range in a file wrapped around (65536 became 0), and TVAL up to 127 was written to the driver as it was (127 is about 10 A on the STEP400); `{` ignored it. A value of the wrong type is ignored and the item keeps its default (with `{`, its saved value). A boolean also accepts `0` / `1`, and an integer also a number without a fraction (`16.0`).
 
 **Who is affected.** Files written by hand or by your own program, and files with values that v2.2.0 changed silently.
 
@@ -142,7 +142,7 @@ Go through the list and read the items that apply to you.
 
 ### Going back to v2.2.0 {#downgrade-v2-2-0}
 
-v2.2.0 uses the same driver libraries (v1.2.0) and the same configuration version, so it reads the files saved by v2.3.0. Then the behavior of v2.2.0 returns: `homingDirection` `true` is read as reverse again, the values out of range in a file wrap around, `{` applies many values at once, and the commands reply `CommandIgnored` instead of `ArgumentOutOfRange`. See the [Known issues in v2.2.0](changelog.md#v2-2-0-known-issues).
+v2.2.0 uses the same driver libraries (v1.2.0) and the same configuration version, so it reads the files saved by v2.3.0. Then the behavior of v2.2.0 returns: `homingDirection` `true` is read as reverse again, the values out of range in a file wrap around, `{` applies many values at once, and the commands reply `CommandIgnored` instead of `ArgumentOutOfRange`, or apply some values wrapped around or masked. See the [Known issues in v2.2.0](changelog.md#v2-2-0-known-issues).
 
 ## Updating from v2.1.0 {#from-v2-1-0}
 
@@ -294,7 +294,7 @@ With `255`, each motor is judged alone: the motors in the state are changed and 
 
 - `/hardHiZ` for one motor no longer sends a soft stop before the hard HiZ. A single motor, `255` and `/combine/hardHiZ` behave the same. With the brake enabled and released, the motor is stopped with a hard stop before the brake engages.
 - `/goUntilRaw 255` reads the speed as a raw register value, like `/goUntilRaw` for one motor (it was steps/s).
-- `/softStop`, `/hardStop`, `/softHiZ`, `/hardHiZ`, `/enableServoMode` and `/resetMotorDriver` cancel the pending motion, also for a motor with the brake disabled: a `/goTo`, `/goToDir`, `/goHome` or `/goMark` that waits for the BUSY flag, the homing, and the servo mode. Before, a stopped motor could start again, and the timeout of a cancelled homing sent a hard stop that energized a motor made HiZ. An accepted motion command also cancels a waiting `/goTo`.
+- `/softStop`, `/hardStop`, `/softHiZ`, `/hardHiZ`, `/enableServoMode` and `/resetMotorDriver` cancel the pending motion, also for a motor with the brake disabled (from v2.3.0, `/enableServoMode 0` only for a motor in the servo mode; see [`/enableServoMode 0`](#servo-off)): a `/goTo`, `/goToDir`, `/goHome` or `/goMark` that waits for the BUSY flag, the homing, and the servo mode. Before, a stopped motor could start again, and the timeout of a cancelled homing sent a hard stop that energized a motor made HiZ. An accepted motion command also cancels a waiting `/goTo`.
 - The automatic hard stops (home switch with `/setProhibitMotionOnHomeSw`, LIMIT switch, switch event in the servo mode, and the timeouts of `/goUntil` and `/releaseSw`) are not sent to a motor whose driver is HiZ.
 
 **Who is affected.** Clients that send a stop command and then rely on the earlier `/goTo` to start later, or that rely on a hard stop to energize a HiZ motor.
@@ -313,7 +313,7 @@ With `255`, each motor is judged alone: the motors in the state are changed and 
 
 #### Raw settings are kept {#raw-saved}
 
-**What changed.** `/setSpeedProfileRaw`, `/setMaxSpeedRaw`, `/setMinSpeedRaw`, `/setFullstepSpeedRaw`, `/setAccRaw` and `/setDecRaw` now also set the settings that `/saveConfig` saves and `/resetMotorDriver` applies again (also the reset after a fault). In v2.1.0 they changed the register only, so a reset or a saved configuration brought back the value from before. The value kept is the one that converts back to the same Raw value, so it can differ from `/getMinSpeed` and `/getFullstepSpeed` by half a register step. `/setMinSpeedRaw` ignores bit 12 (it switched the low speed optimization on).
+**What changed.** `/setSpeedProfileRaw`, `/setMaxSpeedRaw`, `/setMinSpeedRaw`, `/setFullstepSpeedRaw`, `/setAccRaw` and `/setDecRaw` now also set the settings that `/saveConfig` saves and `/resetMotorDriver` applies again (also the reset after a fault). In v2.1.0 they changed the register only, so a reset or a saved configuration brought back the value from before. The value kept is the one that converts back to the same Raw value, so it can differ from `/getMinSpeed` and `/getFullstepSpeed` by half a register step. `/setMinSpeedRaw` ignores bit 12 (it switched the low speed optimization on); from v2.3.0, a value with bit 12 is refused with `ArgumentOutOfRange`.
 
 **Who is affected.** Clients and setups that use the Raw commands together with `/saveConfig`, or that expected a reset to bring back the earlier value.
 
@@ -356,7 +356,7 @@ With `255`, each motor is judged alone: the motors in the state are changed and 
 
 #### `goUnitlTimeout` {#go-until-timeout}
 
-**What changed.** The STEP400 template of the configuration file once had the key `goUnitlTimeout` (a typo). v2.0.0 reads only `goUntilTimeout`, so the value under the typo was ignored and the default (10000 ms) was used. v2.1.0 and v2.2.0 read `goUntilTimeout`, and if it is missing, `goUnitlTimeout`, when the file is loaded at start-up (the write of the browser configuration tool reads only `goUntilTimeout`). So nothing changes between v2.1.0 and v2.2.0.
+**What changed.** The STEP400 template of the configuration file once had the key `goUnitlTimeout` (a typo). v2.0.0 reads only `goUntilTimeout`, so the value under the typo was ignored and the default (10000 ms) was used. v2.1.0 and v2.2.0 read `goUntilTimeout`, and if it is missing, `goUnitlTimeout`, when the file is loaded at start-up (the write of the browser configuration tool reads only `goUntilTimeout`; from v2.3.0 it also reads `goUnitlTimeout`). So nothing changes between v2.1.0 and v2.2.0.
 
 **Who is affected.** A file with `goUnitlTimeout` and a value other than 10000 that you move from v2.0.0 to a newer firmware: the value starts to work.
 
@@ -434,7 +434,7 @@ This section is for a motor with the brake enabled (`/enableElectromagnetBrake`)
 
 **Who is affected.** Everyone who builds with PlatformIO.
 
-**What to do.** Leave every board line in `boardsDef.h` commented out; do not select the board in both places (v2.3.0 stops the build with an error). Select the environment: `pio run -e step800 -t upload`, or `default_envs` in `platformio.ini`. The old environment `zeroUSB` is kept and builds the STEP400. Details: [Selecting the board](compile-the-arduino-sketch.md#select-board).
+**What to do.** Leave every board line in `boardsDef.h` commented out; do not select the board in both places (v2.3.0 stops the build with an error when two different boards are selected). Select the environment: `pio run -e step800 -t upload`, or `default_envs` in `platformio.ini`. The old environment `zeroUSB` is kept and builds the STEP400. Details: [Selecting the board](compile-the-arduino-sketch.md#select-board).
 
 #### Libraries {#libraries}
 

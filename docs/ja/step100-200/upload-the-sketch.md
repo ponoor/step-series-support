@@ -23,7 +23,7 @@ STEP100なら環境`step100`、STEP200なら環境`step200`を選びます。選
 
 Arduino M0のハードウェア（D2とD4が入れ替わっています）のボードでは、STEP100なら環境`step100_m0`、STEP200なら環境`step200_m0`を選びます。環境`step100`と`step200`に、`-D MZERO_WITH_ZERO_BOOTLOADER`を足したもの（Zeroのブートローダ）です。v2.3.0で追加しました。ビルドだけで、実機では確かめていません。
 
-`platformio.ini`には、Arduino M0のボード定義（`mzeroUSB`）やMETRO M0 Express用の環境はありません。以前のバージョンの設定例がコメントアウトされて残っているだけで、v2.3.0ではそのままでは動きません。Arduino M0には環境`step100_m0`または`step200_m0`を使って、下のフラグを付けたArduino Zeroとしてビルドしてください。METRO M0 Expressも、Arduino Zeroとしてビルドします。このボード専用の定義ではUSBシリアルの挙動が異なり、[USBシリアル診断](../maintenance/usb-serial-diagnosis.md)がうまく動かないためです。`platformio.ini`でも、`zeroUSB`を使うようにしています。
+`platformio.ini`には、Arduino M0のボード定義（`mzeroUSB`）やMETRO M0 Express用の環境はありません。以前のバージョンの設定例がコメントアウトされて残っているだけで、v2.3.0では動きません。Arduino M0には環境`step100_m0`または`step200_m0`を使って、下のフラグを付けたArduino Zeroとしてビルドしてください。METRO M0 Expressも、Arduino Zeroとしてビルドします。このボード専用の定義ではUSBシリアルの挙動が異なり、[USBシリアル診断](../maintenance/usb-serial-diagnosis.md)がうまく動かないためです。`platformio.ini`でも、`zeroUSB`を使うようにしています。
 
 フラグは`MZERO_WITH_ZERO_BOOTLOADER`です（[Arduino ZeroかM0か](get-the-materials.md#zero-or-m0)）。定義すると、microSDカードのCSピンが、Arduino Zeroの番号でD2になります。これは、M0ではD4にあたります。環境`step100_m0`と`step200_m0`には、すでに入っています。ご自身で環境を書くときは、ビルドフラグに足します。
 

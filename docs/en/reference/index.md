@@ -47,7 +47,7 @@ The board checks the arguments of a command before it applies the command. When 
 | Fewer arguments than the command needs | `/error/osc MissingArgument` |
 | An argument of the wrong type: a string for a number, NaN or infinity, a non-string for `/setConfigName`, or a float outside the 32-bit integer range for an integer argument (from v2.3.0) | `/error/osc WrongDataType` |
 | A motor ID outside the range of the board | `/error/command MotorIdNotMatch` with the motor ID sent |
-| A value outside the range of the command | `/error/command ArgumentOutOfRange`. With the motor ID 255, it is sent once for each motor. Before v2.3.0, `CommandIgnored` |
+| A value outside the range of the command | `/error/command ArgumentOutOfRange`. With the motor ID 255, it is sent once for each motor (`/setPositionListReportInterval`: once, with 255). Before v2.3.0, `CommandIgnored`, or some values were wrapped around or masked and applied ([changelog](../maintenance/changelog.md#v2-3-0-arguments)) |
 | More than 16 arguments, or a packet larger than 512 bytes | `/error/osc OscSyntaxError` |
 
 Some commands do not reject a value outside the range but limit it or truncate it (for example a position to the 22 bits of the driver), and apply it. See the description of each command. `CommandIgnored` is replied when the state of the motor or the driver refuses the command.

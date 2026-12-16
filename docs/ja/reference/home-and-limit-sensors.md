@@ -371,7 +371,7 @@ STEP400のみ。
 | 値 | 意味 |
 | --- | --- |
 | 0 | HardStop interrupt（即停止する） |
-| 1 | User disposal（スイッチ上の動作の禁止が無効なら停止しない） |
+| 1 | User disposal（スイッチに向かう動作の禁止が無効なら停止しない） |
 
 #### 実行可能タイミング
 
@@ -385,7 +385,7 @@ User disposalでも、[`/setProhibitMotionOnLimitSw`](alarm-settings.md#setprohi
 
 #### 初期値
 
-- `SW_MODE`: true（User disposal（スイッチ上の動作の禁止が無効なら停止しない））（[driverSettings.limitSwMode](../connections/configuration-items.md#driversettings-limitswmode)）
+- `SW_MODE`: true（User disposal（スイッチに向かう動作の禁止が無効なら停止しない））（[driverSettings.limitSwMode](../connections/configuration-items.md#driversettings-limitswmode)）
 
 #### 関連
 

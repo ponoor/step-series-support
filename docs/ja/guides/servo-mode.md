@@ -18,11 +18,11 @@ title: サーボモード
 
 ### 開始と終了 {#toggling}
 
-[`/enableServoMode`](../reference/servo-mode_reference.md#enableservomode)で、サーボモードを開始・終了します。開始するとき、ボードはモータを即停止し、現在位置を目標位置にして、PID制御の積分と前回の誤差を消します。即停止は、BUSYを確かめずに送ります。動いている動作は止まります。また、BUSY、モータの状態、回転方向の通知（[`/enableBusyReport`](../reference/motor-driver-settings.md#enablebusyreport)、[`/enableMotorStatusReport`](../reference/motor-driver-settings.md#enablemotorstatusreport)、[`/enableDirReport`](../reference/motor-driver-settings.md#enabledirreport)）をオフにします。モードを終了しても、オフのままです。v2.3.0からは、この変更は[`/saveConfig`](../reference/system-settings.md#saveconfig)で保存されません。保存される通知の設定は、元のままです（[保存されるもの](../connections/how-settings-work.md#what-is-saved)）。電磁ブレーキのモータでは、`/enableServoMode 1`は動作コマンドです。ブレーキが保持状態のときは`BrakeEngaged`を返し、開始しません（[動作開始条件](../reference/index.md#motion-start-condition)をご覧ください）。
+[`/enableServoMode`](../reference/servo-mode_reference.md#enableservomode)で、サーボモードを開始・終了します。開始するとき、ボードはモータを即停止し、現在位置を目標位置にして、PID制御の積分と前回の誤差を消します。即停止は、BUSYを確かめずに送ります。実行中の動作は止まります。また、通知が無効になります（下記）。電磁ブレーキのモータでは、`/enableServoMode 1`は動作コマンドです。ブレーキが保持状態のときは`BrakeEngaged`を返し、開始しません（[動作開始条件](../reference/index.md#motion-start-condition)をご覧ください）。
 
 終了するときは、ボードはモータを減速停止し、励磁したままにします。v2.3.0からは、サーボモードでないモータへの`/enableServoMode 0`は何もしません。以前は、モータを止め、`/homing`を取り消していました。電磁ブレーキのモータでは、`/enableServoMode 0`の動作はブレーキの状態によって異なります。[電磁ブレーキ](electromagnetic-brake.md#commands)をご覧ください。
 
-**通知が無効になります。** サーボモードを開始すると、[`/busy`](../reference/automatically-sent-messages.md#busy)、[`/motorStatus`](../reference/automatically-sent-messages.md#motorstatus)、[`/dir`](../reference/automatically-sent-messages.md#dir)の通知が無効になります（[`/enableBusyReport`](../reference/motor-driver-settings.md#enablebusyreport)、[`/enableMotorStatusReport`](../reference/motor-driver-settings.md#enablemotorstatusreport)、[`/enableDirReport`](../reference/motor-driver-settings.md#enabledirreport)で設定する通知です）。サーボモードを終了しても、有効には戻りません。必要なときは、有効にし直してください。
+**通知が無効になります。** サーボモードを開始すると、[`/busy`](../reference/automatically-sent-messages.md#busy)、[`/motorStatus`](../reference/automatically-sent-messages.md#motorstatus)、[`/dir`](../reference/automatically-sent-messages.md#dir)の通知が無効になります（[`/enableBusyReport`](../reference/motor-driver-settings.md#enablebusyreport)、[`/enableMotorStatusReport`](../reference/motor-driver-settings.md#enablemotorstatusreport)、[`/enableDirReport`](../reference/motor-driver-settings.md#enabledirreport)で設定する通知です）。サーボモードを終了しても、有効には戻りません。必要なときは、有効にし直してください。v2.3.0からは、この変更は[`/saveConfig`](../reference/system-settings.md#saveconfig)で保存されません。保存される通知の設定は、元のままです（[保存されるもの](../connections/how-settings-work.md#what-is-saved)）。
 
 ### 目標位置の更新 {#target}
 

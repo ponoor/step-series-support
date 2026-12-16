@@ -297,7 +297,7 @@ Bridge shutdown, Device shutdown状態では、通知の有無にかかわらず
 
 #### 変更
 
-- **v2.3.0**: 範囲外の値には`/error/command ArgumentOutOfRange`を返し、何も適用されません。以前は最大値の次を0として数え直した値になっていました（`-1`は最大の閾値になっていました）。
+- **v2.3.0**: 範囲外の値には`/error/command ArgumentOutOfRange`を返し、何も適用されません。以前は、値の下位のビットだけが使われていました（`-1`は最大の閾値になっていました）。
 <!-- generated:end osc /setOverCurrentThreshold -->
 
 <!-- osc: /getOverCurrentThreshold -->
@@ -443,7 +443,7 @@ Bridge shutdown, Device shutdown状態では、通知の有無にかかわらず
 #### 変更
 
 - **v2.2.0**: 保存されるSTALL_TH（`/saveConfig`、`/resetMotorDriver`）も変更します。以前は、レジスタだけを変更していました。
-- **v2.3.0**: 範囲外の値には`/error/command ArgumentOutOfRange`を返し、何も適用されません。以前は最大値の次を0として数え直した値になっていました（`-1`は最大の閾値になっていました）。
+- **v2.3.0**: 範囲外の値には`/error/command ArgumentOutOfRange`を返し、何も適用されません。以前は、値の下位のビットだけが使われていました（`-1`は最大の閾値になっていました）。
 <!-- generated:end osc /setStallThreshold -->
 
 <!-- osc: /getStallThreshold -->

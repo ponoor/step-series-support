@@ -6,7 +6,7 @@ title: USBシリアル診断
 
 ボードのUSBコネクタにPCをつないで、状態や設定を確認できます。ネットワークからボードに届かないときなど、トラブルシューティングに役立ちます。USBシリアルは、[ブラウザ設定ツール](../connections/browser-config-tool.md)が使うコマンドも受け付けます。
 
-> このページの出力の例は、実機からの出力ではなく、ファームウェアv2.2.0のソースコードから作りました。値は例です。
+> このページの出力の例は、実機からの出力ではなく、ファームウェアv2.3.0のソースコードから作りました。値は例です。
 
 ## 接続 {#connection}
 
@@ -38,7 +38,7 @@ EthernetをつないだままUSBケーブルを抜くと、STEP400（R1）は再
 
 ![file](../../assets/images/image-1616474112646.png)
 
-ファームウェアv2.2.0のメニューは次のとおりです。
+ファームウェアv2.3.0のメニューは次のとおりです。
 
 ```
 ============== Diagnosis menu ==============
@@ -136,7 +136,7 @@ Config values clamped or ignored: 2
 - `SD library initialize succeeded`: カードが挿されていないとき（またはカードがexFATのとき）は`No`です。
 - `SD config file open succeeded`: カードの設定ファイルを開けたかどうかです。
 - `SD config JSON parse succeeded`: ファイルの内容（JSON）を解析できたかどうかです。受け付けなかったファイルは適用されません。[microSDカードでの設定](../connections/microsd-card.md#order)をご覧ください。
-- `Config values clamped or ignored`（v2.3.0から。あるときだけ）: ファイルの値のうち、範囲内に制限した値と、型が違うために無視した値の数です。続けて、1つにつき1行（24行まで）を表示します。1行は`<セクション>.<キー>: ...`の形で、配列の要素には`[n]`が付きます（`[0]`がモータ1）。種類は`out of range, clamped`（範囲内に制限）と`wrong type, ignored`（型が違うので無視）の2つです。オブジェクトでないセクションは`<セクション>: not an object, ignored`、文字列でない設定名は`information.configName: not a string, ignored`と表示されます。[範囲外の値と型の違う値](../connections/microsd-card.md#values-out-of-range)をご覧ください。
+- `Config values clamped or ignored`（v2.3.0から。あるときだけ）: ファイルの値のうち、範囲内に制限した値と、型が違うために無視した値の数です。続けて、1つにつき1行（24行まで）を表示します。1行は`<セクション>.<キー>: ...`の形で、配列の要素には`[n]`が付きます（`[0]`がモータ1）。種類は`out of range, clamped`（範囲内に制限）と`wrong type, ignored`（型が違うので無視）の2つです。オブジェクトでないセクションは`<セクション>: not an object, ignored`と表示されます。[範囲外の値と型の違う値](../connections/microsd-card.md#values-out-of-range)をご覧ください。
 
 ### モータドライバ {#status-motor-driver}
 
@@ -246,7 +246,7 @@ Dest Ip : 10.0.0.10
 {"result":"ok","message":"Saved to SD. Reboot (send 'R') to apply."}
 ```
 
-範囲内に制限した値や無視した値があるときは、返信に`warnings`が付きます。文字列は状態表示`s`と同じです（24個まで。それより多いときは`"and <n> more"`）。たとえば次のとおりです（ファームウェアのソースから組み立てた例）。
+範囲内に制限した値や無視した値があるときは、返信に`warnings`が付きます。文字列は状態表示`s`と同じです（24個まで。それより多いときは`"and <n> more"`）。文字列でない設定名は`information.configName: not a string, ignored`と表示されます。たとえば次のとおりです（ファームウェアのソースから組み立てた例）。
 
 ```
 {"result":"ok","message":"Saved to SD. Reboot (send 'R') to apply.","warnings":["currentMode.TVAL_RUN[0]: out of range, clamped"]}
@@ -257,7 +257,7 @@ Dest Ip : 10.0.0.10
 | `message` | 意味 |
 | --- | --- |
 | `JSON parse failed` | オブジェクトを解析できない。v2.3.0からは何も保存しない。以前は`network`のセクションだけを検査していた |
-| `No SD card`、`SD open failed` | カードに書き込めない。[エラー](../connections/microsd-card.md#errors)をご覧ください |
+| `No SD card`、`SD open failed` | カードに書き込めない（[エラー](../connections/microsd-card.md#errors)） |
 | `Timeout` | 10s以内にオブジェクトが終わらなかった |
 | `Buffer overflow` | オブジェクトが4095バイトより長い |
 | `Out of memory` | オブジェクトを受け取るメモリを確保できなかった |

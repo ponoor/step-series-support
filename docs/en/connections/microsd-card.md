@@ -43,7 +43,7 @@ This means that old `config.txt` files work as before, and that a new card can h
 From v2.3.0, the board checks every value of the file when it reads it (the USB serial command `{` checks the values that it receives in the same way):
 
 - A number outside the range of the item is **clamped** to the range: for example TVAL above 64 becomes 64, KVAL above 255 becomes 255, and a negative value becomes 0. The ranges are in [Configuration items](configuration-items.md).
-- A value of the **wrong type** is **ignored**, and the item keeps its initial value: for example a string for a number, a number with a fraction for an integer, or an array for a per-motor item that is not an array. In a shorter array, the motors that have no value keep their initial values.
+- A value of the **wrong type** is **ignored**, and the item keeps its initial value (with `{`, its saved value): for example a string for a number, a number with a fraction for an integer, or a value that is not an array for a per-motor item. In a shorter array, the motors that have no value keep their initial values (with `{`, their saved values).
 - A boolean also accepts `0` and `1`, and an integer also accepts a number without a fraction (`16.0`).
 
 The items that were clamped or ignored at the start are listed in the status `s` over USB serial, under microSD ([Diagnosis via USB serial port](../maintenance/usb-serial-diagnosis.md#status-microsd)). The rest of the file is applied.
@@ -85,7 +85,7 @@ With the USB serial command `F<path>` you can change the file that the board sav
 
 - `/config.txt`, or
 - a `*.json` file in the root folder whose name does not start with `.`,
-- at most 63 bytes including the leading `/`, without `"` or `\`.
+- at most 63 bytes including the leading `/`, without `"`, `\` or control characters (below 0x20).
 
 The case of `config.txt` and `.json` does not matter. Another name is refused with `"result":"error"`, and the file to save to does not change; see [Diagnosis via USB serial port](../maintenance/usb-serial-diagnosis.md#commands).
 

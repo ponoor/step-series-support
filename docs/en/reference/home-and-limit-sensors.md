@@ -371,7 +371,7 @@ Available on STEP400 only.
 | Value | Meaning |
 | --- | --- |
 | 0 | HardStop interrupt (Immediate stop) |
-| 1 | User disposal (does not stop, unless motion on the switch is prohibited) |
+| 1 | User disposal (does not stop, unless motion toward the switch is prohibited) |
 
 #### Executable timing
 
@@ -385,7 +385,7 @@ Also in the "User disposal" mode, while [`/setProhibitMotionOnLimitSw`](alarm-se
 
 #### Initial value
 
-- `SW_MODE`: true (User disposal (does not stop, unless motion on the switch is prohibited)) ([driverSettings.limitSwMode](../connections/configuration-items.md#driversettings-limitswmode))
+- `SW_MODE`: true (User disposal (does not stop, unless motion toward the switch is prohibited)) ([driverSettings.limitSwMode](../connections/configuration-items.md#driversettings-limitswmode))
 
 #### See also
 

@@ -14,13 +14,13 @@ title: ファームウェアの変更履歴
 
 #### 保存される設定 {#v2-3-0-saved}
 
-- **ボードは、使用中の値とは別に、保存する設定の写しを持つようになりました。** [`/saveConfig`](../reference/system-settings.md#saveconfig)とUSBシリアルのコマンド`{`は、この写しを書きます。OSCの設定コマンドは両方を変えるので、OSCで設定した値は、これまでどおり`/saveConfig`で保存されます。ファームウェアが自分で変えた値は、保存されなくなりました。サーボモードが止めたレポート、ブレーキの解放のために上げたKVAL_HOLD／TVAL_HOLD、電流モードが1/16に下げたマイクロステップ、[`/setDestIp`](../reference/system-settings.md#setdestip)で設定したアドレス（ファイルの`destIp`はそのまま）です。USBシリアルのコマンド`G`は、保存された設定を表示します。以前は使用中の値を表示していました。[使用中の値と保存された値](../connections/how-settings-work.md#saved-values)をご覧ください。
-- **`{`は保存された設定だけを変え、ボードは再起動したときに適用します。**`{`の返信にも、そう書かれます。以前は、多くの値がすぐに効き（たとえば`destIp`、レポート、`electromagnetBrakeEnable`）、`/resetMotorDriver`は新しいモータの設定をドライバに書いていました。カードがないとき、保存に失敗したときは、`{`は何も変えません。ブラウザ設定ツールの**Save to SD**も同じです。[変更が効くとき](../connections/how-settings-work.md#when)をご覧ください。
+- **ボードは、使用中の値とは別に、保存する設定の写しを持つようになりました。** [`/saveConfig`](../reference/system-settings.md#saveconfig)とUSBシリアルのコマンド`{`は、この写しを書きます。OSCの設定コマンドは両方を変えるので、OSCで設定した値は、これまでどおり`/saveConfig`で保存されます。ファームウェアが自分で変えた値は、保存されなくなりました。サーボモードが止めた通知、ブレーキの解放のために引き上げたKVAL_HOLD／TVAL_HOLD、電流モードが1/16に下げたマイクロステップ、[`/setDestIp`](../reference/system-settings.md#setdestip)で設定したアドレス（ファイルの`destIp`はそのまま）です。USBシリアルのコマンド`G`は、保存された設定を表示します。以前は使用中の値を表示していました。[使用中の値と保存された値](../connections/how-settings-work.md#saved-values)をご覧ください。
+- **`{`は保存された設定だけを変え、ボードは再起動したときに適用します。**`{`の返信にも、そう書かれます。以前は、多くの値がすぐに効き（たとえば`destIp`、通知、`electromagnetBrakeEnable`）、`/resetMotorDriver`は新しいモータの設定をドライバに書いていました。カードがないとき、保存に失敗したときは、`{`は何も変えません。ブラウザ設定ツールの**Save to SD**も同じです。[変更が効くとき](../connections/how-settings-work.md#when)をご覧ください。
 
 #### 設定ファイルと`{` {#v2-3-0-config-file}
 
 - **範囲外の値は、OSCコマンドの範囲内に制限されます**（たとえばTVALは64に、KVALは255に）。以前は、最大値の次を0として数え直した値になり（ファイル）、または無視されていました（`{`）。型の違う値は無視されます。真偽値は`0`と`1`も、整数は小数部のない数（`16.0`）も受け付けます。`{`の返信は、制限・無視した値を`warnings`に挙げます。カードのファイルについては、USBシリアルの状態表示`s`に表示されます。範囲は[設定項目一覧](../connections/configuration-items.md)にあります。[範囲外の値と型の違う値](../connections/microsd-card.md#values-out-of-range)をご覧ください。
-- **`{`は、読めない節があると`"result":"error"`を返し、何も保存しません。** 以前は、`network`の節だけを検査していました。[`{`による設定の保存](usb-serial-diagnosis.md#save-json)をご覧ください。
+- **`{`は、読めないセクションがあると`"result":"error"`を返し、何も保存しません。** 以前は、`network`のセクションだけを検査していました。[`{`による設定の保存](usb-serial-diagnosis.md#save-json)をご覧ください。
 - **USBシリアルの`F<filename>`は、ボードが起動時に読む名前だけを受け付けます**。`/config.txt`、またはルートフォルダにある`.`で始まらない`*.json`のファイルで、63バイト以内、`"`と`\`を含まない名前です。ほかの名前には`"result":"error"`を返します。以前は受け付けるか途中で切っていて、保存したファイルは次の起動で読まれませんでした。[`F<path>`で決めた名前](../connections/microsd-card.md#f-path)をご覧ください。
 
 #### 範囲外の値とエラー {#v2-3-0-arguments}

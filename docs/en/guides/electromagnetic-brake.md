@@ -113,10 +113,10 @@ The firmware cannot prevent these times in which the load is not held:
 
 - **Power-on of the STEP800**: all the brakes stay released **for up to about 2 s** after the power is applied, until the firmware starts. This depends on the hardware, not on the firmware.
 - **The RESET switch and a drop of the supply voltage**: the drivers are in standby and the brakes (STEP800) stay released for about 0.6 s, until the firmware starts.
-
-The documents of v2.2.0 gave about 250 ms for the power-on and about 0.5 s for a reset.
 - On the STEP400 with the EMB-STEP400, the brakes engage at once also at a reset (the brake board pulls them down).
 - Even when the brake is engaged electrically first, the shaft is held only after the brake has locked mechanically, which takes tens of ms.
+
+The documents of v2.2.0 gave about 250 ms for the power-on and about 0.5 s for a reset.
 
 If you hang a load on the motor, take these times into account.
 

@@ -6,7 +6,7 @@ title: Diagnosis via USB serial port
 
 You can connect a computer to the USB connector of the board to check its status and settings. This is practical for troubleshooting, for example when you cannot reach the board over the Ethernet network. The USB serial port also takes the commands that the [browser configuration tool](../connections/browser-config-tool.md) uses.
 
-> The examples of the output on this page were made from the source code of firmware v2.2.0, not copied from a board. The values are examples.
+> The examples of the output on this page were made from the source code of firmware v2.3.0, not copied from a board. The values are examples.
 
 ## Connection {#connection}
 
@@ -38,7 +38,7 @@ Type `m` in the text box at the top and press the Send button (or the Return key
 
 ![file](../../assets/images/image-1616474112646.png)
 
-The menu of firmware v2.2.0 is:
+The menu of firmware v2.3.0 is:
 
 ```
 ============== Diagnosis menu ==============
@@ -136,7 +136,7 @@ Config values clamped or ignored: 2
 - `SD library initialize succeeded`: `No` when no card is inserted (or the card is exFAT).
 - `SD config file open succeeded`: whether the configuration file on the card was opened.
 - `SD config JSON parse succeeded`: whether the content of the file (JSON) was parsed. A file that was not accepted is not applied; see [Configuration with a microSD card](../connections/microsd-card.md#order).
-- `Config values clamped or ignored` (from v2.3.0, only when there are any): the number of the values of the file that were clamped to the range or ignored because of the wrong type, and one line for each of them, at most 24 lines. A line is `<section>.<key>: ...`, with `[n]` for the element of an array (`[0]` is motor 1). `out of range, clamped` and `wrong type, ignored` are the two kinds; a section that is not an object is shown as `<section>: not an object, ignored`, and a configuration name that is not a string as `information.configName: not a string, ignored`. See [Values out of range and of the wrong type](../connections/microsd-card.md#values-out-of-range).
+- `Config values clamped or ignored` (from v2.3.0, only when there are any): the number of the values of the file that were clamped to the range or ignored because of the wrong type, and one line for each of them, at most 24 lines. A line is `<section>.<key>: ...`, with `[n]` for the element of an array (`[0]` is motor 1). `out of range, clamped` and `wrong type, ignored` are the two kinds; a section that is not an object is shown as `<section>: not an object, ignored`. See [Values out of range and of the wrong type](../connections/microsd-card.md#values-out-of-range).
 
 ### Motor driver {#status-motor-driver}
 
@@ -246,7 +246,7 @@ The reply is one line of JSON. When the save succeeded:
 {"result":"ok","message":"Saved to SD. Reboot (send 'R') to apply."}
 ```
 
-When some values were clamped or ignored, the reply has `warnings`, with the same texts as the status `s` (at most 24, then `"and <n> more"`). For example (put together from the source of the firmware):
+When some values were clamped or ignored, the reply has `warnings`, with the same texts as the status `s` (at most 24, then `"and <n> more"`); a configuration name that is not a string is shown as `information.configName: not a string, ignored`. For example (put together from the source of the firmware):
 
 ```
 {"result":"ok","message":"Saved to SD. Reboot (send 'R') to apply.","warnings":["currentMode.TVAL_RUN[0]: out of range, clamped"]}

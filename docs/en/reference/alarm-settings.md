@@ -297,7 +297,7 @@ A value outside the range replies `ArgumentOutOfRange` and nothing is applied.
 
 #### Changes
 
-- **v2.3.0**: A value outside the range replies `/error/command ArgumentOutOfRange` and nothing is applied. Before, it wrapped around (`-1` set the largest threshold).
+- **v2.3.0**: A value outside the range replies `/error/command ArgumentOutOfRange` and nothing is applied. Before, only the low bits of the value were used (`-1` set the largest threshold).
 <!-- generated:end osc /setOverCurrentThreshold -->
 
 <!-- osc: /getOverCurrentThreshold -->
@@ -443,7 +443,7 @@ A value outside the range replies `ArgumentOutOfRange` and nothing is applied.
 #### Changes
 
 - **v2.2.0**: Also changes the saved STALL_TH (`/saveConfig`, `/resetMotorDriver`). Before, it changed the register only.
-- **v2.3.0**: A value outside the range replies `/error/command ArgumentOutOfRange` and nothing is applied. Before, it wrapped around (`-1` set the largest threshold).
+- **v2.3.0**: A value outside the range replies `/error/command ArgumentOutOfRange` and nothing is applied. Before, only the low bits of the value were used (`-1` set the largest threshold).
 <!-- generated:end osc /setStallThreshold -->
 
 <!-- osc: /getStallThreshold -->

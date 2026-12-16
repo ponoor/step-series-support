@@ -173,7 +173,7 @@ Set the threshold for phase current distortion compensation at very low speed. F
 
 The board replies `/lowSpeedOptimizeThreshold`, as [`/getLowSpeedOptimizeThreshold`](motor-driver-settings.md#getlowspeedoptimizethreshold) does.
 
-A negative value replies `ArgumentOutOfRange` and nothing is applied. A value above the range is not rejected: the register takes 976.3 step/s and the saved value is clamped to 976.5 step/s.
+A negative value replies `ArgumentOutOfRange` and nothing is applied. A value above the range is not rejected: while the low speed optimization is enabled, the register takes 976.3 step/s; the saved value is clamped to 976.5 step/s.
 
 While the low speed optimization is enabled, the motor must be stopped or HiZ; a turning motor replies `MotorNotStopped` and nothing is applied.
 
@@ -881,7 +881,7 @@ With the electromagnetic brake enabled, the command is accepted only while the b
 - **v2.2.0**: With the electromagnetic brake enabled, accepted only while the brake is engaged or after `/free`; otherwise `/error/command CommandIgnored`. Before, it made the driver HiZ with the brake released.
 - **v2.2.0**: Cancels pending motion (a `/goTo` etc. waiting for the BUSY flag, the homing, the servo mode) when it is accepted, also with the brake disabled. A refused command (`CommandIgnored`) cancels nothing.
 - **v2.2.0**: The settings applied again after the reset include those made with the Raw commands (see [`/setAccRaw`](speed-profile.md#setaccraw)).
-- **v2.3.0**: Values written with `{` over USB serial are not applied by this command: they take effect after a reboot.
+- **v2.3.0**: Values written with `{` over USB serial are not applied by this command: they take effect after a reboot. Before, it wrote the new motor settings to the drivers.
 <!-- generated:end osc /resetMotorDriver -->
 
 <!-- osc: /getStatusList -->
