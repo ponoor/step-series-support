@@ -3,7 +3,7 @@ import json
 
 import pytest
 
-from testlib import make_card
+from testlib import make_card, OUT
 
 
 def reply_with(env, warnings, *, ok=True):
@@ -143,3 +143,76 @@ def test_ocd_and_stall_flags_are_shown_by_v230(make_env, product, axes):
     assert [t for t, _ in stall] == ['OK', 'OK', 'STALL'] + ['OK'] * (axes - 3)
     assert 'b-warn' in stall[2][1] and 'b-ok' in stall[0][1]
     assert not any(t == 'not reported' for t, _ in ocd + stall)
+
+
+# ---- stage 7: the board remembered from the connection when a loaded file has no `board`
+@pytest.mark.parametrize('product', ['STEP400', 'STEP800'])
+def test_save_after_load_json_uses_the_v230_confirm(make_env, tmp_path, product):
+    from testlib import tmpl
+    env = make_env(product, card=make_card(product)).open().connect()
+    f = tmp_path / 'loaded.json'
+    f.write_text(json.dumps(tmpl(product)))         # no `board` in the file: boardFw() uses lastFw
+    env.load_file(f)
+    env.wait_status('loaded')
+    env.dialogs.answers = [False]
+    env.page.click('#btn-save')
+    env.wait_status('Saved to SD')
+    assert env.dialogs.messages == [
+        'Config saved to /loaded.json.\n\nThe saved values take effect after a reboot. '
+        'Until then the board keeps running with its current values.\n\nReboot now?']
+    assert 'Reboot now to apply changes?' not in env.dialogs.messages[0]
+
+
+def test_filename_rejected_by_the_v230_board_is_reported_and_no_brace_is_sent(make_env):
+    env = make_env('STEP400').open().connect()
+    env.page.evaluate("document.getElementById('sd-filename').value = '/x.json'")   # the tool accepts it
+    async def refuse():
+        await env.board._out('{"result":"error","message":"Filename must be /config.txt or /*.json '
+                             '(not starting with \'.\'), at most 63 bytes"}')
+    env.board._cmd_F = refuse
+    m = env.backend.mark()
+    env.page.click('#btn-save')
+    env.wait_err("Filename rejected: Filename must be /config.txt or /*.json (not starting with '.'), at most 63 bytes")
+    assert '{' not in env.backend.sent(m).replace('F/x.json', '')
+    assert env.page.evaluate('isSaving') is False
+
+
+# ---- screenshots (out/screens/)
+@pytest.mark.parametrize('scheme', ['light', 'dark'])
+def test_screenshot_v230_save_status_warnings(make_env, scheme):
+    env = make_env('STEP800', scheme=scheme, card=make_card('STEP800')).open().connect()
+    reply_with(env, ['voltageMode.KVAL_RUN[0]: out of range, clamped', 'voltageMode.ST_SLP[0]: wrong type, ignored'])
+    env.dialogs.answers = [False]
+    env.page.click('#btn-save')
+    env.wait_status('2 value(s) clamped or ignored by the board')
+    env.shot(f'v230_save_status_warnings_{scheme}')
+
+
+@pytest.mark.parametrize('scheme', ['light', 'dark'])
+def test_screenshot_v230_filename_red(make_env, scheme):
+    env = make_env('STEP400', scheme=scheme, card=make_card('STEP400')).open().connect()
+    env.fn('/sub/a.json')
+    env.page.evaluate("document.getElementById('sd-filename').blur()")     # the focus ring would hide the colour
+    assert env.fn_color() != ''
+    env.page.locator('#toolbar').screenshot(path=str(OUT / 'screens' / f'v230_filename_red_{scheme}.png'))
+
+
+@pytest.mark.parametrize('scheme', ['light', 'dark'])
+def test_screenshot_v230_status_ocd_stall(make_env, scheme):
+    from playwright.sync_api import expect
+    env = make_env('STEP800', scheme=scheme, card=make_card('STEP800'), viewport=(1400, 1000)).open().connect()
+    env.board.motors[0]['ocd'] = True
+    env.board.motors[1]['stall'] = True
+    env.page.click('#btn-poll')
+    expect(env.page.locator('#rt-board')).to_contain_text('STEP800')
+    env.page.locator('#rt-motors').scroll_into_view_if_needed()
+    env.page.locator('#rt-motors').screenshot(path=str(OUT / 'screens' / f'v230_status_ocd_stall_{scheme}.png'))
+
+
+@pytest.mark.parametrize('scheme', ['light', 'dark'])
+def test_screenshot_v220_status_not_reported(make_env, scheme):
+    from playwright.sync_api import expect
+    env = make_env('STEP800', scheme=scheme, fw=(2, 2, 0), card=make_card('STEP800'), viewport=(1400, 1000)).open().connect()
+    env.page.click('#btn-poll')
+    expect(env.page.locator('#rt-board')).to_contain_text('STEP800')
+    env.page.locator('#rt-motors').screenshot(path=str(OUT / 'screens' / f'v220_status_not_reported_{scheme}.png'))
