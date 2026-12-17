@@ -6,7 +6,7 @@ A single-file browser-based configuration tool for STEP100/200/400/800 stepper m
 
 - **This folder is the source of truth** (`index.html`). Edit it here.
 - The published tool is at **<https://ponoor.com/tools/step-config/>**. It is uploaded by hand: after a change here, upload `index.html` to that address.
-- Firmware: works with **v2.1.0 or later**. Checked against the source of **v2.2.0** (USB serial commands `G`, `T`, `{`, `F`, `R`, the configuration keys and their ranges).
+- Firmware: works with **v2.1.0 or later**. Checked against the source of **v2.3.0** (USB serial commands `G`, `T`, `{`, `F`, `R`, the configuration keys and their ranges). Tool version: **2.2.0**.
 - The copy of `index.html` in the firmware repository (`step-series-universal-firmware`) will be removed in the next firmware release, and the firmware README will link to the URL above.
 
 ## Requirements
@@ -30,7 +30,7 @@ A single-file browser-based configuration tool for STEP100/200/400/800 stepper m
 2. Click **Connect** → select the COM port in the browser dialog
 3. The tool auto-reads the current config from the board
 4. Edit values, then click **Save to SD**
-5. Reboot the board to apply changes (offered automatically after save)
+5. Reboot the board to apply changes (offered automatically after save): the saved values take effect after a reboot. With firmware v2.3.0 or later the board keeps running with its current values until then, and lists the values it changed or ignored in the confirmation
 
 ### Real-time status
 
@@ -74,8 +74,8 @@ When loading from a file, the board is taken from `information.targetProduct` (o
 | `{...}` | `{"result":"ok/error",...}` | Apply the config and write it to SD |
 | `R` | `{"result":"ok",...}` | Reboot |
 
-- `F<path>`: the path starts with `/`, ends with `.json` or `.txt`, and is at most 63 bytes. At start-up the board reads only `/config.txt` and then the first `*.json` of the root folder, so the tool asks before saving under any other name.
-- `{...}`: at most 4095 bytes. The motors should be stopped while it is written (the board does not process anything for about 0.1–0.7 s while it saves). Errors: `No SD card` (no card, or exFAT), `SD open failed` (card removed after start-up, full, or a path that cannot be created).
+- `F<path>`: `/config.txt`, or a `.json` file in the root folder whose name does not start with `.`; at most 63 bytes, without `"`, `\` or control characters (`configFilenameAllowed()`, firmware v2.3.0). These are the names the board reads at start-up (`/config.txt`, then the first `*.json` of the root folder). The tool refuses any other name (shown in red, nothing is sent), also for boards of v2.2.0 and earlier, which accept more names that they do not read.
+- `{...}`: at most 4095 bytes. The motors should be stopped while it is written (the board does not process anything for about 0.1–0.7 s while it saves). Errors: `No SD card` (no card, or exFAT), `SD open failed` (card removed after start-up, full, or a path that cannot be created), `JSON parse failed`, `Timeout` (10 s), `Buffer overflow`. Firmware v2.3.0 puts the received values into a copy of the saved settings, clamps a value outside its range, ignores a value of the wrong type, and answers with `warnings` (at most 24 lines, then `and N more`); it changes nothing if the save fails.
 - The IP address, ports and MAC address take effect at the next start.
 Baud rate is specified as 9600 for Web Serial API compliance. The SAMD21 native USB CDC ignores this value.
 
@@ -84,11 +84,20 @@ Baud rate is specified as 9600 for Web Serial API compliance. The SAMD21 native 
 - **goUntilTimeout**: older config files may contain the misspelling `goUnitlTimeout`. The tool reads both; the firmware uses `goUntilTimeout`.
 - **MAC addresses**: stored as decimal integers in JSON. Use the "Show Hex" toggle for hex display.
 - **slewRate**: the stored value is an index (0–5) mapping to actual slew rates (114–980 V/µs), not the raw V/µs value.
-- Config changes require a reboot to take effect.
+- Config changes require a reboot to take effect. Firmware v2.3.0 keeps the values that were set over OSC and not saved (`/saveConfig`) out of **Read from Board**: it sends the saved settings.
 
 ## Changelog
 
 The version of the tool (`TOOL_VERSION` in `index.html`) is separate from the firmware version, because the tool is fixed and published at a different time. Major: the configuration file format changes. Minor: a feature is added. Patch: a fix only. The firmware it was checked with is `TESTED_FIRMWARE`; the oldest supported is `MIN_FIRMWARE`.
+
+### v2.2.0 (checked with firmware v2.3.0)
+
+- Firmware v2.3.0: after a save, the `warnings` of the board (values it clamped or ignored) are shown in the confirmation (10 lines at most, the rest in the browser console), counted in the status line and written to the console; the confirmation says the saved values take effect after a reboot. A note beside Save to SD and a hint on Read from Board say the same.
+- Save file name: only `/config.txt` or a `.json` file in the root folder, not starting with `.`, at most 63 bytes, without `"`, `\` or control characters (the rule of the board's `F` command). Other names are refused; the orange warning is gone.
+- Ranges follow `configItems.cpp`: homing speed and maximum speed 0–15610, full step speed 0–15625, acceleration 0–59575, deceleration 0–59590, minimum speed and low speed optimize 0–976.5, goUntil / releaseSW timeout up to 2147483520. The speed tooltips state the range.
+- The `OCD` and `Stall` rows of the status show the flags that firmware v2.3.0 sends; boards of v2.2.0 and earlier still show "not reported".
+- New error hints for `JSON parse failed`, `Timeout` and `Buffer overflow`.
+- Values of 15 files in `configGenerator/` (`INT_SPEED`, `ST_SLP`, `FN_SLP_ACC`, `FN_SLP_DEC` above the range) are set to the end of the range, as the board does; `configGenerator.py` can still write them.
 
 ### v2.1.0 (checked with firmware v2.2.0)
 

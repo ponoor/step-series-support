@@ -35,9 +35,13 @@ index.html ── serial_shim.js ──WebSocket── serial_backend.py ─┬�
   they arrive in. Like Chrome it throws on a second `open()` and on `close()` with a locked
   stream, and errors a pending `read()` with `NetworkError` when the device is lost.
 - `serial_backend.py` records everything; tests use it to check, e.g., that no `{` or `F` was sent.
-- `fake_board.py` imitates `G`, `T`, `{`, `F`, `R` and the start-up file choice of firmware v2.2.0
-  (each function names its source in the firmware). It cuts lines at random places, can delay
-  answers, and can change the firmware version, card state and contents.
+- `fake_board.py` imitates `G`, `T`, `{`, `F`, `R` and the start-up file choice of firmware v2.3.0
+  (each function names its source in the firmware), with the table of the saved items of
+  `configItems.cpp` (ranges, warnings). `fw=(2, 2, 0)` makes it behave as v2.2.0 did. It cuts lines
+  at random places, can delay answers, and can change the firmware version, card state and contents.
+- `check_config_files.py` reads the files of `configGenerator/` the way the board does and lists
+  the values it would clamp or ignore (`--fix` writes the clamped values back);
+  `test_config_files.py` checks that there are none.
 
 ## Limits
 
