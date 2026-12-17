@@ -65,7 +65,12 @@ def v230(request):
 
 
 def restore_state(h):
-    """Put the board back as in `G0` (F, {, R) and compare G (volatile keys left out)."""
+    """Put the board back as in `G0` (F, {, R) and compare G (volatile keys left out).
+
+    Only for the tests with a card. It does not restore the file on the card byte for byte: the file
+    is written again from G0 in the firmware's own layout, and a board that started without a
+    configuration file is left with a new one (G cannot tell: v2.3.0 reports configVersion [1, 2]
+    and the product then too). Copy the card's files before such a run and put them back after."""
     with h.board.line() as ln:
         r = ln.send_filename(h.fname0)
         assert r and r['result'] == 'ok', r

@@ -215,7 +215,10 @@ def _read_value(it, v, warn, label):
     if isinstance(v, bool) or not isinstance(v, (int, float)):
         warn.add(f'{label}: wrong type, ignored')
         return False, None
-    d = float(v)
+    try:
+        d = float(v)
+    except OverflowError:       # an integer too large for a double: ArduinoJson gives inf (guess)
+        d = float('inf')
     if d != d or d in (float('inf'), float('-inf')) \
             or (it['type'] == 'BOOL' and d not in (0.0, 1.0)) \
             or (it['type'] not in ('BOOL', 'F32') and d != int(d)):
@@ -477,6 +480,8 @@ class FakeBoard:
                     doc = None
         self.cfg = default_config(self.product)
         info = (doc or {}).get('information', {}) if isinstance(doc, dict) else {}
+        if not isinstance(info, dict):     # information["configName"] | "Default"
+            info = {}
         self.config_name = info.get('configName', 'Default') if isinstance(info.get('configName', 'Default'), str) else 'Default'
         self.loaded_config_version = [-1, 0]
         if self.config_file_open:
@@ -934,6 +939,8 @@ class FakeBoard:
 
 # Places where this fake guesses (to be checked against a real board):
 GUESSES = [
+    "An integer literal too large for a double is taken as infinity (wrong type, ignored); "
+    "ArduinoJson's handling of such a literal was not checked.",
     "`G` / `T` key set, key order and value types (bool vs int, float formatting) follow the "
     "source but have not been compared with a real response. F32 values are Python floats: the "
     "32-bit rounding of the firmware (and the way ArduinoJson prints a float) is not imitated.",

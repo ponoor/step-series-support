@@ -410,3 +410,59 @@ def test_shim_writable_close_ends_only_the_writable(env400):
       return out;
     }""")
     assert r == [None, True]
+
+
+# ------------------------------------------------------------------ v2.3.0 `{` (receiveConfigJson())
+def _send_cfg(board, doc_bytes):
+    async def s(b, io):
+        b.feed(doc_bytes)
+        await asyncio.sleep(0.3)
+        b.feed(b'G')
+        await asyncio.sleep(0.1)
+    io = run_board(board, s)
+    r = lines(io)
+    return r[0], r[-1]
+
+
+def test_fake_v230_braces_inside_a_string_do_not_end_the_json():
+    b = FakeBoard('STEP400', chunk='whole', emit_boot_lines=False)
+    rep, g = _send_cfg(b, b'{"information":{"configName":"a{b}c\\"}{"},"voltageMode":{"KVAL_RUN":[20]}}')
+    assert rep['result'] == 'ok', rep
+    assert g['information']['configName'] == 'a{b}c"}{'
+    assert g['voltageMode']['KVAL_RUN'][0] == 20
+
+
+def test_fake_v230_no_card_changes_nothing():
+    b = FakeBoard('STEP400', card=Card('none'), chunk='whole', emit_boot_lines=False)
+    before = json.loads(b.config_json())
+    rep, g = _send_cfg(b, b'{"information":{"configName":"new"},"voltageMode":{"KVAL_RUN":[300]}}')
+    assert rep == {'result': 'error', 'message': 'No SD card'}
+    assert g == before
+
+
+def test_fake_v230_save_failure_changes_nothing():
+    card = Card('fat32')
+    b = FakeBoard('STEP400', card=card, chunk='whole', emit_boot_lines=False)
+    card.full = True
+    before = json.loads(b.config_json())
+    rep, g = _send_cfg(b, b'{"voltageMode":{"KVAL_RUN":[30]}}')
+    assert rep == {'result': 'error', 'message': 'SD open failed'}
+    assert g == before
+
+
+def test_fake_v230_config_name_not_a_string_and_huge_number():
+    b = FakeBoard('STEP400', chunk='whole', emit_boot_lines=False)
+    name0 = b.config_name
+    rep, g = _send_cfg(b, b'{"information":{"configName":5},"voltageMode":{"KVAL_RUN":[1' + b'0' * 400 + b']}}')
+    assert rep['result'] == 'ok'
+    assert rep['warnings'] == ['information.configName: not a string, ignored',
+                               'voltageMode.KVAL_RUN[0]: wrong type, ignored']
+    assert g['information']['configName'] == name0
+
+
+def test_fake_v230_boot_with_information_not_an_object():
+    card = Card('fat32', {'/config.txt': b'{"information":5,"voltageMode":{"KVAL_RUN":[300]}}'})
+    b = FakeBoard('STEP400', card=card, chunk='whole', emit_boot_lines=False)
+    assert b.config_name == 'Default'
+    assert b.cfg['voltageMode']['KVAL_RUN'][0] == 255
+    assert b.boot_warnings.entries == ['voltageMode.KVAL_RUN[0]: out of range, clamped']

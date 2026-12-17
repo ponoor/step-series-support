@@ -43,7 +43,7 @@ def test_more_than_ten_warnings_and_the_and_n_more_item(make_env):
     env.wait_status('30 value(s) clamped or ignored')       # 24 + the 6 of "and 6 more"
     msg = env.dialogs.messages[0]
     assert msg.count('\n- ') == 10
-    assert '\n…and 15 more (listed in the browser console)\n\nThe saved values take effect after a reboot.' in msg
+    assert '\n…and 20 more (see the browser console; the board lists only the first 24)\n\nThe saved values take effect after a reboot.' in msg
     logs = [t for _, t in env.console_log if '[board] warning:' in t]
     assert len(logs) == 25 and 'and 6 more' in logs[-1]
 
@@ -161,6 +161,23 @@ def test_save_after_load_json_uses_the_v230_confirm(make_env, tmp_path, product)
         'Config saved to /loaded.json.\n\nThe saved values take effect after a reboot. '
         'Until then the board keeps running with its current values.\n\nReboot now?']
     assert 'Reboot now to apply changes?' not in env.dialogs.messages[0]
+
+
+def test_save_after_loading_a_v230_copy_on_a_v220_board_uses_the_old_confirm(make_env, tmp_path):
+    # a file with `board` of another firmware: the connection's own version wins (boardFw())
+    from testlib import tmpl
+    env = make_env('STEP400', fw=(2, 2, 0), card=make_card('STEP400')).open().connect()
+    cfg = tmpl('STEP400')
+    cfg['board'] = {'product': 'STEP400', 'numMotors': 4, 'firmwareVersion': [2, 3, 0],
+                    'configFilename': '/config.txt'}
+    f = tmp_path / 'copy.json'
+    f.write_text(json.dumps(cfg))
+    env.load_file(f)
+    env.wait_status('Loaded from file')
+    env.dialogs.answers = [False]
+    env.page.click('#btn-save')
+    env.wait_status('Saved to SD')
+    assert env.dialogs.messages == ['Config saved.\n\nReboot now to apply changes?']
 
 
 def test_filename_rejected_by_the_v230_board_is_reported_and_no_brace_is_sent(make_env):

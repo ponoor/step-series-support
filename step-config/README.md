@@ -7,7 +7,7 @@ A single-file browser-based configuration tool for STEP100/200/400/800 stepper m
 - **This folder is the source of truth** (`index.html`). Edit it here.
 - The published tool is at **<https://ponoor.com/tools/step-config/>**. It is uploaded by hand: after a change here, upload `index.html` to that address.
 - Firmware: works with **v2.1.0 or later**. Checked against the source of **v2.3.0** (USB serial commands `G`, `T`, `{`, `F`, `R`, the configuration keys and their ranges). Tool version: **2.2.0**.
-- The copy of `index.html` in the firmware repository (`step-series-universal-firmware`) will be removed in the next firmware release, and the firmware README will link to the URL above.
+- The copy of `index.html` in the firmware repository (`step-series-unified-firmware`) was removed in firmware v2.3.0; the firmware README links to the URL above.
 
 ## Requirements
 
@@ -97,7 +97,7 @@ The version of the tool (`TOOL_VERSION` in `index.html`) is separate from the fi
 - Ranges follow `configItems.cpp`: homing speed and maximum speed 0–15610, full step speed 0–15625, acceleration 0–59575, deceleration 0–59590, minimum speed and low speed optimize 0–976.5, goUntil / releaseSW timeout up to 2147483520. The speed tooltips state the range.
 - The `OCD` and `Stall` rows of the status show the flags that firmware v2.3.0 sends; boards of v2.2.0 and earlier still show "not reported".
 - New error hints for `JSON parse failed`, `Timeout` and `Buffer overflow`.
-- Values of 15 files in `configGenerator/` (`INT_SPEED`, `ST_SLP`, `FN_SLP_ACC`, `FN_SLP_DEC` above the range) are set to the end of the range, as the board does; `configGenerator.py` can still write them.
+- Values of 15 files in `configGenerator/` (`INT_SPEED`, `ST_SLP`, `FN_SLP_ACC`, `FN_SLP_DEC` above the range) are set to the end of the range, as firmware v2.3.0 does; `configGenerator.py` can still write them. Boards with firmware v2.2.0 or earlier wrapped such values around (e.g. 311 became 55), so on those boards these files now give different values than before.
 
 ### v2.1.0 (checked with firmware v2.2.0)
 

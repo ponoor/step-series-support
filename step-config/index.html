@@ -291,10 +291,10 @@ const TOOL_VERSION = '2.2.0';
 const MIN_FIRMWARE = '2.1.0';      // oldest firmware with the USB serial protocol the tool uses
 const TESTED_FIRMWARE = '2.3.0';   // firmware the tool was checked against
 
-// The firmware version of the board ([major, minor, patch]): that of the configuration read from the
-// board, else that of the last Read from Board of this connection (a file loaded with Load JSON has
-// no `board` key). Undefined when neither is known: treated as v2.2.0 or earlier.
-function boardFw() { return loadedCfg?.board?.firmwareVersion ?? lastFw ?? undefined; }
+// The firmware version of the board ([major, minor, patch]): that of the last Read from Board of this
+// connection (a file loaded with Load JSON may have no `board` key, or that of another board), else
+// that of the loaded configuration. Undefined when neither is known: treated as v2.2.0 or earlier.
+function boardFw() { return lastFw ?? loadedCfg?.board?.firmwareVersion ?? undefined; }
 function fwAtLeast(fw, major, minor) {
   return Array.isArray(fw) && fw.length >= 2 && fw.every(Number.isInteger) &&
     (fw[0] > major || (fw[0] === major && fw[1] >= minor));
@@ -723,12 +723,17 @@ async function cmdSaveConfig() {
       // 24, then "and N more"; no `warnings` key when there are none).
       const warnings = Array.isArray(res.warnings) ? res.warnings.map(String) : [];
       warnings.forEach(w => slog('[board] warning: ' + w));
-      const n = warnings.reduce((sum, w) => sum + (/^and (\d+) more$/.exec(w) ? +/^and (\d+) more$/.exec(w)[1] : 1), 0);
+      const MORE = /^and (\d+) more$/;
+      const listed = warnings.filter(w => !MORE.test(w));
+      const n = listed.length + warnings.reduce((sum, w) => sum + (MORE.test(w) ? +MORE.exec(w)[1] : 0), 0);
       setStatus('✓ ' + res.message + (n ? ` — ${n} value(s) clamped or ignored by the board` : ''));
       let list = '';
-      if (warnings.length) {
-        list = '\n\nThe board changed or ignored these values:\n' + warnings.slice(0, 10).map(w => '- ' + w).join('\n') +
-          (warnings.length > 10 ? `\n…and ${warnings.length - 10} more (listed in the browser console)` : '');
+      if (n) {
+        const shown = listed.slice(0, 10), rest = n - shown.length;
+        const where = [listed.length > shown.length ? 'see the browser console' : '',
+                       n > listed.length ? `the board lists only the first ${listed.length}` : ''].filter(Boolean).join('; ');
+        list = '\n\nThe board changed or ignored these values:\n' + shown.map(w => '- ' + w).join('\n') +
+          (rest > 0 ? `\n…and ${rest} more` + (where ? ` (${where})` : '') : '');
       }
       const text = fwAtLeast(boardFw(), 2, 3)
         ? `Config saved to ${sdFilename}.` + list +
@@ -1294,9 +1299,10 @@ function assembleConfig() {
 
 // Problems found while the form is read; assembleConfig() refuses to continue if there is any.
 // A number field that is empty, not a number or outside its range used to be written as 0 or
-// as the out-of-range value. v2.1.0 and v2.2.0 do not check most of the ranges (a value above the
-// type wraps around, e.g. 256 → 0); v2.3.0 clamps to the range of configItems.cpp and lists the
-// value in `warnings`. The tool refuses such a value for every version.
+// as the out-of-range value. v2.1.0 and v2.2.0 do not check most of the ranges: in a configuration
+// file a value above the type wraps around (e.g. 256 → 0), and `{` ignores it; v2.3.0 clamps to the
+// range of configItems.cpp and lists the value in `warnings`. The tool refuses such a value for every
+// version.
 let formProblems = [];
 
 function checkNumber(label, raw, min, max, int) {

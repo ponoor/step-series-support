@@ -170,10 +170,14 @@ def main(argv=None):
     for path in config_files():
         product, doc, warnings = check(path)
         rel = path.relative_to(GEN.parent)
-        if args.fix and product:
-            for p, old, new in fix(path, product, doc, warnings):
+        # read_sections() keeps the first 24 warnings only: fix until nothing more changes
+        while args.fix and product:
+            changed = fix(path, product, doc, warnings)
+            for p, old, new in changed:
                 print(f'fixed {rel}: {p}: {old} -> {new}')
             product, doc, warnings = check(path)
+            if not changed:
+                break
         for w in warnings:
             total += 1
             print(f'{rel}: {w}')
