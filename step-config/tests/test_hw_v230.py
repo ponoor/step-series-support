@@ -129,8 +129,7 @@ def test_brace_without_a_card_changes_nothing(v230):
 
 
 def test_unparsable_brace(v230):
-    if v230.sd:
-        pytest.skip('a card is inserted: the board would answer the same, but this file is for the no-card board')
+    # with or without a card: the parse fails before the save
     with v230.board.line() as ln:
         r = ln.send_config(None, raw=b'{"network":{"myIp":[1,2,}}')
     assert r and r['result'] == 'error' and r['message'] == 'JSON parse failed', r
@@ -170,10 +169,16 @@ def test_save_with_a_card_clamps_and_warns(v230):
     cfg['voltageMode']['KVAL_RUN'][0] = 300
     cfg['voltageMode']['ST_SLP'][0] = 'x'
     cfg['driverSettings']['homingDirection'][0] = 1
+    ip0 = v230.board.T['board']['myIp']
+    cfg['network']['myIp'] = cfg['network']['myIp'][:3] + [(cfg['network']['myIp'][3] + 50) % 200 + 1]
     try:
         with v230.board.line() as ln:
             r = ln.send_config(cfg)
             g = ln.get_config()
+            t = ln.get_status()
+        # G: the saved settings; T: the running values, unchanged until a reboot
+        assert g['network']['myIp'] == cfg['network']['myIp']
+        assert t['board']['myIp'] == ip0, (t['board']['myIp'], ip0)
         assert r['result'] == 'ok' and r['message'] == "Saved to SD. Reboot (send 'R') to apply.", r
         assert 'voltageMode.KVAL_RUN[0]: out of range, clamped' in r['warnings']
         assert 'voltageMode.ST_SLP[0]: wrong type, ignored' in r['warnings']
@@ -187,8 +192,6 @@ def test_save_with_a_card_clamps_and_warns(v230):
 def test_tool_on_the_real_board(v230, make_env):
     from playwright.sync_api import expect
     from serial_backend import SerialBridge
-    if v230.sd:
-        pytest.skip('a card is inserted: the "No SD card" save is checked on the board without one')
     b = v230.board
     bridge = SerialBridge(b.device, resolver=lambda: b.find_again(25)['device'], settle=0.8)
     env = make_env(b.product, board=bridge, viewport=(1400, 1000))
@@ -207,9 +210,18 @@ def test_tool_on_the_real_board(v230, make_env):
         ocd, stall = cells('OCD'), cells('Stall')
         assert len(ocd) == len(stall) == axes, (ocd, stall)
         assert all(t in ('OK', 'OCD') for t in ocd) and all(t in ('OK', 'STALL') for t in stall), (ocd, stall)
-        env.page.click('#btn-save')
-        env.wait_err('Save failed: No SD card', timeout=15000)
-        assert 'restart it after inserting a card' in env.err()
+        if v230.sd:
+            # a save of the values read (nothing out of range): the v2.3.0 confirm, no warnings
+            env.dialogs.answers = [False]
+            env.page.click('#btn-save')
+            env.wait_status('Saved to SD', timeout=15000)
+            assert env.dialogs.messages == [
+                f"Config saved to {v230.fname0}.\n\nThe saved values take effect after a reboot. "
+                'Until then the board keeps running with its current values.\n\nReboot now?']
+        else:
+            env.page.click('#btn-save')
+            env.wait_err('Save failed: No SD card', timeout=15000)
+            assert 'restart it after inserting a card' in env.err()
         env.page.evaluate("document.querySelectorAll('details').forEach(d => d.open = true)")
         env.shot(f'hw_v230_{b.product}_status')
     finally:
