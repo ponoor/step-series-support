@@ -291,9 +291,10 @@ const TOOL_VERSION = '2.2.0';
 const MIN_FIRMWARE = '2.1.0';      // oldest firmware with the USB serial protocol the tool uses
 const TESTED_FIRMWARE = '2.3.0';   // firmware the tool was checked against
 
-// The firmware version of the board the configuration was read from ([major, minor, patch]), or
-// undefined for a configuration read from a file (no `board` key): treated as v2.2.0 or earlier.
-function boardFw() { return loadedCfg?.board?.firmwareVersion; }
+// The firmware version of the board ([major, minor, patch]): that of the configuration read from the
+// board, else that of the last Read from Board of this connection (a file loaded with Load JSON has
+// no `board` key). Undefined when neither is known: treated as v2.2.0 or earlier.
+function boardFw() { return loadedCfg?.board?.firmwareVersion ?? lastFw ?? undefined; }
 function fwAtLeast(fw, major, minor) {
   return Array.isArray(fw) && fw.length >= 2 && fw.every(Number.isInteger) &&
     (fw[0] > major || (fw[0] === major && fw[1] >= minor));
@@ -324,6 +325,7 @@ let pollTimer = null;
 let macHex = false; // display MAC as hex; JSON stores decimal
 let lastPort = null;        // the port last connected; reconnect() looks for a usable port again, it does not reopen this object
 let lastProduct = null;     // board.product of the last config read; reconnect() warns when another board answers
+let lastFw = null;          // board.firmwareVersion of the last config read (boardFw())
 let expectProduct = null;   // set by reconnect() for the read it starts
 let reconnectCandidate = null; // port of the last 'connect' event of navigator.serial
 let closing = false; // closeConn() is running: the loop ending because of its reader.cancel() is not a lost device
@@ -604,6 +606,7 @@ if (navigator.serial) {
 async function cmdReadConfig() {
   try {
     lineQ = []; // drain any stale lines
+    lastFw = null;
     await send('G');
     const line = await nextLine(8000);
     const cfg = JSON.parse(line);
@@ -615,6 +618,7 @@ async function cmdReadConfig() {
     if (expectProduct && product && product !== expectProduct)
       showErr('Reconnected to a different board: ' + product + ' (before: ' + expectProduct + '). If this is not the board you wanted, click Disconnect and then Connect.');
     if (product) lastProduct = product;
+    lastFw = cfg.board?.firmwareVersion ?? null;
   } catch (e) {
     showErr('Read failed: ' + e.message);
   }
@@ -872,7 +876,7 @@ function getOcThreshOpts() {
 // Upper ends of the numeric settings: configItems.cpp items[] and the CFG_MAX_* constants of configItems.h
 // (v2.3.0), which are the largest values of the driver registers. Larger values are clamped by the
 // board (v2.3.0), so the tool does not send them. goUntilTimeout / releaseSwTimeout: 2147483520 is the
-// largest float below 2^31 (the board keeps these values as float).
+// largest float below 2^31 (the ranges of the items[] table are floats; the board keeps the timeouts as integers).
 const CFG_MAX_ACC = 59575, CFG_MAX_DEC = 59590, CFG_MAX_SPEED = 15610, CFG_MAX_FS_SPEED = 15625,
       CFG_MAX_MIN_SPEED = 976.5, CFG_MAX_TIMEOUT = 2147483520;
 
