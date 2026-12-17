@@ -48,6 +48,23 @@ def test_more_than_ten_warnings_and_the_and_n_more_item(make_env):
     assert len(logs) == 25 and 'and 6 more' in logs[-1]
 
 
+@pytest.mark.parametrize('n', [11, 15, 24])
+def test_eleven_to_twenty_four_warnings_say_see_the_browser_console(make_env, n):
+    """The board listed them all (no "and N more" of its own): the tool shows 10 and points to the console."""
+    env = make_env('STEP800', card=make_card('STEP800')).open().connect()
+    warns = [f'voltageMode.KVAL_RUN[{i % 8}]: out of range, clamped' for i in range(n)]
+    reply_with(env, warns)
+    env.dialogs.answers = [False]
+    env.page.click('#btn-save')
+    env.wait_status(f'{n} value(s) clamped or ignored')
+    msg = env.dialogs.messages[0]
+    assert msg.count('\n- ') == 10
+    assert f'\n…and {n - 10} more (see the browser console)\n\nThe saved values take effect after a reboot.' in msg
+    assert 'the board lists only' not in msg
+    logs = [t for _, t in env.console_log if '[board] warning:' in t]
+    assert len(logs) == n
+
+
 def test_no_warnings_means_no_list_and_no_count(make_env):
     env = make_env('STEP400', card=make_card('STEP400')).open().connect()
     env.dialogs.answers = [False]

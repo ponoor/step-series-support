@@ -266,9 +266,19 @@ class Hw:
 @pytest.fixture(scope='session')
 def hw():
     import hw_protocol
-    boards = hw_protocol.find_boards()
+    try:
+        boards = hw_protocol.find_boards()
+    except hw_protocol.HwError as e:
+        pytest.skip(f'these tests need a STEP400 and a STEP800 with firmware v2.2.0 on USB: {e}')
+    # These tests are the checks of the tool against firmware v2.2.0 (the other firmware tests are in
+    # test_hw_v230.py). With another firmware they do not run: for example G returns the saved
+    # settings in v2.3.0, so the expectations of these tests do not hold.
+    wrong = {p: b.G['board']['firmwareVersion'] for p, b in boards.items()
+             if b.G['board']['firmwareVersion'] != [2, 2, 0]}
+    if wrong:
+        pytest.skip('these tests are for boards with firmware v2.2.0 (tests for v2.3.0: test_hw_v230.py); '
+                    f'firmware found: {wrong}')
     for p, b in boards.items():
-        assert b.G['board']['firmwareVersion'] == [2, 2, 0], p
         assert b.T['board']['sdInitialized'] is True, p + ': no usable card'
     assert boards['STEP400'].my_ip != boards['STEP800'].my_ip
     # The reference state is the golden backup taken before the first change (out/golden_<product>.json);
