@@ -46,8 +46,8 @@ The settings are in panels that you can open and close: **Board Info**, **Networ
 - The thresholds of the overcurrent and the stall, and TVAL, are shown with their current. The steps differ between the STEP400 and the STEP800 (see [Alarms and protection](../guides/alarms-and-protection.md#thresholds)). TVAL can be chosen up to 64 (about 5 A).
 - The slew rate has 6 steps for the STEP400 and 3 steps for the STEP800.
 - A MAC address is shown in decimal. **Show Hex** switches the display to hexadecimal.
-- **Read from Board** reads the board's copy of the settings, which is what [`/saveConfig`](../reference/system-settings.md#saveconfig) writes (see [Running values and saved values](how-settings-work.md#saved-values)): the values read at the start, with the changes made by OSC commands and by the saves of the tool. It is not the running values. Hold the pointer on the button to see the explanation that the tool shows. From firmware v2.3.0, the values that the firmware changes by itself (for example KVAL_HOLD raised for the brake) are not in the copy. The IP address, the ports and the MAC address are the configured values, not the addresses that the board uses now. The running state (the position, the speed and so on) is not in them: use **Start Status** or OSC messages.
-- The tool does not accept an empty or non-numeric value, or a value outside the range, and sends nothing in that case: the banner shows `Check the values: …` with the item, the motor and the range, for example `(0 to 255)`; the banner lists the first 4 problems. The range of each item is in [Configuration items](configuration-items.md); the ranges of the tool are the same as those that the board applies (v2.3.0). This includes the speeds, the accelerations and the timeouts: they have an upper limit now, and the explanation of the item (hold the pointer on it) ends with it, for example `Range 0–15610.`. The tool also refuses `{` or `}` in the name of the configuration and a configuration that is too large to send (more than 4095 bytes); in the last case, save it with **Download JSON** and copy the file to the card.
+- **Read from Board** reads the board's copy of the settings, which is what [`/saveConfig`](../reference/system-settings.md#saveconfig) writes (see [Running values and saved values](how-settings-work.md#saved-values)): the values read at the start, with the changes made by OSC commands and by the saves of the tool. From firmware v2.3.0, it is not the running values. (Before v2.3.0, the board had no copy, and the tool read the running values.) The values that the firmware changes by itself (for example KVAL_HOLD raised for the brake) are not in the copy. The IP address, the ports and the MAC address are the configured values, not the addresses that the board uses now. The running state (the position, the speed and so on) is not in them: use **Start Status** or OSC messages.
+- The tool does not accept an empty or non-numeric value, or a value outside the range, and sends nothing in that case: the banner shows `Check the values: …` with the item, the motor and the range, for example `(0 to 255)`; the banner lists the first 4 problems. The range of each item is in [Configuration items](configuration-items.md); the ranges of the tool are the same as those that the board applies (v2.3.0). This includes the speeds, the accelerations and the timeouts: they have an upper limit now. The explanation of a speed or an acceleration (hold the pointer on it) ends with its range, for example `Range 0–15610.`. The tool also refuses `{` or `}` in the name of the configuration and a configuration that is too large to send (more than 4095 bytes); in the last case, save it with **Download JSON** and copy the file to the card.
 !!! note "A configuration file written by hand"
     The tool never sends a value outside the range, and the file that **Download JSON** makes has none. In a file that you write by hand, firmware v2.3.0 clamps a value out of range to the range and ignores a value of the wrong type; firmware v2.2.0 and earlier does not check some values. See [Values out of range and of the wrong type](microsd-card.md#values-out-of-range) before you write a file by hand.
 
@@ -73,7 +73,7 @@ The name that you set is used until the board restarts. After a restart the boar
 
 ### After saving {#after-saving}
 
-After a successful save the tool shows the state `✓ Saved to SD. Reboot (send 'R') to apply.` (the sentence is the reply of the board). **The values that you saved take effect after the board restarts. Until then the board keeps running with its current values.** Then the tool asks whether to restart the board now. The question of the tool with firmware v2.3.0 is:
+After a successful save the tool shows the state `✓ Saved to SD. Reboot (send 'R') to apply.` (the sentence is the reply of the board). **With firmware v2.3.0, the values that you saved take effect after the board restarts. Until then the board keeps running with its current values.** (Firmware v2.2.0 applies many of them at once.) Then the tool asks whether to restart the board now. The question of the tool with firmware v2.3.0 is:
 
 > Config saved to /config.txt.
 >
@@ -81,7 +81,7 @@ After a successful save the tool shows the state `✓ Saved to SD. Reboot (send 
 >
 > Reboot now?
 
-With firmware v2.2.0 the question is `Config saved.` and `Reboot now to apply changes?`. The tool decides from the version that the board reported when the tool last read it.
+With firmware v2.2.0 the question is `Config saved.` and `Reboot now to apply changes?`. The tool decides from the firmware version that the board reported when the tool last read it; if it has not read the board, it uses the version in the file that you loaded, and without either it treats the board as v2.2.0 or earlier.
 
 If you answer yes, the board restarts, the tool closes the connection, and you click **Connect** again. The board comes back on USB about 1.5 s after the restart (measured). You can also restart the board later with **Reboot**; unsaved changes are lost.
 
@@ -97,7 +97,7 @@ Firmware v2.3.0 clamps a value that is out of range to the range, and ignores a 
 >
 > …and 20 more (see the browser console; the board lists only the first 24)
 
-The question lists up to 10 lines; the line `…and N more` counts the rest. The board itself reports the first 24 warnings, and the tool writes each of them to the console of the browser as `[board] warning: …` (see [Asking about a problem](#console)). With no warning there is no list. The saved value is the clamped one; check it with **Read from Board**.
+The question lists up to 10 lines; the line `…and N more` counts the rest. The board itself reports the first 24 warnings, and the tool writes each of them to the console of the browser as `[board] warning: …` (see [Asking about a problem](#console)). With no warning there is no list. The saved value is the clamped one, and a value that was ignored keeps its earlier value; check it with **Read from Board**.
 
 The tool does not send a value out of range, so a list is not expected when you save the values that you edited in the tool. A list means that the board judged some value differently from the tool; look at the items in the list.
 
