@@ -122,7 +122,7 @@ Sets the `homingDirection` for the [`/homing`](homing.md#homing) command. It can
 
 #### Initial value
 
-- `direction`: 0 (Reverse) ([driverSettings.homingDirection](../connections/configuration-items.md#driversettings-homingdirection))
+- `direction`: false (Reverse) ([driverSettings.homingDirection](../connections/configuration-items.md#driversettings-homingdirection))
 
 #### See also
 

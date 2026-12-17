@@ -122,7 +122,7 @@ title: 原点復帰
 
 #### 初期値
 
-- `direction`: 0（Reverse）（[driverSettings.homingDirection](../connections/configuration-items.md#driversettings-homingdirection)）
+- `direction`: false（Reverse）（[driverSettings.homingDirection](../connections/configuration-items.md#driversettings-homingdirection)）
 
 #### 関連
 

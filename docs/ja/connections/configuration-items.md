@@ -62,7 +62,7 @@ lang: ja
 | キー / 名称 | 型 / 初期値 | 説明 |
 | --- | --- | --- |
 | <a id="driversettings-homingatstartup"></a>`homingAtStartup`<br>Homing when the system starts（モータごと） | bool<br>false | このチェックボックスが入っていると、起動すると直ちに原点復帰動作を行います。電磁ブレーキが有効なときは、[`/activate`](../reference/brake.md#activate)と同じようにブレーキを先に解放し、解放が終わってから原点復帰を始めます。**v2.2.0**: 電磁ブレーキが有効なときは、[`/activate`](../reference/brake.md#activate)と同じようにブレーキを先に解放し、解放が終わってから原点復帰を始めます。以前は、ブレーキが保持されたままだったため原点復帰が失敗し、原点復帰のタイムアウトで無励磁のモータに即停止が送られていました。 |
-| <a id="driversettings-homingdirection"></a>`homingDirection`<br>Homing Direction（モータごと） | int<br>0（逆転方向） | 値: 1: 正転方向、0: 逆転方向。**v2.3.0**: 修正: `true`（`/saveConfig`とブラウザ設定ツールが書く値）が、次の起動で初期値（逆転方向）として読まれ、原点復帰が逆の方向に動いていました。コマンド: [`/setHomingDirection`](../reference/homing.md#sethomingdirection) |
+| <a id="driversettings-homingdirection"></a>`homingDirection`<br>Homing Direction（モータごと） | bool<br>false（逆転方向） | 値: true: 正転方向、false: 逆転方向。真偽値です。`true`（または`1`）が正転方向、`false`（または`0`）が逆転方向です。**v2.3.0**: 修正: `true`（`/saveConfig`とブラウザ設定ツールが書く値）が、次の起動で初期値（逆転方向）として読まれ、原点復帰が逆の方向に動いていました。コマンド: [`/setHomingDirection`](../reference/homing.md#sethomingdirection) |
 | <a id="driversettings-homingspeed"></a>`homingSpeed`<br>Homing Speed（モータごと） | float<br>50 | 範囲: 0-15610step/s。コマンド: [`/setHomingSpeed`](../reference/homing.md#sethomingspeed) |
 | <a id="driversettings-homeswmode"></a>`homeSwMode`<br>Home switch won't cause HardStop（モータごと） | bool<br>true | コマンド: [`/setHomeSwMode`](../reference/home-and-limit-sensors.md#sethomeswmode) |
 | <a id="driversettings-prohibitmotiononhomesw"></a>`prohibitMotionOnHomeSw`<br>Prohibit motions on HomeSw（モータごと） | bool<br>false | コマンド: [`/setProhibitMotionOnHomeSw`](../reference/alarm-settings.md#setprohibitmotiononhomesw) |

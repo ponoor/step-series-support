@@ -688,9 +688,9 @@ class SettingsValuesInRangeTest(unittest.TestCase):
 
     def test_values_of_all_boards_are_one_list(self):
         row = [l for l in self.page("en").splitlines() if "`homingDirection`" in l][0]
-        self.assertIn("Values: 1: Forward, 0: Reverse.", row)
+        self.assertIn("Values: true: Forward, false: Reverse.", row)
         row = [l for l in self.page("ja").splitlines() if "`homingDirection`" in l][0]
-        self.assertIn("値: 1: 正転方向、0: 逆転方向。", row)
+        self.assertIn("値: true: 正転方向、false: 逆転方向。", row)
 
     def test_settings_values_marker_has_the_same_cell(self):
         ctx = generate.Ctx(SPEC, "en", "both", Counter(), [])
@@ -742,7 +742,7 @@ class SettingsTableThreeColumnsTest(unittest.TestCase):
 
     def test_ja_values_are_joined_with_a_japanese_comma_and_boards_are_split_with_br(self):
         ja = {l.split("`")[1]: l for l in self.rows("ja")}
-        self.assertIn("| 値: 1: 正転方向、0: 逆転方向。", ja["homingDirection"])
+        self.assertIn("| 値: true: 正転方向、false: 逆転方向。", ja["homingDirection"])
         self.assertIn("int<br>STEP400: 5（980V/us）<br>STEP800: 2（530V/us） |", ja["slewRate"])
         self.assertIn("<br>STEP400: 0: 114V/us、1: 220V/us", ja["slewRate"])
         self.assertIn("<br>STEP800: 0: 180V/us、1: 290V/us、2: 530V/us", ja["slewRate"])
