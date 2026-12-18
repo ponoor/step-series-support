@@ -100,7 +100,10 @@ def test_error_hints(make_env, message, hint):
 
 def test_read_button_title_and_save_note(make_env):
     env = make_env('STEP400').open()
-    assert 'values changed over OSC and not saved (/saveConfig) are not included' in env.page.get_attribute('#btn-read', 'title')
+    title = env.page.get_attribute('#btn-read', 'title')
+    assert "board's copy of the settings" in title
+    assert 'values changed by OSC set commands' in title
+    assert 'running values' in title
     assert env.page.locator('#save-note').inner_text().endswith(
         'The saved values take effect after a reboot (firmware v2.3.0 or later).')
 

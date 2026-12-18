@@ -162,7 +162,7 @@ select{width:auto;min-width:80px}
   <h1>STEP Series Config Tool <span id="tool-ver" style="font-weight:400;color:var(--text-muted);font-size:12px"></span></h1>
   <div class="sep"></div>
   <button id="btn-connect" class="primary">⬡ Connect</button>
-  <button id="btn-read" disabled title="Reads the settings saved on the board. With firmware v2.3.0 or later, values changed over OSC and not saved (/saveConfig) are not included.">↓ Read from Board</button>
+  <button id="btn-read" disabled title="Reads the board's copy of the settings (what /saveConfig writes). With firmware v2.3.0 or later, this includes values changed by OSC set commands, but not values the firmware changes by itself (e.g. KVAL_HOLD raised for the brake). With v2.2.0 or earlier, it reads the running values.">↓ Read from Board</button>
   <input type="text" id="sd-filename" value="/config.txt" size="24" placeholder="/config.txt" title="SD card save filename" style="font-family:var(--mono);font-size:12px;padding:3px 6px;border:1px solid var(--border);border-radius:4px;background:var(--input-bg);color:var(--text)">
   <button id="btn-save" disabled>↑ Save to SD</button>
   <button id="btn-reboot" class="danger" disabled>↺ Reboot</button>
