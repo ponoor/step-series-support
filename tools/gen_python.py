@@ -317,10 +317,14 @@ class Gen:
         fixed = self.compat.get("response_cls", {}).get(addr)
         if fixed:
             resp = self.response_classes(fixed)
-        if resp:
+        # A command that had no `response_cls` before: it goes after the arguments, so the order of the existing fields stays.
+        last = addr in self.compat.get("response_cls_last", [])
+        if resp and not last:
             lines += self.response_cls_lines(resp)
         for f in self.fields_of(c, "command"):
             lines += self.field_lines(f, qual)
+        if resp and last:
+            lines += self.response_cls_lines(resp)
         if notifies:
             lines.append("    callback: Optional[Callable[..., None]] = None")
         return lines
