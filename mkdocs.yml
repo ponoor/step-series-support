@@ -23,8 +23,12 @@ theme:
   - content.code.copy
 extra_css:
 - assets/extra.css
+- assets/ponoor-header.css   # header and footer of ponoor.com (all selectors under .ponoor-header / .ponoor-footer)
 extra_javascript:
 - assets/toc-commands.js   # right-hand TOC of the OSC reference pages: command names only
+- assets/ponoor-header.js   # menu button of the ponoor.com header on a phone
+extra:
+  generator: false   # no "Made with Material for MkDocs" (the bottom band is the footer of ponoor.com, overrides/partials/ponoor-footer.html)
 plugins:
 - search
 - i18n:

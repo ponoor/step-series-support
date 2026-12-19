@@ -1,1 +1,42 @@
-{# Header of ponoor.com (not made yet). #}
+{#
+  Header of ponoor.com, copied from https://ponoor.com/docs/step-series/ (2026-12). Styles: assets/ponoor-header.css, behaviour of the
+  phone menu: assets/ponoor-header.js. All selectors of the CSS start with .ponoor-header.
+  Language: i18n_page_locale (the 404 page has none; there the language of the build, config.theme.language, which is also its <html lang>).
+  The En / Ja links go to the same page in the other language (config.extra.alternate, the list Material's language selector uses).
+  The 404 page has no page of its own to go to: its links go to the top of each language (built from site_url).
+#}
+{% set loc = i18n_page_locale if i18n_page_locale is defined else config.theme.language %}
+{% set en = (loc == "en") %}
+{% set base = "https://ponoor.com/en" if en else "https://ponoor.com" %}
+{% set site = config.site_url or "/" %}
+{% set site = site if site.endswith("/") else site ~ "/" %}
+{% set site = "/" ~ site.split("/", 3)[3] if "://" in site else site %}
+{% set link = {"en": site ~ "en/", "ja": site} %}
+{% if page and config.extra.alternate %}
+  {% for alt in config.extra.alternate %}
+    {% if link.update({alt.lang: alt.link | url}) %}{% endif %}
+  {% endfor %}
+{% endif %}
+<div class="ponoor-header">
+  <div class="line-ponoor"></div>
+  <div class="header__inner">
+    <p class="header__logo"><a href="{{ 'https://ponoor.com/en/' if en else 'https://ponoor.com' }}">{% include "partials/ponoor-logo.svg" %}</a></p>
+    <div class="nav">
+      <nav class="header__nav nav__wrap" id="ponoor-nav" aria-label="ponoor.com">
+        <ul class="header-menu">
+          <li class="header-menu__item"><a href="{{ base }}/products">Products</a></li>
+          <li class="header-menu__item"><a href="{{ base }}/projects">Projects</a></li>
+          <li class="header-menu__item -current"><a href="{{ base }}/docs" aria-current="page">Documents</a></li>
+          <li class="header-menu__item"><a href="{{ base }}/updates">Updates</a></li>
+          <li class="header-menu__item"><a href="{{ base }}/about">About</a></li>
+          <li class="header-menu__item"><a href="{{ base }}/contact">Contact</a></li>
+        </ul>
+        <ul class="header__nav-lang header-langswitcher">
+          <li class="header-langswitcher__item -en{{ ' -current' if en }}"><a href="{{ link.en }}" hreflang="en" lang="en"{{ ' aria-current="true"' if en }}>En</a></li>
+          <li class="header-langswitcher__item -ja{{ ' -current' if not en }}"><a href="{{ link.ja }}" hreflang="ja" lang="ja"{{ ' aria-current="true"' if not en }}>Ja</a></li>
+        </ul>
+      </nav>
+      <button type="button" class="nav__button js-nav-trigger" aria-expanded="false" aria-controls="ponoor-nav" aria-label="{{ 'Menu' if en else 'メニュー' }}"><span class="nav__button-icon"></span></button>
+    </div>
+  </div>
+</div>
