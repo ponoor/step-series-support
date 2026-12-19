@@ -1,11 +1,17 @@
 {% extends "base.html" %}
 {#
-  Slot for the header of ponoor.com: put the markup in partials/header-slot.html.
-  It is rendered above the Material header. The design is not reproduced yet.
+  Header and footer of ponoor.com (partials/header-slot.html, partials/ponoor-footer.html; styles in assets/ponoor-header.css).
+  The header is rendered above the Material header and scrolls away (only the Material bar is sticky). The footer comes after
+  Material's own footer; Material's bottom band (md-footer-meta) is hidden in extra.css and extra.generator is false.
 #}
 {% block header %}
   {% include "partials/header-slot.html" %}
   {{ super() }}
+{% endblock %}
+
+{% block footer %}
+  {{ super() }}
+  {% include "partials/ponoor-footer.html" %}
 {% endblock %}
 
 {# The trial publication (mkdocs.preview.yml sets extra.noindex) is not for search engines. Not set for the real site. #}

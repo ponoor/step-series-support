@@ -1,0 +1,11 @@
+{# Footer of ponoor.com, copied from https://ponoor.com/docs/step-series/ (2026-12). Styles: assets/ponoor-header.css. Language as in header-slot.html. #}
+{% set loc = i18n_page_locale if i18n_page_locale is defined else config.theme.language %}
+{% set base = "https://ponoor.com/en" if loc == "en" else "https://ponoor.com" %}
+<footer class="ponoor-footer">
+  <div class="footer__inner">
+    <ul class="footer-menu">
+      <li class="footer-menu__item"><a href="{{ base }}/privacy-policy">Privacy Policy</a></li>
+    </ul>
+    <p class="footer__copyright">© Ponoor Experiments Inc.</p>
+  </div>
+</footer>

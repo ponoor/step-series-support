@@ -116,3 +116,9 @@ code, kbd, pre { font-family: var(--ponoor-font-code); }
 .md-sidebar--secondary li.toc-hidden {
   display: none;
 }
+
+/* The bottom band of Material (copyright, "Made with Material") is replaced by the footer of ponoor.com (overrides/main.html,
+   assets/ponoor-header.css). Nothing else is put in the band (no copyright, no social links), so it is hidden. */
+.md-footer-meta {
+  display: none;
+}
