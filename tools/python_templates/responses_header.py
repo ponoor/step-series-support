@@ -156,4 +156,8 @@ class OSCResponse(object):
             extra = osc_args[len(names) :]
         if extra:
             resp.extra_args = tuple(_eval_arg(arg) for arg in extra)
+        if isinstance(resp, BaseException):
+            # The message of the exception (str(), pickle): the message as a string,
+            # as when the response was made from a string
+            resp.args = (cls.address + " " + " ".join(str(x) for x in osc_args),)
         return resp
