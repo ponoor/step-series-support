@@ -1,0 +1,261 @@
+/* Material without its header (the brown bar): the site name and the search at the top of the left column, the forum at the
+   end of the list, and the menu of ponoor.com in the drawer (overrides/partials/nav.html, overrides/main.html).
+   Material 9.7.7 writes the open state of the search as "[data-md-toggle=search]:checked ~ .md-header .md-search…"; the
+   search is now in .md-container, so those rules are repeated below for it (same values). */
+
+/* Material's header stays in the page for its JavaScript, empty and not shown (main.html). */
+.md-header {
+  display: none;
+}
+/* Without the bar the target of a link in the page needs less room above it (Material: 3.6rem under a 2.4rem bar). */
+.md-typeset :target {
+  --md-scroll-margin: 1.2rem;
+}
+.md-top {
+  top: 1.2rem;
+}
+
+/* ---- site name and search, at the top of the left column ---- */
+.md-nav--primary > .md-nav__title {
+  display: none;
+}
+.ponoor-sidebar-head {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  padding: 0 0.6rem 0.6rem;
+  background-color: var(--md-default-bg-color);
+}
+/* In the drawer (narrower than 1220px) Material shows a section as a panel over the list (top 0); it starts under the site name
+   and the search here, so that they stay in view. */
+@media screen and (max-width: 76.234375em) {
+  .ponoor-sidebar-head {
+    flex-shrink: 0;
+    box-sizing: border-box;
+    height: 4.6rem;
+    padding: 0.6rem;
+  }
+  .md-nav--primary > .md-nav__list > .md-nav__item > .md-nav {
+    top: 4.6rem;
+    height: calc(100% - 4.6rem);
+  }
+}
+.ponoor-sidebar-head__row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+.ponoor-site-name {
+  display: block;
+  padding: 0.2rem 0 0.4rem;
+  color: var(--md-default-fg-color);
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+.md-nav .ponoor-site-name:hover,
+.md-nav .ponoor-site-name:focus-visible {
+  color: var(--md-accent-fg-color);
+}
+
+/* The field, closed: on white, not on the brown of the header */
+.ponoor-search .md-search__form {
+  background-color: var(--md-default-fg-color--lightest);
+}
+.ponoor-search .md-search__form:hover {
+  background-color: var(--md-default-fg-color--lightest);
+  box-shadow: inset 0 0 0 1px var(--md-default-fg-color--lighter);
+}
+.ponoor-search .md-search__input {
+  color: var(--md-default-fg-color);
+}
+.ponoor-search .md-search__input::placeholder,
+.ponoor-search .md-search__input + .md-search__icon {
+  color: var(--md-default-fg-color--light);
+}
+/* Narrower than 960px Material hides the field until the search opens (its header has a button); here a button that looks like the field */
+.ponoor-search__open {
+  display: none;
+}
+@media screen and (max-width: 59.984375em) {
+  .ponoor-search__open {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    height: 1.8rem;
+    padding: 0 0.5rem;
+    background-color: var(--md-default-fg-color--lightest);
+    color: var(--md-default-fg-color--light);
+    font-size: 0.8rem;
+    cursor: pointer;
+  }
+  .ponoor-search__open svg {
+    width: 1.2rem;
+    height: 1.2rem;
+    fill: currentcolor;
+  }
+}
+@media screen and (min-width: 60em) {
+  .ponoor-search .md-search {
+    padding: 0;
+  }
+  .ponoor-search .md-search__inner {
+    float: none;
+    width: 100%;
+  }
+}
+
+/* While the search is open the left column is above the page (its overlay and the results, 34.4rem wide, go over the content)
+   and does not clip; in the drawer (narrower than 1220px) it is not moved, so that the results are placed on the screen. */
+[data-md-toggle=search]:checked ~ .md-container .md-sidebar--primary {
+  z-index: 6;
+}
+[data-md-toggle=search]:checked ~ .md-container .md-sidebar--primary .md-sidebar__scrollwrap {
+  overflow: visible;
+}
+@media screen and (max-width: 76.234375em) {
+  [data-md-toggle=search]:checked ~ .md-container .md-sidebar--primary {
+    left: 0;
+    transform: none;
+  }
+}
+
+/* Material's open-state rules, for the search in the left column */
+[data-md-toggle=search]:checked ~ .md-container .md-search__overlay {
+  opacity: 1;
+  transition: transform 0.4s, opacity 0.1s;
+}
+@media screen and (max-width: 29.984375em) {
+  [data-md-toggle=search]:checked ~ .md-container .md-search__overlay { transform: scale(45); }
+}
+@media screen and (min-width: 30em) and (max-width: 44.984375em) {
+  [data-md-toggle=search]:checked ~ .md-container .md-search__overlay { transform: scale(60); }
+}
+@media screen and (min-width: 45em) and (max-width: 59.984375em) {
+  [data-md-toggle=search]:checked ~ .md-container .md-search__overlay { transform: scale(75); }
+}
+@media screen and (max-width: 59.984375em) {
+  [data-md-toggle=search]:checked ~ .md-container .md-search__inner {
+    height: 100%;
+    opacity: 1;
+    transform: translateX(0);
+    transition: width 0ms 0ms, height 0ms 0ms, transform 0.15s cubic-bezier(0.1, 0.7, 0.1, 1) 0.15s, opacity 0.15s 0.15s;
+    width: 100%;
+  }
+}
+@media screen and (min-width: 60em) {
+  [data-md-toggle=search]:checked ~ .md-container .md-search__overlay {
+    height: 200vh;
+    opacity: 1;
+    transition: width 0ms, height 0ms, opacity 0.25s;
+    width: 100%;
+  }
+  [data-md-toggle=search]:checked ~ .md-container .md-search__inner {
+    width: 34.4rem;   /* Material: 23.4rem below 1220px; here the field starts at the left edge of the screen in the drawer */
+  }
+  [data-md-toggle=search]:checked ~ .md-container .md-search__form {
+    background-color: var(--md-default-bg-color);
+    border-radius: 0.1rem 0.1rem 0 0;
+    box-shadow: 0 0 0.6rem #00000012;
+    color: var(--md-default-fg-color);
+  }
+  [data-md-toggle=search]:checked ~ .md-container .md-search__input {
+    text-overflow: clip;
+  }
+  [data-md-toggle=search]:checked ~ .md-container .md-search__input + .md-search__icon {
+    color: var(--md-default-fg-color--light);
+  }
+  [data-md-toggle=search]:checked ~ .md-container .md-search__input::placeholder {
+    color: #0000;
+  }
+  [data-md-toggle=search]:checked ~ .md-container .md-search__output {
+    box-shadow: var(--md-shadow-z3);
+    opacity: 1;
+  }
+  [data-md-toggle=search]:checked ~ .md-container .md-search__scrollwrap {
+    max-height: 75vh;
+  }
+  .ponoor-search .md-search__scrollwrap {
+    width: auto;   /* Material: 23.4rem or 34.4rem, the width of its open field */
+  }
+}
+[data-md-toggle=search]:checked ~ .md-container .md-search__suggest {
+  opacity: 1;
+  transition: opacity 0.3s 0.1s;
+}
+[data-md-toggle=search]:checked ~ .md-container .md-search__input:valid ~ .md-search__options > .md-icon {
+  opacity: 1;
+  pointer-events: auto;
+  transform: scale(1);
+}
+[data-md-toggle=search]:checked ~ .md-container .md-search__input:valid ~ .md-search__options > .md-icon:hover {
+  opacity: 0.7;
+}
+
+/* ---- forum (the last item of the list): a plain link, lighter than the headings of the sections ---- */
+.md-nav--primary > .md-nav__list > .ponoor-forum {
+  margin-top: 1.6em;
+  border-top: 1px solid var(--md-default-fg-color--lightest);
+  padding-top: 0.6em;
+}
+.ponoor-forum .md-nav__link {
+  display: flex;
+  gap: 0.3em;
+}
+.ponoor-forum__mark {
+  font-size: 0.9em;
+}
+
+/* ---- the menu of ponoor.com and En / Ja: only in the drawer (narrower than 1220px) ---- */
+.ponoor-drawer,
+.ponoor-drawer-lang {
+  display: none;
+}
+@media screen and (max-width: 76.234375em) {
+  .md-nav--primary > .md-nav__list > .ponoor-drawer {
+    display: block;
+    margin: 1.2rem 0.6rem 2.4rem;
+    border-top: 1px solid var(--md-default-fg-color--lightest);
+    padding: 0.8rem 0.6rem 0;
+    font-size: 0.8rem;
+    font-weight: 700;
+  }
+  .ponoor-drawer ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .ponoor-drawer li {
+    margin: 0;
+  }
+  .ponoor-drawer a {
+    display: block;
+    padding: 0.3rem 0;
+    color: var(--md-default-fg-color);
+  }
+  .ponoor-drawer a:hover,
+  .ponoor-drawer a:focus-visible,
+  .ponoor-drawer .-current > a {
+    color: #8D3F2B;   /* the current item, as in the ponoor.com header; 7.3:1 on white */
+  }
+  .ponoor-drawer-lang {
+    display: flex;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: 0.8rem;
+    font-weight: 700;
+  }
+  .ponoor-drawer-lang__item + .ponoor-drawer-lang__item::before {
+    content: "/";
+    padding: 0 0.3em;
+    font-weight: 400;
+  }
+  .md-nav .ponoor-drawer-lang a {
+    color: var(--md-default-fg-color);
+  }
+  .md-nav .ponoor-drawer-lang a:hover,
+  .md-nav .ponoor-drawer-lang a:focus-visible,
+  .md-nav .ponoor-drawer-lang .-current > a {
+    color: #8D3F2B;
+  }
+}

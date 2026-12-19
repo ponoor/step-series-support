@@ -2,9 +2,10 @@
    Every selector starts with .ponoor-header or .ponoor-footer, so nothing outside them changes. No reset, no bare element
    selectors, no .md- classes, no !important. Sizes are px: the theme CSS is written in rem with 1rem = 10px (9px between
    1024 and 1279px wide and at 374px or less), while Material's rem is 20px; --ponoor-u below is the theme's rem.
-   Differences from ponoor.com (see claude_docs/REPORT_header_footer.md): the header scrolls away (not fixed) and is lower
-   on a PC (80px, 110px there); below 1024px the PC form is tightened so that it fits (ponoor.com has min-width 1024px);
-   the footer is lower; the hover of the footer links is an underline. Brand colours are the theme's, not extra.css's
+   Differences from ponoor.com (see claude_docs/REPORT_header_footer*.md): the header scrolls away (not fixed) and is lower
+   on a PC (80px, 110px there); the PC form starts at 1220px, where Material shows the left column (768px there), and below
+   it the button opens Material's drawer instead of a full-screen menu; the footer is lower and carries Material's credit
+   line; the hover of the footer links is an underline. Brand colours are the theme's, not extra.css's
    (the logo and the current item are #8D3F2B; extra.css's --ponoor-brown is #9F4527). */
 
 .ponoor-header,
@@ -83,6 +84,9 @@
 .ponoor-header .header__logo a {
   display: block;
 }
+.ponoor-header .header__nav {
+  display: none;
+}
 .ponoor-header .header__logo svg {
   display: block;
   width: 100%;
@@ -135,8 +139,8 @@
   cursor: pointer;
 }
 
-/* PC (768px and wider) */
-@media screen and (min-width: 48em) {
+/* PC (1220px and wider, Material's 76.25em: the left column is shown) */
+@media screen and (min-width: 76.25em) {
   .ponoor-header .header__inner {
     margin: auto;
     width: 92.19%;
@@ -186,106 +190,46 @@
   }
 }
 
-/* 768px to 1023px: ponoor.com has min-width 1024px here; the PC form is made smaller to fit */
-@media screen and (min-width: 48em) and (max-width: 63.99em) {
-  .ponoor-header .header__logo {
-    width: 130px;
-    height: 36px;
-  }
-  .ponoor-header .header-menu__item,
-  .ponoor-header .header-langswitcher__item {
-    font-size: 14px;
-  }
-  .ponoor-header .header-menu__item:not(:first-child) {
-    margin-left: 16px;
-  }
-  .ponoor-header .header__nav-lang {
-    margin-left: 16px;
-    padding-left: 16px;
-  }
-}
-
-/* Phone (narrower than 768px): the logo and a menu button; the menu covers the screen when it is open */
-@media screen and (max-width: 47.999em) {
+/* Narrower than 1220px: the logo and one button, which opens Material's drawer (the left column; the menu of ponoor.com and
+   En / Ja are at its end, partials/nav.html). ponoor.com's own full-screen menu is not used. */
+@media screen and (max-width: 76.234375em) {
   .ponoor-header .header__inner {
-    padding: 10px 2.67%;
+    padding: 10px 5.33%;
     height: 60px;
+    box-sizing: border-box;
   }
   .ponoor-header .header__logo {
+    margin-right: auto;
     width: 144px;
     height: 40px;
   }
-  .ponoor-header .nav__wrap {
-    position: fixed;
-    top: 0;
-    right: 0;
-    bottom: 0;
-    left: 0;
-    z-index: 10;   /* above Material's header (4), drawer and overlay (5) */
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    box-sizing: border-box;
-    padding: 80px 5.33%;
-    opacity: 0;
-    visibility: hidden;
-    background: #fff url("images/ponoor-bg-texture.png") 0 0 repeat;
-    background-size: 100px;
-    transition: opacity 0.2s cubic-bezier(0.19, 1, 0.22, 1), visibility 0.2s;
-  }
-  .ponoor-header .nav.is-open .nav__wrap {
-    opacity: 1;
-    visibility: visible;
-    transition: opacity 0.4s cubic-bezier(0.19, 1, 0.22, 1), visibility 0.4s;
-  }
-  .ponoor-header .header-menu__item,
-  .ponoor-header .header-langswitcher__item {
-    font-size: calc(var(--ponoor-u) * 2.4);
-  }
-  .ponoor-header .header-menu__item:not(:first-child) {
-    margin-top: 24px;
-  }
-  .ponoor-header .header-menu__item a {
-    display: block;
-  }
-  .ponoor-header .header__nav-lang {
-    margin-top: 48px;
-    border-top: 1px solid #E6E6E6;
-    padding-top: 32px;
+  .ponoor-header .header__nav {
+    display: none;
   }
   .ponoor-header .nav__button {
-    position: absolute;
-    top: 0;
-    right: 5.33%;
-    z-index: 11;
+    position: relative;
     display: block;
     width: 32px;
-    height: 60px;
+    height: 40px;
   }
-  .ponoor-header .nav.is-open .nav__button {
-    position: fixed;   /* stays at the top of the screen over the open menu, as on ponoor.com */
-    height: 64px;
-  }
-  .ponoor-header .nav__button-icon {
+  .ponoor-header .nav__button-icon,
+  .ponoor-header .nav__button-icon::before,
+  .ponoor-header .nav__button-icon::after {
     display: block;
     position: absolute;
-    top: 50%;
-    left: 50%;
     width: 32px;
     height: 2px;
-    margin-left: -16px;
     background-color: #000;
+  }
+  .ponoor-header .nav__button-icon {
+    top: 50%;
+    left: 0;
   }
   .ponoor-header .nav__button-icon::before,
   .ponoor-header .nav__button-icon::after {
     content: "";
-    display: block;
-    position: absolute;
     top: 0;
     left: 0;
-    width: 32px;
-    height: 2px;
-    background-color: #000;
-    transition: all 0.1s cubic-bezier(0.19, 1, 0.22, 1);
   }
   .ponoor-header .nav__button-icon::before {
     transform: translateY(-8px);
@@ -293,14 +237,10 @@
   .ponoor-header .nav__button-icon::after {
     transform: translateY(8px);
   }
-  .ponoor-header .nav.is-open .nav__button-icon {
-    background-color: transparent;
-  }
-  .ponoor-header .nav.is-open .nav__button-icon::before {
-    transform: rotate(45deg);
-  }
-  .ponoor-header .nav.is-open .nav__button-icon::after {
-    transform: rotate(-45deg);
+}
+@media screen and (min-width: 48em) and (max-width: 76.234375em) {
+  .ponoor-header .header__inner {
+    padding: 10px 3.9%;
   }
 }
 
@@ -350,8 +290,22 @@
 .ponoor-footer .footer-menu__item:not(:first-child) {
   margin-left: 24px;
 }
-.ponoor-footer .footer__copyright {
-  margin: 16px 0 0;
+.ponoor-footer .footer__bottom {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 24px;
+  margin-top: 16px;
+}
+.ponoor-footer .footer__copyright,
+.ponoor-footer .footer__generator {
+  margin: 0;
+}
+.ponoor-footer .footer__generator {
+  font-size: calc(var(--ponoor-u) * 1.2);
+}
+.ponoor-footer .footer__generator a {
+  text-decoration: underline;
 }
 @media screen and (max-width: 47.999em) {
   .ponoor-footer {
@@ -370,7 +324,7 @@
     width: 92.19%;
     max-width: 1080px;
   }
-  .ponoor-footer .footer__copyright {
+  .ponoor-footer .footer__bottom {
     margin-top: 24px;
   }
   /* ponoor.com turns the link black on hover; black on #8D3F2B is 2.9:1, so it is underlined instead */

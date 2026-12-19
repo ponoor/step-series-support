@@ -1,0 +1,66 @@
+{#-
+  Material's partials/nav.html (9.7.7) with additions for this site (the rest is as in Material):
+  - the search, under the site name (Material has it in its header, which this site does not show; see main.html). Its styles,
+    which Material writes for the header, are in assets/ponoor-header.css.
+  - the forum (GitHub Discussions), the last item of the list.
+  - the menu of ponoor.com, after the forum, and En / Ja, right of the site name. Shown only in the drawer (narrower than 1220px),
+    where the ponoor.com header has only the button that opens the drawer. En / Ja are at the top, not after the menu: on a page
+    in a section Material opens the drawer at the panel of that section, over the end of the list.
+-#}
+{% import "partials/nav-item.html" as item with context %}
+{% import "partials/ponoor-lang.html" as p with context %}
+{% set class = "md-nav md-nav--primary" %}
+{% if "navigation.tabs" in features %}
+  {% set class = class ~ " md-nav--lifted" %}
+{% endif %}
+{% if "toc.integrate" in features %}
+  {% set class = class ~ " md-nav--integrated" %}
+{% endif %}
+<nav class="{{ class }}" aria-label="{{ lang.t('nav') }}" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="{{ config.extra.homepage | d(nav.homepage.url, true) | url }}" title="{{ config.site_name | e }}" class="md-nav__button md-logo" aria-label="{{ config.site_name }}" data-md-component="logo">
+      {% include "partials/logo.html" %}
+    </a>
+    {{ config.site_name }}
+  </label>
+  <header class="ponoor-sidebar-head">{# a <header>: Material's search looks up "header [for=__search]" (the button that opens it) and stops without it; inside <nav> it is no banner #}
+    <div class="ponoor-sidebar-head__row">
+      <a class="ponoor-site-name" href="{{ config.extra.homepage | d(nav.homepage.url, true) | url }}">{{ config.site_name }}</a>
+      {{ p.langs("ponoor-drawer-lang") }}
+    </div>
+    {% if "material/search" in config.plugins %}
+      {% set search = config.plugins["material/search"] | attr("config") %}
+      {% if search.enabled %}
+        <div class="ponoor-search">
+          <label class="ponoor-search__open" for="__search">
+            {% include ".icons/material/magnify.svg" %}
+            <span>{{ lang.t("search.placeholder") }}</span>
+          </label>
+          {% include "partials/search.html" %}
+        </div>
+      {% endif %}
+    {% endif %}
+  </header>
+  {% if config.repo_url %}
+    <div class="md-nav__source">
+      {% include "partials/source.html" %}
+    </div>
+  {% endif %}
+  <ul class="md-nav__list" data-md-scrollfix>
+    {% for nav_item in nav.items %}
+      {% set path = "__nav_" ~ loop.index %}
+      {{ item.render(nav_item, path, 1) }}
+    {% endfor %}
+    <li class="md-nav__item ponoor-forum">
+      <a href="https://github.com/ponoor/step-series-support/discussions" class="md-nav__link" target="_blank" rel="noopener">
+        <span class="md-ellipsis">{{ "Forum" if p.en else "フォーラム" }}</span>
+        <span class="ponoor-forum__mark" aria-hidden="true">↗</span>
+      </a>
+    </li>
+    <li class="md-nav__item ponoor-drawer">
+      <nav aria-label="ponoor.com">
+        {{ p.menu("ponoor-drawer-menu") }}
+      </nav>
+    </li>
+  </ul>
+</nav>

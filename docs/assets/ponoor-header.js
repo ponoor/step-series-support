@@ -1,35 +1,27 @@
-/* Menu button of the header of ponoor.com on a phone (narrower than 768px). Plain JavaScript; touches only what is inside
-   .ponoor-header. The button toggles .is-open on .nav (the CSS shows the menu over the screen), keeps aria-expanded in step,
-   and Esc closes the menu and puts the focus back on the button. A wider window closes it. */
+/* Button of the ponoor.com header, narrower than 1220px: it opens and closes Material's drawer (the left column, with the menu of
+   ponoor.com at its end). The drawer is Material's checkbox #__drawer; clicking it lets Material and its CSS do the rest (the
+   overlay closes it too). This keeps aria-expanded in step with the checkbox and closes the drawer with Esc (the focus goes back
+   to the button). Plain JavaScript. */
 (function () {
-  var root = document.querySelector(".ponoor-header");
-  if (!root) return;
-  var nav = root.querySelector(".nav");
-  var button = root.querySelector(".js-nav-trigger");
-  if (!nav || !button) return;
+  var button = document.querySelector(".ponoor-header .js-drawer-trigger");
+  var drawer = document.getElementById("__drawer");
+  var search = document.getElementById("__search");
+  if (!button || !drawer) return;
 
-  function setOpen(open) {
-    nav.classList.toggle("is-open", open);
-    button.setAttribute("aria-expanded", open ? "true" : "false");
+  function sync() {
+    button.setAttribute("aria-expanded", drawer.checked ? "true" : "false");
   }
 
   button.addEventListener("click", function () {
-    setOpen(!nav.classList.contains("is-open"));
+    drawer.click();
   });
+  drawer.addEventListener("change", sync);
 
   document.addEventListener("keydown", function (event) {
-    if (event.key === "Escape" && nav.classList.contains("is-open")) {
-      setOpen(false);
-      button.focus();
-    }
+    if (event.key !== "Escape" || !drawer.checked) return;
+    if (search && search.checked) return;   /* Esc closes the search first (Material) */
+    drawer.click();
+    button.focus();
   });
-
-  if (window.matchMedia) {
-    var wide = window.matchMedia("(min-width: 48em)");
-    var onChange = function (event) {
-      if (event.matches) setOpen(false);
-    };
-    if (wide.addEventListener) wide.addEventListener("change", onChange);
-    else if (wide.addListener) wide.addListener(onChange);
-  }
+  sync();
 })();
