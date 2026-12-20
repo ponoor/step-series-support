@@ -250,7 +250,7 @@ Always
 
 Sets the overcurrent threshold. The setting value range and corresponding currents are different between STEP400(PowerSTEP01) and STEP800(L6470).
 
-A value above the range is not rejected; it wraps around: the value after the maximum is 0 (on STEP800, 16 becomes 0 and 17 becomes 1).
+A value outside the range replies `ArgumentOutOfRange` and nothing is applied.
 
 #### Response
 
@@ -262,6 +262,10 @@ A value above the range is not rejected; it wraps around: the value after the ma
 | --- | --- | --- | --- |
 | motorID | int | 1-4 (STEP400), 1-8 (STEP800) | Motor ID |
 | overCurrentThreshold | float | 312.5-10000 (STEP400), 375-6000 (STEP800) mA | thresholds in [mA]. |
+
+#### Errors
+
+- `ArgumentOutOfRange`: A value is outside the range of the command. Nothing is applied. With the motor ID 255, it is sent once for each motor (`/setPositionListReportInterval` sends it once, with the motor ID 255). Added in v2.3.0.
 
 #### Initial value
 
@@ -290,6 +294,10 @@ A value above the range is not rejected; it wraps around: the value after the ma
 #### See also
 
 [`/getOverCurrentThreshold`](alarm-settings.md#getovercurrentthreshold), [`/enableOverCurrentReport`](alarm-settings.md#enableovercurrentreport)
+
+#### Changes
+
+- **v2.3.0**: A value outside the range replies `/error/command ArgumentOutOfRange` and nothing is applied. Before, only the low bits of the value were used (`-1` set the largest threshold).
 <!-- generated:end osc /setOverCurrentThreshold -->
 
 <!-- osc: /getOverCurrentThreshold -->
@@ -387,7 +395,7 @@ Sets the threshold for stall detection. The setting value range and correspondin
 
 Stall detection lets the driver detect, from the motor current, that the motor can no longer turn against the load. Find a threshold (`/setStallThreshold`) as close as possible to, and slightly above, the current actually flowing. A small loss of steps cannot be detected, but a large position error may be.
 
-A value above the range is not rejected; it wraps around: the value after the maximum is 0 (on STEP800, 128 becomes 0 and 129 becomes 1).
+A value outside the range replies `ArgumentOutOfRange` and nothing is applied.
 
 #### Response
 
@@ -399,6 +407,10 @@ A value above the range is not rejected; it wraps around: the value after the ma
 | --- | --- | --- | --- |
 | motorID | int | 1-4 (STEP400), 1-8 (STEP800) | Motor ID |
 | stallThreshold | float | 312.5-10000 (STEP400), 31.25-4000 (STEP800) mA | thresholds in [mA] |
+
+#### Errors
+
+- `ArgumentOutOfRange`: A value is outside the range of the command. Nothing is applied. With the motor ID 255, it is sent once for each motor (`/setPositionListReportInterval` sends it once, with the motor ID 255). Added in v2.3.0.
 
 #### Initial value
 
@@ -431,6 +443,7 @@ A value above the range is not rejected; it wraps around: the value after the ma
 #### Changes
 
 - **v2.2.0**: Also changes the saved STALL_TH (`/saveConfig`, `/resetMotorDriver`). Before, it changed the register only.
+- **v2.3.0**: A value outside the range replies `/error/command ArgumentOutOfRange` and nothing is applied. Before, only the low bits of the value were used (`-1` set the largest threshold).
 <!-- generated:end osc /setStallThreshold -->
 
 <!-- osc: /getStallThreshold -->
@@ -569,6 +582,8 @@ Always
 
 Prohibits any motion commands towards the leaving direction from origin point, when the LIMIT switch is activated. The direction to the origin point can be configured through the browser configuration tool or by the `/setHomingDirection` command.
 
+While this is enabled, a motor running toward the switch is also stopped with a hard stop when the switch closes, in both switch modes ([`/setLimitSwMode`](home-and-limit-sensors.md#setlimitswmode)).
+
 #### Initial value
 
 - `enable`: false (Allow) ([driverSettings.prohibitMotionOnLimitSw](../connections/configuration-items.md#driversettings-prohibitmotiononlimitsw))
@@ -576,6 +591,10 @@ Prohibits any motion commands towards the leaving direction from origin point, w
 #### See also
 
 [`/getProhibitMotionOnLimitSw`](alarm-settings.md#getprohibitmotiononlimitsw), [`/setHomingDirection`](homing.md#sethomingdirection)
+
+#### Changes
+
+- **v2.3.0**: With the limit switch mode "user" and `/setProhibitMotionOnLimitSw` enabled, a motor running toward the switch is now stopped (hard stop) when the switch closes. Before, only the next command was refused.
 <!-- generated:end osc /setProhibitMotionOnLimitSw -->
 
 <!-- osc: /getProhibitMotionOnLimitSw -->

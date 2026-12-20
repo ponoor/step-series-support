@@ -33,7 +33,7 @@ A value outside the range is not rejected: the driver truncates it to 22 bits.
 
 #### Errors
 
-- `CommandIgnored`: The command is currently not executable. Also refer Timing section. Also sent when a value is outside the range of the command; nothing is applied (the motor ID is 255 for `/setPositionListReportInterval`).
+- `CommandIgnored`: The command is currently not executable: the state of the motor or the driver refuses it. Also refer Timing section.
 
 #### See also
 
@@ -129,7 +129,7 @@ Do not use it while the motor is running or in the servo mode. There is no guard
 
 #### Errors
 
-- `CommandIgnored`: The command is currently not executable. Also refer Timing section. Also sent when a value is outside the range of the command; nothing is applied (the motor ID is 255 for `/setPositionListReportInterval`).
+- `CommandIgnored`: The command is currently not executable: the state of the motor or the driver refuses it. Also refer Timing section.
 
 #### See also
 
@@ -158,11 +158,12 @@ Set the electrical position of the motor. The microstep is expressed in step/128
 
 Use it while the motor is HiZ. There is no guard on the motor state: the L6470 also refuses the write while the motor is stopped and energized (which the datasheet allows), and then `CommandIgnored` is sent.
 
-A full step outside 0-3 or a microstep outside 0-127 replies `CommandIgnored` and nothing is applied.
+A full step outside 0-3 or a microstep outside 0-127 replies `ArgumentOutOfRange` and nothing is applied.
 
 #### Errors
 
-- `CommandIgnored`: The command is currently not executable. Also refer Timing section. Also sent when a value is outside the range of the command; nothing is applied (the motor ID is 255 for `/setPositionListReportInterval`).
+- `ArgumentOutOfRange`: A value is outside the range of the command. Nothing is applied. With the motor ID 255, it is sent once for each motor (`/setPositionListReportInterval` sends it once, with the motor ID 255). Added in v2.3.0.
+- `CommandIgnored`: The command is currently not executable: the state of the motor or the driver refuses it. Also refer Timing section.
 
 #### See also
 
@@ -171,6 +172,7 @@ A full step outside 0-3 or a microstep outside 0-127 replies `CommandIgnored` an
 #### Changes
 
 - **v2.2.0**: A full step outside 0-3 or a microstep outside 0-127 replies `/error/command CommandIgnored` and nothing is applied. Before, they were clamped.
+- **v2.3.0**: A full step outside 0-3 or a microstep outside 0-127 replies `/error/command ArgumentOutOfRange` instead of `CommandIgnored`.
 <!-- generated:end osc /setElPos -->
 
 <!-- osc: /getElPos -->
@@ -291,6 +293,7 @@ Move the motor to the HOME position (zero position) according to the speed profi
 
 - **v2.2.0**: Judges its direction correctly when the home switch or the limit switch prohibits a motion ([`/setProhibitMotionOnHomeSw`](alarm-settings.md#setprohibitmotiononhomesw), [`/setProhibitMotionOnLimitSw`](alarm-settings.md#setprohibitmotiononlimitsw)): it is the sign of the 22-bit difference to the target, the way the driver goes (the shortest way). The direction was reversed for a target less than 2048 steps away (so a short move away from the switch was refused with `HomeSwActivating` / `LimitSwActivating` and a short move towards it was started), and wrong again beyond 2^21 steps.
 - **v2.2.0**: On a busy motor, the STATUS register is read with GetParam, which does not clear the latched flags. Before, it was read with GetStatus, so the status poll could miss a flag and the report (`/overCurrent`, `/stall`, `/swEvent`, `/uvlo`, ...) was lost.
+- **v2.3.0**: During [`/homing`](homing.md#homing), cancels the homing, as [`/goTo`](motor-control.md#goto) does. The homing state was kept before: `GoUntilTimeout` with a hard stop came later, or the release from the switch overrode the new motion.
 <!-- generated:end osc /goHome -->
 
 <!-- osc: /goMark -->
@@ -326,4 +329,5 @@ Move the motor to the MARK position according to the speed profile.
 
 - **v2.2.0**: Judges its direction correctly when the home switch or the limit switch prohibits a motion ([`/setProhibitMotionOnHomeSw`](alarm-settings.md#setprohibitmotiononhomesw), [`/setProhibitMotionOnLimitSw`](alarm-settings.md#setprohibitmotiononlimitsw)): it is the sign of the 22-bit difference to the target, the way the driver goes (the shortest way). The direction was reversed for a target less than 2048 steps away (so a short move away from the switch was refused with `HomeSwActivating` / `LimitSwActivating` and a short move towards it was started), and wrong again beyond 2^21 steps.
 - **v2.2.0**: On a busy motor, the STATUS register is read with GetParam, which does not clear the latched flags. Before, it was read with GetStatus, so the status poll could miss a flag and the report (`/overCurrent`, `/stall`, `/swEvent`, `/uvlo`, ...) was lost.
+- **v2.3.0**: During [`/homing`](homing.md#homing), cancels the homing, as [`/goTo`](motor-control.md#goto) does. The homing state was kept before: `GoUntilTimeout` with a hard stop came later, or the release from the switch overrode the new motion.
 <!-- generated:end osc /goMark -->

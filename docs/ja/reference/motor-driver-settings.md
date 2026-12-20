@@ -42,14 +42,14 @@ title: モータドライバの設定
 
 定電流制御モード（current mode）では、Full-stepから1/16 microstepまでしか使えません。
 
-モータは無励磁でなければなりません。励磁して位置を保っているモータは無励磁ではありません。先に[`/softHiZ`](motor-control.md#softhiz)か[`/hardHiZ`](motor-control.md#hardhiz)を送ってください。そうでないときは`MotorNotHiZ`を返し、何も適用されません。STEP400の電流モードでは、1/16より細かいステップモードに`CommandIgnored`を返します。
+モータは無励磁でなければなりません。励磁して位置を保っているモータは無励磁ではありません。先に[`/softHiZ`](motor-control.md#softhiz)か[`/hardHiZ`](motor-control.md#hardhiz)を送ってください。そうでないときは`MotorNotHiZ`を返し、何も適用されません。STEP400の電流モードでは、1/16より細かいステップモードに`ArgumentOutOfRange`を返します。
 
-0〜7の範囲外の値は拒否されません。8ビットに変換されてから0〜7に制限されます（-1は7、256は0になります）。
+0〜7の範囲外の値には`ArgumentOutOfRange`を返し、何も適用されません。
 
 #### エラー
 
 - `MotorNotHiZ`: ドライバのレジスタのうち、出力が無励磁のときだけ書き込めるものをコマンドが書き込もうとしたが、モータが無励磁ではなかった。励磁して位置を保っているモータは無励磁ではない。先に`/softHiZ`か`/hardHiZ`を送る。何も適用されない。v2.2.0で追加。
-- `CommandIgnored`: コマンドが実行可能なタイミングではない。タイミング参照。値がコマンドの範囲外のときにも送信され、何も適用されない（`/setPositionListReportInterval`のモータIDは255）。
+- `ArgumentOutOfRange`: 値がコマンドの範囲外である。何も適用されない。モータID 255で送ったときは、モータごとに1回送信される（`/setPositionListReportInterval`はモータID 255で1回）。v2.3.0で追加。
 
 #### 初期値
 
@@ -63,6 +63,8 @@ title: モータドライバの設定
 
 - **v2.2.0**: モータは無励磁でなければなりません。そうでないときは`/error/command MotorNotHiZ`を返し、何も適用されません。以前は、ドライバが書き込みを無視する一方で、ファームウェアの変数と保存される設定は新しい値になっていました。
 - **v2.2.0**: STEP400の電流モードでは、1/16より細かいステップモードに`CommandIgnored`を返します（PowerSTEP01の電流モードは1/16までです）。
+- **v2.3.0**: STEP400の電流モードでは、1/16より細かいステップモードには、`CommandIgnored`の代わりに`/error/command ArgumentOutOfRange`を返します。
+- **v2.3.0**: 0〜7の範囲外の値には`/error/command ArgumentOutOfRange`を返し、何も適用されません。以前は、8ビットに変換してから0〜7に制限していました（-1は7、256は0になっていました）。
 <!-- generated:end osc /setMicrostepMode -->
 
 <!-- osc: /getMicrostepMode -->
@@ -170,12 +172,38 @@ title: モータドライバの設定
 
 低速回転時の相電流ひずみ補正を行う閾値を設定します。
 
-返信はありません。値は[`/getLowSpeedOptimizeThreshold`](motor-driver-settings.md#getlowspeedoptimizethreshold)で読み戻してください。
+[`/getLowSpeedOptimizeThreshold`](motor-driver-settings.md#getlowspeedoptimizethreshold)と同じく、`/lowSpeedOptimizeThreshold`を返します。
+
+負の値には`ArgumentOutOfRange`を返し、何も適用されません。範囲を超える値は拒否されず、低速最適化が有効なときはレジスタに976.3step/sが書き込まれ、保存される値は976.5step/sに制限されます。
 
 低速最適化が有効の間は、モータは停止中か無励磁でなければなりません。回転中のモータには`MotorNotStopped`を返し、何も適用されません。
 
+#### 返信
+
+``` { .text .osc-signature }
+/lowSpeedOptimizeThreshold (int)motorID (float)lowSpeedOptimizeThreshold (int)optimizationEnabled
+```
+
+| 引数 | 型 | 範囲 | 説明 |
+| --- | --- | --- | --- |
+| motorID | int | 1-4（STEP400）、1-8（STEP800） | モータのID |
+| lowSpeedOptimizeThreshold | float | 0-976.3 step/s | 低速最適化の閾値 |
+| optimizationEnabled | int |  |  |
+
+`optimizationEnabled`
+
+| 値 | 意味 |
+| --- | --- |
+| 1 | Low speed optimization有効 |
+| 0 | Low speed optimization無効 |
+
+##### 変更
+
+- **v2.2.0**: 第3引数の`optimizationEnabled`は、整数の型タグ`i`（0 / 1）で送信されます。以前は`T` / `F`でした。`T` / `F`を想定しているクライアントは、更新が必要です。
+
 #### エラー
 
+- `ArgumentOutOfRange`: 値がコマンドの範囲外である。何も適用されない。モータID 255で送ったときは、モータごとに1回送信される（`/setPositionListReportInterval`はモータID 255で1回）。v2.3.0で追加。
 - `MotorNotStopped`: 停止中か無励磁のときだけ書き込めるドライバのレジスタをコマンドが書き込もうとしたが、モータが回転していた。何も適用されない。v2.2.0で追加。
 
 #### 初期値
@@ -189,6 +217,9 @@ title: モータドライバの設定
 #### 変更
 
 - **v2.2.0**: 低速最適化が有効の間は、回転中のモータに`/error/command MotorNotStopped`を返し、何も適用されません。
+- **v2.3.0**: 取得のコマンドと同じく、`/lowSpeedOptimizeThreshold`を返します。以前は返信がありませんでした。
+- **v2.3.0**: 負の値には`/error/command ArgumentOutOfRange`を返し、何も適用されません。以前は、最大の速度になっていました。
+- **v2.3.0**: 範囲を超える速度は、使用中の値と保存される値も976.5step/sに制限されます。以前は、指定した値がそのまま使われていました。
 <!-- generated:end osc /setLowSpeedOptimizeThreshold -->
 
 <!-- osc: /getLowSpeedOptimizeThreshold -->
@@ -609,7 +640,7 @@ Low speed optimization thresholdの現在の設定値を取得します。
 指定したモータの現在位置（`ABS_POS`）を指定間隔で自動送信します。0を指定すると無効化され、送信を停止します。  
 いずれかのモータで有効化された場合、`/setPositionListReportInterval`は無効になり自動停止します。
 
-65535を超える間隔には`CommandIgnored`を返し、何も適用されません。負の間隔は、0と同じく通知を無効にします。
+65535を超える間隔には`ArgumentOutOfRange`を返し、何も適用されません。負の間隔は、0と同じく通知を無効にします。
 
 #### 返信
 
@@ -626,7 +657,7 @@ Low speed optimization thresholdの現在の設定値を取得します。
 
 #### エラー
 
-- `CommandIgnored`: コマンドが実行可能なタイミングではない。タイミング参照。値がコマンドの範囲外のときにも送信され、何も適用されない（`/setPositionListReportInterval`のモータIDは255）。
+- `ArgumentOutOfRange`: 値がコマンドの範囲外である。何も適用されない。モータID 255で送ったときは、モータごとに1回送信される（`/setPositionListReportInterval`はモータID 255で1回）。v2.3.0で追加。
 
 #### 初期値
 
@@ -640,6 +671,7 @@ Low speed optimization thresholdの現在の設定値を取得します。
 
 - **v2.2.0**: 65535を超える値には`/error/command CommandIgnored`を返し、何も適用されません。以前は32768以上が負の値として読まれ、通知が止まっていました。負の間隔で通知が止まる点は変わりません。
 - **v2.2.0**: 1つのモータで通知を有効にしたとき（間隔が0より大きいとき）は、保存されている位置リスト通知の間隔も、255の場合と同じように消去されます。以前は、リスト通知から1つのモータの通知に切り替えて保存した設定が、次の起動でリスト通知を再び始め、そのモータの通知を消していました。
+- **v2.3.0**: 65535を超える値には、`CommandIgnored`の代わりに`/error/command ArgumentOutOfRange`を返します。
 <!-- generated:end osc /setPositionReportInterval -->
 
 <!-- osc: /setPositionListReportInterval -->
@@ -661,7 +693,7 @@ Low speed optimization thresholdの現在の設定値を取得します。
 全モータの現在位置（`ABS_POS`）をひとつのリストにまとめたメッセージを指定間隔で自動送信します。0を指定すると無効化され、送信を停止します。  
 このコマンドが有効化される際には`/setPositionReportInterval`はすべての軸で無効になり自動停止します。
 
-65535を超える間隔には、モータID 255で`CommandIgnored`を返し、何も適用されません。負の間隔は、0と同じく通知を無効にします。
+65535を超える間隔には、モータID 255で`ArgumentOutOfRange`を返し、何も適用されません。負の間隔は、0と同じく通知を無効にします。
 
 #### 返信
 
@@ -677,7 +709,7 @@ Low speed optimization thresholdの現在の設定値を取得します。
 
 #### エラー
 
-- `CommandIgnored`: コマンドが実行可能なタイミングではない。タイミング参照。値がコマンドの範囲外のときにも送信され、何も適用されない（`/setPositionListReportInterval`のモータIDは255）。
+- `ArgumentOutOfRange`: 値がコマンドの範囲外である。何も適用されない。モータID 255で送ったときは、モータごとに1回送信される（`/setPositionListReportInterval`はモータID 255で1回）。v2.3.0で追加。
 
 #### 初期値
 
@@ -690,6 +722,7 @@ Low speed optimization thresholdの現在の設定値を取得します。
 #### 変更
 
 - **v2.2.0**: 65535を超える値には`/error/command CommandIgnored 255`を返し、何も適用されません。以前は32768以上が負の値として読まれ、通知が止まっていました。負の間隔で通知が止まる点は変わりません。
+- **v2.3.0**: 65535を超える値には、`CommandIgnored`の代わりに`/error/command ArgumentOutOfRange 255`を返します。
 <!-- generated:end osc /setPositionListReportInterval -->
 
 ## デバッグ {#debug}
@@ -802,7 +835,7 @@ STEP400のみ。
 
 #### 説明
 
-モータドライバ（PowerSTEP01/L6470）のCONFIGレジスタを取得します。CONFIGレジスタにはモータやアラーム、スイッチの状態などが含まれます。
+モータドライバ（PowerSTEP01/L6470）のCONFIGレジスタを取得します。
 
 CONFIGレジスタにはモータドライバの各種設定が収められています。詳細についてはモータドライバのデータシートを参照してください。
 
@@ -840,13 +873,14 @@ CONFIGレジスタにはモータドライバの各種設定が収められて�
 
 #### エラー
 
-- `CommandIgnored`: コマンドが実行可能なタイミングではない。タイミング参照。値がコマンドの範囲外のときにも送信され、何も適用されない（`/setPositionListReportInterval`のモータIDは255）。
+- `CommandIgnored`: コマンドが実行可能なタイミングではない（モータやドライバの状態がコマンドを拒否した）。タイミング参照。
 
 #### 変更
 
 - **v2.2.0**: 電磁ブレーキが有効なときは、ブレーキが保持されている間か`/free`の後だけ受け付けます。それ以外では`/error/command CommandIgnored`を返します。以前は、ブレーキを解放したままドライバを無励磁にしていました。
 - **v2.2.0**: 受け付けたときは、保留中の動作（BUSYフラグが下りるのを待つ`/goTo`など、原点復帰、サーボモード）を取り消します。ブレーキが無効なモータでも同じです。拒否されたコマンド（`CommandIgnored`）は、何も取り消しません。
 - **v2.2.0**: リセット後に再び適用される設定には、Rawコマンドで設定したもの（[`/setAccRaw`](speed-profile.md#setaccraw)を参照）も含まれます。
+- **v2.3.0**: USBシリアルの`{`で書き込んだ値は、このコマンドでは反映されません。再起動の後に反映されます。以前は、新しいモータの設定をドライバに書き込んでいました。
 <!-- generated:end osc /resetMotorDriver -->
 
 <!-- osc: /getStatusList -->

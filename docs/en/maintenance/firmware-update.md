@@ -20,7 +20,7 @@ There are two ways:
 Send [`/getVersion`](../reference/system-settings.md#getversion) to the board. The reply has the name, the version and the build date of the firmware. For example:
 
 ```
-/version "STEP800_R1_UNIVERSAL 2.2.0 Oct 20 2026 10:00:00"
+/version "STEP800_R1_UNIVERSAL 2.3.0 Dec 16 2026 10:00:00"
 ```
 
 ### Over USB {#usb}
@@ -30,8 +30,8 @@ Connect the board to the computer with a USB Type-C cable, open a serial monitor
 ```
 -------------- Firmware --------------
 Firmware name : STEP800_R1_UNIVERSAL
-Firmware version : 2.2.0
-Compile date : Oct 20 2026, 10:00:00
+Firmware version : 2.3.0
+Compile date : Dec 16 2026, 10:00:00
 ```
 
 See [Diagnosis via USB serial port](usb-serial-diagnosis.md#status) for the rest.

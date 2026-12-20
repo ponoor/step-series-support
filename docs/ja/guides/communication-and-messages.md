@@ -57,15 +57,15 @@ ARPに一度も答えない送信先（例えば誤った送信先のアドレ�
 | 場合 | エラー |
 | --- | --- |
 | コマンドに必要な数より引数が少ない | [`/error/osc`](../reference/automatically-sent-messages.md#error-osc) `MissingArgument` |
-| 型が違う引数（数値の代わりの文字列、NaNや無限大、`/setConfigName`に文字列以外） | `/error/osc` `WrongDataType` |
+| 型が違う引数（数値の代わりの文字列、NaNや無限大、`/setConfigName`に文字列以外、v2.3.0からは整数の引数に32ビット整数の範囲外の小数） | `/error/osc` `WrongDataType` |
 | ボードにないモータID（ボードのモータでも255でもない値）、または0〜255の範囲外のモータID | [`/error/command`](../reference/automatically-sent-messages.md#error-command) `MotorIdNotMatch`（送ったモータIDつき） |
-| コマンドの範囲外の値 | `/error/command` `CommandIgnored` |
+| コマンドの範囲外の値 | `/error/command` `ArgumentOutOfRange`（v2.3.0から）。モータID 255で送ったときは、モータごとに、そのモータのIDつきで1回送信される。[`/setPositionListReportInterval`](../reference/motor-driver-settings.md#setpositionlistreportinterval)は255で1回 |
 | 512バイトを超えるパケット、または16個を超える引数 | `/error/osc` `OscSyntaxError` |
 
-v2.2.0より前は、引数の不足や型違いは0として適用されていました。例えば、`/setKval 1`は、そのモータのKVALをすべて0にしていました。
+v2.2.0より前は、引数の不足や型違いは0として適用されていました。たとえば、`/setKval 1`は、そのモータのKVALをすべて0にしていました。v2.3.0より前は、範囲外の値に、`CommandIgnored`を返すコマンドと、最大値の次を0として数え直したり、ビットを切り捨てたりして適用するコマンド（たとえば`/setMicrostepMode 8`は1/128になった）がありました。[変更履歴](../maintenance/changelog.md#v2-3-0-arguments)をご覧ください。
 
 - コマンドに必要な数を超える引数は無視されます。
-- 範囲外の値を拒否せずに、制限したり、最大値の次を0として数え直したりするコマンドがあります。どれかは各コマンドのリファレンスに載せています。[共通の決まり: ボードへ送信するメッセージ](../reference/index.md#messages-to-the-board)もご覧ください。
+- 範囲外の値を拒否せずに、制限したり、切り捨てたり（たとえば位置をドライバの22ビットに）するコマンドがあります。どれかは各コマンドのリファレンスに載せています。[共通の決まり: ボードへ送信するメッセージ](../reference/index.md#messages-to-the-board)もご覧ください。
 - 整数と浮動小数点数は、受信時に相互に変換されます。**論理値は、整数の0か1で送ってください**（型タグ`i`）。STEPシリーズの仕様で、ボードも論理値をいつもこの形で送ります。ボードは、数値（0より大きい整数、または1.0以上の浮動小数点数が真）と、OSCの論理値True・Falseも受け付けます。
 - OSCバンドルには対応していません。
 
@@ -74,7 +74,9 @@ v2.2.0より前は、引数の不足や型違いは0として適用されてい�
 エラーを通知するメッセージは2つあります。
 
 - [`/error/osc`](../reference/automatically-sent-messages.md#error-osc): メッセージそのものが使えなかったとき。引数の不足、型違い、構文のエラー、ボードが知らないアドレス（`MessageNotMatch`）です。
-- [`/error/command`](../reference/automatically-sent-messages.md#error-command): メッセージは理解できたが、コマンドを実行できなかった、または適用されなかったとき。モータの状態が許さない（`MotorNotHiZ`、`BrakeEngaged`、`InServoMode`など）、値が範囲外、モータIDがない、タイムアウトした、などです。
+- [`/error/command`](../reference/automatically-sent-messages.md#error-command): メッセージは理解できたが、コマンドを実行できなかった、または適用されなかったとき。モータの状態が許さない（`MotorNotHiZ`、`BrakeEngaged`、`InServoMode`など。そのほかにモータやドライバの状態が拒否したときは`CommandIgnored`）、値が範囲外（`ArgumentOutOfRange`）、モータIDがない、タイムアウトした、などです。
+
+エラー名を文字列で比べているアプリケーションは、`ArgumentOutOfRange`（v2.3.0から）を扱う必要があります。以前は、これらの値の多くに`CommandIgnored`が返されていました。
 
 [`/reportError`](../reference/system-settings.md#reporterror)を0にすると、ボードはどちらも送りません。エラーの一覧は[自動送信されるメッセージ](../reference/automatically-sent-messages.md#error-command)に、コマンドごとのエラーは各コマンドのリファレンスに載せています。
 
@@ -90,12 +92,12 @@ USBシリアルポートで、送信先のMACアドレスなど、接続の詳�
 
 | コマンド | 引数 | 説明 |
 | --- | --- | --- |
-| [`/setDestIp`](../reference/system-settings.md#setdestip) | - | モータの状態に変化があったときに通知するメッセージや、問い合わせへ返信するメッセージなどの送り先IPアドレス（`destIp`）を指定します。このメッセージを送信したIPアドレスを`destIp`に設定します。 |
+| [`/setDestIp`](../reference/system-settings.md#setdestip) | - | モータの状態に変化があったときに通知するメッセージや、問い合わせへ返信するメッセージなどの送り先IPアドレス（`destIp`）を指定します。このメッセージを送信したIPアドレスを`destIp`に設定します。このアドレスは保存されません。`/saveConfig`は、ファイルの`destIp`をそのまま残します。 |
 | [`/getVersion`](../reference/system-settings.md#getversion) | - | 本体に書き込まれているファームウェアのバージョン情報を返します。 |
 | [`/getConfigName`](../reference/system-settings.md#getconfigname) | - | `/configName`を返します。設定名、microSDカードを使えたか、設定ファイルを開けたか・解析できたか、設定ファイルのパスが含まれます。 |
 | [`/reportError`](../reference/system-settings.md#reporterror) | (bool)enable | `/error/command`および`/error/osc`メッセージの自動送信の有効/無効を切り替えます。 |
 | [`/setConfigName`](../reference/system-settings.md#setconfigname) | (string)configName | ボードに保存される設定名を設定します。設定を見分けるためにユーザが自由に編集できるラベルで、ディスク上のファイル名とは別のものです。 |
-| [`/saveConfig`](../reference/system-settings.md#saveconfig) | - | 使用中の設定を、JSONファイルとしてmicroSDカードに保存します。保存先は、起動時に読み込んだファイルです。ファイルを読み込まなかったときは`/config.txt`です。USBシリアルの`F<path>`で、保存先のパスを変えられます。 |
+| [`/saveConfig`](../reference/system-settings.md#saveconfig) | - | 設定を、JSONファイルとしてmicroSDカードに保存します。保存先は、起動時に読み込んだファイルです。ファイルを読み込まなかったときは`/config.txt`です。USBシリアルの`F<path>`で、保存先のパスを変えられます。指定できるのは、ボードが起動時に読み込む名前だけです: `/config.txt`か、ルートフォルダにあって名前が`.`で始まらない`*.json`ファイル（63バ |
 | [`/resetDevice`](../reference/system-settings.md#resetdevice) | - | ボード全体をリセットします。ボード上のRESETスイッチを押した場合と同じ動作です。 |
 | [`/setPositionReportInterval`](../reference/motor-driver-settings.md#setpositionreportinterval) | (int)motorID (int)interval | 指定したモータの現在位置（`ABS_POS`）を指定間隔で自動送信します。0を指定すると無効化され、送信を停止します。 |
 | [`/setPositionListReportInterval`](../reference/motor-driver-settings.md#setpositionlistreportinterval) | (int)interval | 全モータの現在位置（`ABS_POS`）をひとつのリストにまとめたメッセージを指定間隔で自動送信します。0を指定すると無効化され、送信を停止します。 |

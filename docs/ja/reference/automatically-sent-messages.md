@@ -69,7 +69,7 @@ title: 自動送信されるメッセージ
 | --- | --- |
 | MessageNotMatch | 該当するコマンドがない。 |
 | OscSyntaxError | OSCのフォーマットが規格に沿っていなかった。512バイトを超えるパケットと、16個を超える引数を持つメッセージにも送信される。**v2.2.0**: 512バイトを超えるパケットと、16個を超える引数を持つメッセージにも送信されます。 |
-| WrongDataType | OSCメッセージの引数の型が異なっている: 数値の位置に文字列、NaN、無限大、または`/setConfigName`に文字列以外。何も適用されない。**v2.2.0**: 何も適用されません。以前は、このような引数は0として適用されていました。 |
+| WrongDataType | OSCメッセージの引数の型が異なっている: 数値の位置に文字列、NaN、無限大、`/setConfigName`に文字列以外、または整数の引数に32ビット整数の範囲外のfloat。何も適用されない。**v2.2.0**: 何も適用されません。以前は、このような引数は0として適用されていました。**v2.3.0**: 整数の引数に32ビット整数の範囲外のfloatを指定すると、`WrongDataType`で拒否します。 |
 | MissingArgument | メッセージの引数の数が、コマンドに必要な数より少なかった。何も適用されない。v2.2.0で追加。 |
 
 #### 説明
@@ -84,6 +84,7 @@ title: 自動送信されるメッセージ
 - **v2.2.0**: `WrongDataType`は、型の誤った引数（数値の位置の文字列、NaN、無限大、`/setConfigName`の文字列以外）に対して返され、何も適用されません。以前は、その引数が0として適用されていました。
 - **v2.2.0**: 512バイトを超えるパケットと、16個を超える引数を持つメッセージには、`OscSyntaxError`を返します。
 - **v2.2.0**: 以前のOSCライブラリがアドレスパターンの末尾を越えて読んでいた一部の特殊なケース（たとえば`{...}`のリストの後ろに文字が続く場合）では、マッチの結果が以前と異なることがあります。
+- **v2.3.0**: 整数の引数に32ビット整数の範囲外のfloatを指定すると、`WrongDataType`で拒否します。
 <!-- generated:end osc-message /error/osc -->
 
 <!-- osc-message: /error/command -->
@@ -101,7 +102,7 @@ title: 自動送信されるメッセージ
 
 | 値 | 意味 |
 | --- | --- |
-| CommandIgnored | コマンドが実行可能なタイミングではない。タイミング参照。値がコマンドの範囲外のときにも送信され、何も適用されない（`/setPositionListReportInterval`のモータIDは255）。 |
+| CommandIgnored | コマンドが実行可能なタイミングではない（モータやドライバの状態がコマンドを拒否した）。タイミング参照。 |
 | MotorIdNotMatch | モータIDが適切でない値になっている。0〜255の範囲外のモータIDは、送信された値のまま返される。**v2.2.0**: 0〜255の範囲外のモータIDは、送信された値のまま返されます。以前は、257と511が1と255として読まれていました。 |
 | BrakeEngaged | 電磁ブレーキが効いた状態のままモーションコマンドを送信した。ブレーキが保持されている間、解放中、保持への移行中の`/enableServoMode 1`と`/homing`でも送信される（停止処理中と`/free`の後は除く）。 |
 | HomeSwActivating | HOMEスイッチがオンの状態から原点復帰方向に移動しようとした。HOMEスイッチがすでにオンのときの`/goUntil`と`/goUntilRaw`でも送信される。**v2.2.0**: `/goUntil`と`/goUntilRaw`が、HOMEスイッチがすでにオンのときに送信します。以前は`HomeSwActivated`として送信されていました。 |
@@ -114,6 +115,7 @@ title: 自動送信されるメッセージ
 | ServoModeCancelledOnHiZ | サーボモード中に、ドライバのアラーム（過電流、過熱、電源電圧の低下）で無励磁になった結果、サーボモードを取り消した。`/enableServoMode 1`でもう一度有効にする。v2.2.0で追加。 |
 | MotorNotHiZ | ドライバのレジスタのうち、出力が無励磁のときだけ書き込めるものをコマンドが書き込もうとしたが、モータが無励磁ではなかった。励磁して位置を保っているモータは無励磁ではない。先に`/softHiZ`か`/hardHiZ`を送る。何も適用されない。v2.2.0で追加。 |
 | MotorNotStopped | 停止中か無励磁のときだけ書き込めるドライバのレジスタをコマンドが書き込もうとしたが、モータが回転していた。何も適用されない。v2.2.0で追加。 |
+| ArgumentOutOfRange | 値がコマンドの範囲外である。何も適用されない。モータID 255で送ったときは、モータごとに1回送信される（`/setPositionListReportInterval`はモータID 255で1回）。v2.3.0で追加。 |
 
 #### 説明
 
@@ -125,9 +127,11 @@ title: 自動送信されるメッセージ
 #### 変更
 
 - **v2.2.0**: 新しいエラー: `BrakeReleaseFailed`、`BrakeEngagedOnHiZ`、`ServoModeCancelledOnHiZ`（電磁ブレーキとサーボモード）、`MotorNotHiZ`と`MotorNotStopped`（特定の状態でしか書き込めないレジスタ）。いずれも[`/reportError`](system-settings.md#reporterror)に従います。
-- **v2.2.0**: `CommandIgnored`は、値がコマンドの範囲外のときにも返され、何も適用されません: 65535を超える[`/setPositionReportInterval`](motor-driver-settings.md#setpositionreportinterval)と[`/setPositionListReportInterval`](motor-driver-settings.md#setpositionlistreportinterval)（リストは255）、0未満の[`/setGoUntilTimeout`](homing.md#setgountiltimeout)と[`/setReleaseSwTimeout`](homing.md#setreleaseswtimeout)、0〜3の範囲外のフルステップまたは0〜127の範囲外のマイクロステップの[`/setElPos`](position-management.md#setelpos)、負のゲインの[`/setServoParam`](servo-mode_reference.md#setservoparam)、0〜65535の範囲外の[`/setBrakeTransitionDuration`](brake.md#setbraketransitionduration)、127を超えるTON_MINまたはTOFF_MINの[`/setDecayModeParam`](voltage-and-current-mode-settings.md#setdecaymodeparam)。
+- **v2.2.0**: `CommandIgnored`は、値がコマンドの範囲外のときにも返され、何も適用されません: 65535を超える[`/setPositionReportInterval`](motor-driver-settings.md#setpositionreportinterval)と[`/setPositionListReportInterval`](motor-driver-settings.md#setpositionlistreportinterval)（[`/setPositionListReportInterval`](motor-driver-settings.md#setpositionlistreportinterval)では、モータID 255でエラーを返します）、0未満の[`/setGoUntilTimeout`](homing.md#setgountiltimeout)と[`/setReleaseSwTimeout`](homing.md#setreleaseswtimeout)、0〜3の範囲外のフルステップまたは0〜127の範囲外のマイクロステップの[`/setElPos`](position-management.md#setelpos)、負のゲインの[`/setServoParam`](servo-mode_reference.md#setservoparam)、0〜65535の範囲外の[`/setBrakeTransitionDuration`](brake.md#setbraketransitionduration)、127を超えるTON_MINまたはTOFF_MINの[`/setDecayModeParam`](voltage-and-current-mode-settings.md#setdecaymodeparam)。
 - **v2.2.0**: `MotorIdNotMatch`は、0〜255の範囲外のモータIDに対して、送信された値とともに返されます。以前は、257と511が1と255として読まれていました。
 - **v2.2.0**: `HomeSwActivating`は、HOMEスイッチがオンのときの`/goUntil`と`/goUntilRaw`が返します。以前は`HomeSwActivated`として送信され、今は他のコマンドのエラーと同じように`/reportError`に従います。
+- **v2.3.0**: 新しいエラー`ArgumentOutOfRange`を追加しました。値がコマンドの範囲外のときに返します。次のコマンドでは、`CommandIgnored`の代わりに返します: [`/setPositionReportInterval`](motor-driver-settings.md#setpositionreportinterval)、[`/setPositionListReportInterval`](motor-driver-settings.md#setpositionlistreportinterval)（モータIDは255のまま）、[`/setDecayModeParam`](voltage-and-current-mode-settings.md#setdecaymodeparam)、[`/setGoUntilTimeout`](homing.md#setgountiltimeout)、[`/setReleaseSwTimeout`](homing.md#setreleaseswtimeout)、[`/setServoParam`](servo-mode_reference.md#setservoparam)、[`/setElPos`](position-management.md#setelpos)、[`/setBrakeTransitionDuration`](brake.md#setbraketransitionduration)、電流モードで1/16より細かい[`/setMicrostepMode`](motor-driver-settings.md#setmicrostepmode)。モータID 255のときは、モータごとにそのモータIDで送信します（`CommandIgnored`は255で1回だけ送信していました。`/setMicrostepMode`は以前から、電流モードのモータごとに送信していました）。モータやドライバの状態がコマンドを拒否した場合は、これまでどおり`CommandIgnored`を返します。
+- **v2.3.0**: これまで別の値に置き換わっていた範囲外の値を、`ArgumentOutOfRange`で拒否します: 0〜7の範囲外の[`/setMicrostepMode`](motor-driver-settings.md#setmicrostepmode)、レジスタの範囲外の[`/setOverCurrentThreshold`](alarm-settings.md#setovercurrentthreshold)と[`/setStallThreshold`](alarm-settings.md#setstallthreshold)、レジスタの幅を超える値を指定した6つのRawのスピードプロファイルのコマンド、負の速度を指定した[`/setMaxSpeed`](speed-profile.md#setmaxspeed)、[`/setMinSpeed`](speed-profile.md#setminspeed)、[`/setFullstepSpeed`](speed-profile.md#setfullstepspeed)、[`/setLowSpeedOptimizeThreshold`](motor-driver-settings.md#setlowspeedoptimizethreshold)、[`/setSpeedProfile`](speed-profile.md#setspeedprofile)。
 <!-- generated:end osc-message /error/command -->
 
 ## 状態の通知 {#notification-of-state}

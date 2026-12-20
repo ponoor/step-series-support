@@ -57,15 +57,15 @@ The board checks the arguments of a command before it applies the command. When 
 | Case | Error |
 | --- | --- |
 | Fewer arguments than the command needs | [`/error/osc`](../reference/automatically-sent-messages.md#error-osc) `MissingArgument` |
-| An argument of the wrong type (a string where a number is needed, NaN or infinity, or a non-string for `/setConfigName`) | `/error/osc` `WrongDataType` |
+| An argument of the wrong type (a string where a number is needed, NaN or infinity, a non-string for `/setConfigName`, or, from v2.3.0, a float outside the 32-bit integer range for an integer argument) | `/error/osc` `WrongDataType` |
 | A motor ID that the board does not have (not a motor of the board, and not 255), or outside 0-255 | [`/error/command`](../reference/automatically-sent-messages.md#error-command) `MotorIdNotMatch`, with the motor ID that was sent |
-| A value outside the range of the command | `/error/command` `CommandIgnored` |
+| A value outside the range of the command | `/error/command` `ArgumentOutOfRange` (from v2.3.0). With the motor ID 255, it is sent once for each motor, with the ID of the motor; [`/setPositionListReportInterval`](../reference/motor-driver-settings.md#setpositionlistreportinterval) sends it once with 255 |
 | A packet larger than 512 bytes, or more than 16 arguments | `/error/osc` `OscSyntaxError` |
 
-Before v2.2.0, missing arguments and arguments of the wrong type were applied as 0. For example `/setKval 1` set every KVAL of the motor to 0.
+Before v2.2.0, missing arguments and arguments of the wrong type were applied as 0. For example `/setKval 1` set every KVAL of the motor to 0. Before v2.3.0, a value outside the range was answered with `CommandIgnored` by some commands, and was applied by others after it wrapped around or was masked (for example `/setMicrostepMode 8` set 1/128); see the [changelog](../maintenance/changelog.md#v2-3-0-arguments).
 
 - Arguments beyond the ones that a command needs are ignored.
-- Some commands do not reject a value outside the range but limit it or wrap it around. The reference of each command says which; see also the [Common rules: Messages to the board](../reference/index.md#messages-to-the-board).
+- Some commands do not reject a value outside the range but limit it or truncate it (for example a position to the 22 bits of the driver). The reference of each command says which; see also the [Common rules: Messages to the board](../reference/index.md#messages-to-the-board).
 - An integer and a floating-point number are converted into each other. **Send a logical value as the integer 0 or 1** (type tag `i`); that is how the STEP Series defines it, and the board always sends logical values this way. The board also accepts a number (an integer greater than 0, or a float of 1.0 or more, is true) and the OSC values True and False.
 - OSC bundles are not supported.
 
@@ -74,7 +74,9 @@ Before v2.2.0, missing arguments and arguments of the wrong type were applied as
 Two messages report errors:
 
 - [`/error/osc`](../reference/automatically-sent-messages.md#error-osc): the message itself could not be used: a missing argument, a wrong type, a syntax error, or an address that the board does not know (`MessageNotMatch`).
-- [`/error/command`](../reference/automatically-sent-messages.md#error-command): the message was understood, but the command could not be executed or was not applied: the state of the motor does not allow it (`MotorNotHiZ`, `BrakeEngaged`, `InServoMode`, ...), a value was out of the range, a motor ID did not exist, a timeout elapsed.
+- [`/error/command`](../reference/automatically-sent-messages.md#error-command): the message was understood, but the command could not be executed or was not applied: the state of the motor does not allow it (`MotorNotHiZ`, `BrakeEngaged`, `InServoMode`, ...; `CommandIgnored` when the state of the motor or the driver refuses it in another way), a value was out of the range (`ArgumentOutOfRange`), a motor ID did not exist, a timeout elapsed.
+
+An application that compares the error names as strings must know `ArgumentOutOfRange` (from v2.3.0): before, many of these values were answered with `CommandIgnored`.
 
 With [`/reportError`](../reference/system-settings.md#reporterror) set to 0, the board sends neither of them. The list of the errors is in [Automatically sent messages](../reference/automatically-sent-messages.md#error-command), and the errors of a command are listed in its reference.
 
@@ -95,7 +97,7 @@ The USB serial port shows the MAC address of the destination and more about the 
 | [`/getConfigName`](../reference/system-settings.md#getconfigname) | - | Returns `/configName`: the configuration name, whether the microSD card could be used, whether a configuration file was opened and parsed, and the path of the file. |
 | [`/reportError`](../reference/system-settings.md#reporterror) | (bool)enable | Enables or disables the automatic message notification for `/error/command` and `/error/osc`. |
 | [`/setConfigName`](../reference/system-settings.md#setconfigname) | (string)configName | Sets the configuration name stored in the device. |
-| [`/saveConfig`](../reference/system-settings.md#saveconfig) | - | Saves the current running configuration to the microSD card as a JSON file. |
+| [`/saveConfig`](../reference/system-settings.md#saveconfig) | - | Saves the settings to the microSD card as a JSON file. |
 | [`/resetDevice`](../reference/system-settings.md#resetdevice) | - | Resets the entire device. |
 | [`/setPositionReportInterval`](../reference/motor-driver-settings.md#setpositionreportinterval) | (int)motorID (int)interval | Send the current position (`ABS_POS`) of the specified motor with the specified interval. |
 | [`/setPositionListReportInterval`](../reference/motor-driver-settings.md#setpositionlistreportinterval) | (int)interval | Send a single message with a list of the current position (`ABS_POS`) of all motors with the specified interval. |

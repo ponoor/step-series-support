@@ -85,7 +85,7 @@ While the motor is turning, the driver ignores the command and the board replies
 - `HomeSwActivating`: Movement from home switch position towards the origin point. Also sent by `/goUntil` and `/goUntilRaw` when the home switch is already activated. **v2.2.0**: Sent by `/goUntil` and `/goUntilRaw` when the home switch is already activated. It was sent as `HomeSwActivated` before.
 - `LimitSwActivating`: Movement from limit switch position towards the opposite direction from origin.
 - `InServoMode`: Received a command which can not be executed while servo mode. **v2.2.0**: Also sent for `/goUntil`, `/goUntilRaw` and `/releaseSw`.
-- `CommandIgnored`: The command is currently not executable. Also refer Timing section. Also sent when a value is outside the range of the command; nothing is applied (the motor ID is 255 for `/setPositionListReportInterval`).
+- `CommandIgnored`: The command is currently not executable: the state of the motor or the driver refuses it. Also refer Timing section.
 
 #### See also
 
@@ -182,6 +182,7 @@ A position outside the range is not rejected. A position above 4,194,303 is limi
 #### Changes
 
 - **v2.2.0**: On a busy motor, the STATUS register is read with GetParam, which does not clear the latched flags. Before, it was read with GetStatus, so the status poll could miss a flag and the report (`/overCurrent`, `/stall`, `/swEvent`, `/uvlo`, ...) was lost.
+- **v2.3.0**: During [`/homing`](homing.md#homing), cancels the homing, as [`/goTo`](motor-control.md#goto) does. The homing state was kept before: `GoUntilTimeout` with a hard stop came later, or the release from the switch overrode the new motion.
 <!-- generated:end osc /goToDir -->
 
 ## Stops {#stops}
@@ -534,6 +535,10 @@ Same as [`/goToDir`](motor-control.md#gotodir) for two motors. A position outsid
 #### See also
 
 [`/goToDir`](motor-control.md#gotodir)
+
+#### Changes
+
+- **v2.3.0**: During [`/homing`](homing.md#homing), cancels the homing, as [`/goTo`](motor-control.md#goto) does. The homing state was kept before: `GoUntilTimeout` with a hard stop came later, or the release from the switch overrode the new motion.
 <!-- generated:end osc /combine/goToDir -->
 
 <!-- osc: /combine/softStop -->

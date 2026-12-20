@@ -25,16 +25,16 @@ title: トラブルシューティング
 
 v2.1.0までのファームウェアでは、同じIPアドレスの別のPC（または別のネットワークアダプタ）に替えると、ボードは古いPCのMACアドレスに送り続けます。コマンドは効きますが、返信もレポートも届かず、`/setDestIp`を送っても直りません。ボードを再起動するか、別のIPアドレスから先に`/setDestIp`を送ってから、元のIPアドレスで送り直してください。
 
-v2.2.0では、新しいPCから`/setDestIp`を送ります。古いPCの最後のパケットから、1.5s以上あけてください。[`/setDestIp`を送るとき](../guides/communication-and-messages.md#when)をご覧ください。
+v2.2.0からは、新しいPCから`/setDestIp`を送ります。古いPCの最後のパケットから、1.5s以上あけてください。[`/setDestIp`を送るとき](../guides/communication-and-messages.md#when)をご覧ください。
 
-### 設定を保存したら返信が止まった、または最初から送ってくる {#after-save}
+### 設定を保存したら返信が止まった、または最初から送ってくる（ファームウェアv2.2.0） {#after-save}
 
-v2.2.0では、設定`canSendMsgBeforeDestIp`は、「`/setDestIp`を受信したか」と同じ値です。
+これはファームウェアv2.2.0だけで起き、v2.3.0で直っています。ファームウェアを更新してください（[ファームウェアの更新](firmware-update.md)）。v2.2.0では、設定`canSendMsgBeforeDestIp`は、「`/setDestIp`を受信したか」と同じ値です。
 
 - `/setDestIp`を受信したあとに設定を保存する（`/saveConfig`、またはブラウザ設定ツールの**Save to SD**）と、保存したファイルに`true`が書かれます。次の起動から、ボードは`/setDestIp`を受信する前からメッセージを送ります。
 - ツールで`false`を書き込むと、使用中の値も`false`になり、`/setDestIp`を送り直すまで、ボードは返信を送りません。
 
-保存したあとは`/setDestIp`を送り直し、保存したファイルの値を確かめてください。[`network.canSendMsgBeforeDestIp`](../connections/configuration-items.md#network-cansendmsgbeforedestip)と[使用中の値と保存された値](../connections/how-settings-work.md#saved-values)をご覧ください。
+v2.2.0では、保存したあとに`/setDestIp`を送り直し、保存したファイルの値を確かめてください。v2.2.0で保存したファイルには、v2.3.0に更新したあとも`true`が残っていることがあります。ファイルの値を確かめ、`/setDestIp`の前にボードが送らないようにしたいときは、直してください。[`network.canSendMsgBeforeDestIp`](../connections/configuration-items.md#network-cansendmsgbeforedestip)をご覧ください。
 
 ## 設定とカード {#settings}
 
@@ -66,6 +66,10 @@ ChromeまたはEdgeと、データ通信ができるUSBケーブルを使い、�
 - **コマンドに`/error/command`が返ってくる。** エラーが理由を示します。たとえば、`BrakeEngaged`（ブレーキが解放されていない）、`MotorNotHiZ`、`MotorNotStopped`、`InServoMode`です。[`/error/command`](../reference/automatically-sent-messages.md#error-command)と[エラー](../guides/communication-and-messages.md#errors)をご覧ください。動作を始める条件は[動作開始条件](../reference/index.md#motion-start-condition)に、ブレーキの場合は[電磁ブレーキ](../guides/electromagnetic-brake.md#commands)にあります。エラーが届かないときは、[`/reportError`](../reference/system-settings.md#reporterror)で`/error/command`と`/error/osc`の送信をオフにしていないか確認してください。
 - **スイッチが動作を禁止している。** [スイッチによる動作の禁止](../guides/alarms-and-protection.md#switches)をご覧ください。
 - **ドライバが自分で無励磁になった**（過電流、過熱、電源電圧の低下）。[ドライバが自分で無励磁になったとき](../guides/alarms-and-protection.md#hiz-by-itself)をご覧ください。
+
+### 再起動すると原点復帰が逆の方向に動く（ファームウェアv2.1.0とv2.2.0） {#homing-direction}
+
+ファームウェアv2.1.0とv2.2.0では、原点復帰の方向の正転（ファイルの`homingDirection`が`true`。`/saveConfig`とブラウザ設定ツールはこの形で書きます）が、次の起動で逆転方向として読まれていました。[`/setHomingDirection`](../reference/homing.md#sethomingdirection)で設定した値は、再起動までは効きます。v2.3.0で直っているので、ファームウェアを更新してください。古いファームウェアでは、ファイルに`true`の代わりに`1`と書くか、起動のたびに`/setHomingDirection`を送ってください。
 
 ## ボードとファームウェア {#board}
 

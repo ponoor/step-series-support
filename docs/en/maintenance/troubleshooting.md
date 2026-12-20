@@ -25,16 +25,16 @@ The commands may work, but nothing comes back. Check these points:
 
 With firmware up to v2.1.0, when another PC (or another network adapter) with the same IP address replaces the PC, the board keeps sending to the MAC address of the old one. The commands work, but no reply and no report arrives, and `/setDestIp` does not repair it. Restart the board, or send `/setDestIp` from another IP address first and then send again from the original IP address.
 
-With v2.2.0, send `/setDestIp` from the new PC. Wait at least 1.5 s after the last packet of the old one. See [When to send `/setDestIp`](../guides/communication-and-messages.md#when).
+From v2.2.0, send `/setDestIp` from the new PC. Wait at least 1.5 s after the last packet of the old one. See [When to send `/setDestIp`](../guides/communication-and-messages.md#when).
 
-### Replies stopped after saving the configuration, or come from the start {#after-save}
+### Replies stopped after saving the configuration, or come from the start (firmware v2.2.0) {#after-save}
 
-In v2.2.0, the setting `canSendMsgBeforeDestIp` has the same value as "`/setDestIp` has been received":
+This happens with firmware v2.2.0 only, and is fixed in v2.3.0: update the firmware ([Firmware update](firmware-update.md)). In v2.2.0, the setting `canSendMsgBeforeDestIp` has the same value as "`/setDestIp` has been received":
 
 - After you save the configuration (`/saveConfig`, or **Save to SD** of the browser configuration tool) when `/setDestIp` has been received, the saved file has `true`. From the next start, the board sends messages before it receives `/setDestIp`.
 - When the tool writes `false`, the running value also becomes `false`, and the board sends no reply until you send `/setDestIp` again.
 
-Send `/setDestIp` again after you save, and check the value in the saved file. See [`network.canSendMsgBeforeDestIp`](../connections/configuration-items.md#network-cansendmsgbeforedestip) and [Running values and saved values](../connections/how-settings-work.md#saved-values).
+With v2.2.0, send `/setDestIp` again after you save, and check the value in the saved file. A file saved with v2.2.0 can still have `true` after the update to v2.3.0: check the value in the file, and correct it if you do not want the board to send before `/setDestIp`. See [`network.canSendMsgBeforeDestIp`](../connections/configuration-items.md#network-cansendmsgbeforedestip).
 
 ## Settings and the card {#settings}
 
@@ -66,6 +66,10 @@ Use Chrome or Edge, a USB cable for data, and check the list of the serial ports
 - **The command is answered with `/error/command`.** The error tells the reason: for example `BrakeEngaged` (the brake is not released), `MotorNotHiZ`, `MotorNotStopped` or `InServoMode`. See [`/error/command`](../reference/automatically-sent-messages.md#error-command) and [Errors](../guides/communication-and-messages.md#errors). The conditions for the start of a motion are in [the motion start condition](../reference/index.md#motion-start-condition), and for the brake in [Electromagnetic brake](../guides/electromagnetic-brake.md#commands). If you do not get the error, check that the sending of `/error/command` and `/error/osc` is not switched off with [`/reportError`](../reference/system-settings.md#reporterror).
 - **A switch prohibits the motion.** See [Switches that prohibit a motion](../guides/alarms-and-protection.md#switches).
 - **The driver went HiZ by itself** (overcurrent, overtemperature, undervoltage). See [When the driver goes HiZ by itself](../guides/alarms-and-protection.md#hiz-by-itself).
+
+### Homing runs in the other direction after a restart (firmware v2.1.0 and v2.2.0) {#homing-direction}
+
+With firmware v2.1.0 and v2.2.0, the forward homing direction (`homingDirection` `true` in the file, as `/saveConfig` and the browser configuration tool write it) was read as the reverse direction at the next start. The value set with [`/setHomingDirection`](../reference/homing.md#sethomingdirection) worked until the restart. This is fixed in v2.3.0: update the firmware. With the older firmware, write `1` instead of `true` in the file, or send `/setHomingDirection` after each start.
 
 ## The board and the firmware {#board}
 

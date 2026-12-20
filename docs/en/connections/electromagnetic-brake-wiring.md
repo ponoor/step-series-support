@@ -64,7 +64,7 @@ The brake output (J2) of the STEP800 has one signal for each of the 8 motors, 3.
 The output is not under the control of the firmware from the power-on or the reset until the firmware starts. Take this into account in the driving circuit, because a load that hangs on the motor can fall. The firmware cannot prevent this; see [When the load is not held](../guides/electromagnetic-brake.md#unsupported).
 
 - **STEP400**: the pins of the output are in a high impedance state until the firmware starts (nothing is connected to them). Pull down the input of the driving circuit, so that the brake engages while the output floats. The EMB-STEP400 does this with a resistor on each input.
-- **STEP800**: the shift register is not defined at power-on, and all the outputs can be on the releasing side. The outputs stay released until the firmware starts, and **this can be longer than the typical 250 ms**; see [When the load is not held](../guides/electromagnetic-brake.md#unsupported) for the times, including a measurement of about 2 s at 24 V.
+- **STEP800**: the shift register is not defined at power-on, and all the outputs can be on the releasing side. The outputs stay released until the firmware starts, **for up to about 2 s**; see [When the load is not held](../guides/electromagnetic-brake.md#unsupported).
 
 Countermeasures for the STEP800:
 

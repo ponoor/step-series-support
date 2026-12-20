@@ -6,7 +6,7 @@ title: USBシリアル診断
 
 ボードのUSBコネクタにPCをつないで、状態や設定を確認できます。ネットワークからボードに届かないときなど、トラブルシューティングに役立ちます。USBシリアルは、[ブラウザ設定ツール](../connections/browser-config-tool.md)が使うコマンドも受け付けます。
 
-> このページの出力の例は、実機からの出力ではなく、ファームウェアv2.2.0のソースコードから作りました。値は例です。
+> このページの出力の例は、実機からの出力ではなく、ファームウェアv2.3.0のソースコードから作りました。値は例です。
 
 ## 接続 {#connection}
 
@@ -38,7 +38,7 @@ EthernetをつないだままUSBケーブルを抜くと、STEP400（R1）は再
 
 ![file](../../assets/images/image-1616474112646.png)
 
-ファームウェアv2.2.0のメニューは次のとおりです。
+ファームウェアv2.3.0のメニューは次のとおりです。
 
 ```
 ============== Diagnosis menu ==============
@@ -65,8 +65,8 @@ p: print timing stats [us] and reset them
 ============== Current Status ==============
 -------------- Firmware --------------
 Firmware name : STEP400_R1_UNIVERSAL
-Firmware version : 2.2.0
-Compile date : Oct 20 2026, 10:00:00
+Firmware version : 2.3.0
+Compile date : Dec 16 2026, 10:00:00
 Applicable config version : 1.2
 Loaded config version : 1.2 [CONFIG_VERSION_APPLICABLE]
 Config and product match : Yes
@@ -126,11 +126,17 @@ Current outPort : 50101
 SD library initialize succeeded : Yes
 SD config file open succeeded : Yes
 SD config JSON parse succeeded : Yes
+Config values clamped or ignored: 2
+  currentMode.TVAL_RUN[0]: out of range, clamped
+  driverSettings.homingSpeed[1]: wrong type, ignored
 ```
+
+（最後の3行は、ファームウェアのソースから組み立てた例です。）
 
 - `SD library initialize succeeded`: カードが挿されていないとき（またはカードがexFATのとき）は`No`です。
 - `SD config file open succeeded`: カードの設定ファイルを開けたかどうかです。
 - `SD config JSON parse succeeded`: ファイルの内容（JSON）を解析できたかどうかです。受け付けなかったファイルは適用されません。[microSDカードでの設定](../connections/microsd-card.md#order)をご覧ください。
+- `Config values clamped or ignored`（v2.3.0から。あるときだけ）: ファイルの値のうち、範囲内に制限した値と、型が違うために無視した値の数です。続けて、1つにつき1行（24行まで）を表示します。1行は`<セクション>.<キー>: ...`の形で、配列の要素には`[n]`が付きます（`[0]`がモータ1）。種類は`out of range, clamped`（範囲内に制限）と`wrong type, ignored`（型が違うので無視）の2つです。オブジェクトでないセクションは`<セクション>: not an object, ignored`と表示されます。[範囲外の値と型の違う値](../connections/microsd-card.md#values-out-of-range)をご覧ください。
 
 ### モータドライバ {#status-motor-driver}
 
@@ -199,7 +205,7 @@ Dest Ip : 10.0.0.10
 ...
 ```
 
-表示される項目は、設定ファイルの項目です。[設定項目一覧](../connections/configuration-items.md)をご覧ください。「from Config」と付いたアドレスとポートは、IDを加算する前の値です。
+表示される項目は、設定ファイルの項目です。[設定項目一覧](../connections/configuration-items.md)をご覧ください。「from Config」と付いたアドレスとポートは、保存された設定の値で、IDを加算する前の値です。
 
 ## テスト動作（`t`） {#test-motion}
 
@@ -211,16 +217,47 @@ Dest Ip : 10.0.0.10
 
 | コマンド | 説明 |
 | --- | --- |
-| `G` | 使用中の設定を、1行のJSONで出力する |
+| `G` | 保存された設定を、1行のJSONで出力する |
 | `T` | ボードとモータの状態を、1行のJSONで出力する |
-| `{...}` | 設定のJSONオブジェクトを適用して、カードに保存する |
+| `{...}` | 設定のJSONオブジェクトをカードに保存する。再起動のあとに効く |
 | `F<path>` | 次の再起動まで、以降の保存の保存先を変える |
 | `R` | ボードを再起動する |
 | `p` | 処理時間の統計を出力して、リセットする |
 
-- **`G`**: `board`（製品、モータの数、ファームウェアのバージョン、設定ファイル名）と、設定の各セクションです。
-- **`T`**: `board`には、製品、MCU（`mcu`）、リセットの原因（`resetCause`と、MCUの`resetCauseRaw`）、ファームウェアのバージョン、IPアドレス、ID、リンク、送信先のMACアドレス（`destMac`、6つの数。ブロードキャストのあとは255が6つ）、`arpPending`（送信先のMACアドレスを解決中かどうか）、カードと設定の状態が入っています。`motors`の各要素には、位置、速度、状態、スイッチの状態などが入っています。`ocd`と`stall`は、常にfalseです。これらにはOSCメッセージを使ってください。`resetCause`の意味は[`/booted`](../reference/automatically-sent-messages.md#booted)にあります。
-- **`{...}`**: ボードは、設定を適用して、カードに書き、`{"result":"ok", ...}`またはエラーを返します。**送る前に、モータを止めてください。** 保存の間、ボードは何も処理しません（[保存の間](../connections/how-settings-work.md#saving)をご覧ください）。効くときは[変更が効くとき](../connections/how-settings-work.md#when)をご覧ください。
-- **`F<path>`**: 規則と、起動時にボードが読まないファイル名は、[`F<path>`で決めた名前](../connections/microsd-card.md#f-path)をご覧ください。
+- **`G`**: `board`（製品、モータの数、ファームウェアのバージョン、設定ファイル名）と、保存された設定の各セクションです。保存された設定は、`/saveConfig`が書く、ボードが持っている設定の写しです（[使用中の値と保存された値](../connections/how-settings-work.md#saved-values)）。起動時に読んだ値、OSCコマンドで変えた値、`{`で保存した値が入っていて、ファームウェアが自分で変えた値は入っていません。v2.3.0より前は、`G`は使用中の設定を出力していました。
+- **`T`**: `board`には、製品、MCU（`mcu`）、リセットの原因（`resetCause`と、MCUの`resetCauseRaw`）、ファームウェアのバージョン、IPアドレス、ID、リンク、送信先のMACアドレス（`destMac`、6つの数。ブロードキャストのあとは255が6つ）、`arpPending`（送信先のMACアドレスを解決中かどうか）、カードと設定の状態が入っています。`motors`の各要素には、位置、速度、状態、スイッチの状態などが入っています。`ocd`と`stall`は、ドライバの状態を最後に読んだとき（数ms前）のフラグです。これらの通知が無効でも入ります。v2.3.0より前は、常にfalseでした。`resetCause`の意味は[`/booted`](../reference/automatically-sent-messages.md#booted)にあります。
+- **`{...}`**: 下の[`{`による設定の保存](#save-json)をご覧ください。
+- **`F<path>`**: v2.3.0からは、ボードが起動時に読む名前だけを受け付けます。`/config.txt`か、ルートフォルダにあって名前が`.`で始まらない`*.json`ファイルで、63バイトまで、`"`と`\`を含まないものです。`{"result":"ok","configFilename":"/my.json"}`を返します。それ以外の名前には`{"result":"error","message":"Filename must be /config.txt or /*.json (not starting with '.'), at most 63 bytes"}`を返し、保存先は変わりません。[`F<path>`で決めた名前](../connections/microsd-card.md#f-path)をご覧ください。
 - **`R`**: 最初に`{"result":"ok","message":"Rebooting..."}`を返します。ボードは、少なくとも50ms待ちます。次に、ブレーキが有効で、まだ保持されていない状態で回転しているモータを止め、そのブレーキを保持状態にして、移行時間（最大1s）を待ってから、再起動します。[再起動、ウォッチドッグ、CPU動作異常](../guides/electromagnetic-brake.md#restart)をご覧ください。
 - **`p`**: ループと処理の時間（最大、平均、回数。単位はマイクロ秒）と、送信と、送信先のMACアドレスの解決のカウンタ（`udpSendFailed`、`udpSendDropped`、`arpResolve`、`arpProbe`など）です。[MACアドレスの解決](../guides/communication-and-messages.md#arp)をご覧ください。
+
+### `{`による設定の保存 {#save-json}
+
+`{`に続けてJSONオブジェクト（設定ファイルと同じ形）を送ると、設定をカードに保存します。ボードは、値を設定の写しに入れて、カードに書きます。**動いているボードでは何も変わりません。値は、再起動（`R`）のあとに効きます。** v2.3.0より前は、多くの値がすぐに効いていました。[変更が効くとき](../connections/how-settings-work.md#when)をご覧ください。
+
+- オブジェクトにないセクションと項目は、保存された値のままです。`information`からは、`configName`だけを読みます。
+- 値は、設定ファイルと同じように検査されます。範囲外の値は範囲内に制限され、型の違う値は無視されます（[範囲外の値と型の違う値](../connections/microsd-card.md#values-out-of-range)）。古いキー`goUnitlTimeout`も読みます（v2.3.0から）。
+- 文字列の中（たとえば`configName`）の`{`や`}`で、オブジェクトは終わりません（v2.3.0から。以前は、そこで途切れていました）。
+- **送る前に、モータを止めてください。** 保存の間、ボードは何も処理しません（[保存の間](../connections/how-settings-work.md#saving)をご覧ください）。
+
+返信は1行のJSONです。保存できたときは、次のとおりです。
+
+```
+{"result":"ok","message":"Saved to SD. Reboot (send 'R') to apply."}
+```
+
+範囲内に制限した値や無視した値があるときは、返信に`warnings`が付きます。文字列は状態表示`s`と同じです（24個まで。それより多いときは`"and <n> more"`）。文字列でない設定名は`information.configName: not a string, ignored`と表示されます。たとえば次のとおりです（ファームウェアのソースから組み立てた例）。
+
+```
+{"result":"ok","message":"Saved to SD. Reboot (send 'R') to apply.","warnings":["currentMode.TVAL_RUN[0]: out of range, clamped"]}
+```
+
+失敗したときは`{"result":"error","message":"..."}`を返し、カードも保存された設定も、**何も変わりません**。
+
+| `message` | 意味 |
+| --- | --- |
+| `JSON parse failed` | オブジェクトを解析できない。v2.3.0からは何も保存しない。以前は`network`のセクションだけを検査していた |
+| `No SD card`、`SD open failed` | カードに書き込めない（[エラー](../connections/microsd-card.md#errors)） |
+| `Timeout` | 10s以内にオブジェクトが終わらなかった |
+| `Buffer overflow` | オブジェクトが4095バイトより長い |
+| `Out of memory` | オブジェクトを受け取るメモリを確保できなかった |

@@ -32,8 +32,8 @@ IDは8桁の2進数で、0から255です。ON側にスライドさせたスイ�
 | [`network.dns`](configuration-items.md#network-dns) | DNS | 10.0.0.1 |  |
 | [`network.gateway`](configuration-items.md#network-gateway) | Gateway | 10.0.0.1 |  |
 | [`network.subnet`](configuration-items.md#network-subnet) | Subnet mask | 255.255.255.0 |  |
-| [`network.inPort`](configuration-items.md#network-inport) | Incoming port | 50000 |  |
-| [`network.outPort`](configuration-items.md#network-outport) | Outgoing port | 50100 |  |
+| [`network.inPort`](configuration-items.md#network-inport) | Incoming port | 50000 | 0-65535 |
+| [`network.outPort`](configuration-items.md#network-outport) | Outgoing port | 50100 | 0-65535 |
 | [`network.isOutPortAddId`](configuration-items.md#network-isoutportaddid) | ID adds to Outgoing port | true |  |
 | [`network.mac`](configuration-items.md#network-mac) | MAC address | STEP400: 60:95:CE:10:06:00（ファームウェア）、60:95:CE:10:02:00（テンプレート）; STEP800: 60:95:CE:10:06:00（ファームウェア）、60:95:CE:10:03:00（テンプレート） |  |
 | [`network.isMacAddId`](configuration-items.md#network-ismacaddid) | ID adds to MAC address | true |  |
@@ -79,5 +79,5 @@ IDは8桁の2進数で、0から255です。ON側にスライドさせたスイ�
 
 | コマンド | 引数 | 説明 |
 | --- | --- | --- |
-| [`/setDestIp`](../reference/system-settings.md#setdestip) | - | モータの状態に変化があったときに通知するメッセージや、問い合わせへ返信するメッセージなどの送り先IPアドレス（`destIp`）を指定します。このメッセージを送信したIPアドレスを`destIp`に設定します。 |
+| [`/setDestIp`](../reference/system-settings.md#setdestip) | - | モータの状態に変化があったときに通知するメッセージや、問い合わせへ返信するメッセージなどの送り先IPアドレス（`destIp`）を指定します。このメッセージを送信したIPアドレスを`destIp`に設定します。このアドレスは保存されません。`/saveConfig`は、ファイルの`destIp`をそのまま残します。 |
 <!-- generated:end osc-related /setDestIp -->

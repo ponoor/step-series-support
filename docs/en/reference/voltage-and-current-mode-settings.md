@@ -34,7 +34,7 @@ STEP800 is always in this voltage mode and cannot change.
 #### Errors
 
 - `MotorNotHiZ`: The command writes a driver register that can be written only while the outputs are HiZ, and the motor is not HiZ. A motor holding its position is not HiZ: send `/softHiZ` or `/hardHiZ` first. Nothing is applied. Added in v2.2.0.
-- `CommandIgnored`: The command is currently not executable. Also refer Timing section. Also sent when a value is outside the range of the command; nothing is applied (the motor ID is 255 for `/setPositionListReportInterval`).
+- `CommandIgnored`: The command is currently not executable: the state of the motor or the driver refuses it. Also refer Timing section.
 
 #### See also
 
@@ -70,7 +70,7 @@ Sets the four KVALs together.
 
 A value outside 0-255 is not rejected: it is limited to 0-255.
 
-On STEP400 in the current mode only the stored setting changes; [`/setVoltageMode`](voltage-and-current-mode-settings.md#setvoltagemode) writes it to the registers.
+On STEP400 in the current mode nothing is written to the registers, and only the running value and the saved setting change; [`/setVoltageMode`](voltage-and-current-mode-settings.md#setvoltagemode) writes it to the registers.
 
 #### Initial value
 
@@ -102,7 +102,7 @@ Always
 
 Get the four KVALs together.
 
-With the electromagnetic brake enabled and the voltage mode, KVAL_HOLD is raised to at least half of KVAL_RUN whenever the motor is energized again (from engaged, engaging or after [`/free`](brake.md#free)), and this command returns the raised value. In the current mode TVAL_HOLD is raised instead.
+With the electromagnetic brake enabled and the voltage mode, KVAL_HOLD is raised to at least half of KVAL_RUN whenever the motor is energized again (from engaged, engaging or after [`/free`](brake.md#free)), and this command returns the raised value (which is not saved). In the current mode TVAL_HOLD is raised instead.
 
 #### Response
 
@@ -223,7 +223,7 @@ Sets only the hold KVAL value.
 
 A value outside 0-255 is not rejected: it is limited to 0-255.
 
-On STEP400 in the current mode only the stored setting changes; [`/setVoltageMode`](voltage-and-current-mode-settings.md#setvoltagemode) writes it to the registers.
+On STEP400 in the current mode nothing is written to the registers, and only the running value and the saved setting change; [`/setVoltageMode`](voltage-and-current-mode-settings.md#setvoltagemode) writes it to the registers.
 
 #### Initial value
 
@@ -255,7 +255,7 @@ Sets only the run KVAL value.
 
 A value outside 0-255 is not rejected: it is limited to 0-255.
 
-On STEP400 in the current mode only the stored setting changes; [`/setVoltageMode`](voltage-and-current-mode-settings.md#setvoltagemode) writes it to the registers.
+On STEP400 in the current mode nothing is written to the registers, and only the running value and the saved setting change; [`/setVoltageMode`](voltage-and-current-mode-settings.md#setvoltagemode) writes it to the registers.
 
 #### Initial value
 
@@ -287,7 +287,7 @@ Sets only the acceleration KVAL value.
 
 A value outside 0-255 is not rejected: it is limited to 0-255.
 
-On STEP400 in the current mode only the stored setting changes; [`/setVoltageMode`](voltage-and-current-mode-settings.md#setvoltagemode) writes it to the registers.
+On STEP400 in the current mode nothing is written to the registers, and only the running value and the saved setting change; [`/setVoltageMode`](voltage-and-current-mode-settings.md#setvoltagemode) writes it to the registers.
 
 #### Initial value
 
@@ -319,7 +319,7 @@ Sets only the deceleration KVAL value.
 
 A value outside 0-255 is not rejected: it is limited to 0-255.
 
-On STEP400 in the current mode only the stored setting changes; [`/setVoltageMode`](voltage-and-current-mode-settings.md#setvoltagemode) writes it to the registers.
+On STEP400 in the current mode nothing is written to the registers, and only the running value and the saved setting change; [`/setVoltageMode`](voltage-and-current-mode-settings.md#setvoltagemode) writes it to the registers.
 
 #### Initial value
 
@@ -352,12 +352,12 @@ High Z state
 
 Switches the specified motor to the current drive mode.
 
-The PowerSTEP01 current mode goes up to 1/16 microsteps: a finer microstep mode is lowered to 1/16, and the stored setting ([`/setMicrostepMode`](motor-driver-settings.md#setmicrostepmode), `driverSettings.stepMode`) is changed with it.
+The PowerSTEP01 current mode goes up to 1/16 microsteps: a finer microstep mode is lowered to 1/16, in the running board. The saved setting (`driverSettings.stepMode`) is not changed.
 
 #### Errors
 
 - `MotorNotHiZ`: The command writes a driver register that can be written only while the outputs are HiZ, and the motor is not HiZ. A motor holding its position is not HiZ: send `/softHiZ` or `/hardHiZ` first. Nothing is applied. Added in v2.2.0.
-- `CommandIgnored`: The command is currently not executable. Also refer Timing section. Also sent when a value is outside the range of the command; nothing is applied (the motor ID is 255 for `/setPositionListReportInterval`).
+- `CommandIgnored`: The command is currently not executable: the state of the motor or the driver refuses it. Also refer Timing section.
 
 #### See also
 
@@ -367,6 +367,7 @@ The PowerSTEP01 current mode goes up to 1/16 microsteps: a finer microstep mode 
 
 - **v2.2.0**: The outputs must be HiZ; otherwise `/error/command MotorNotHiZ` is replied and nothing is applied.
 - **v2.2.0**: The mode is changed only if the driver took it (STEP_MODE is read back); otherwise `/error/command CommandIgnored`. Before, the stored mode was changed while the driver kept the old one, so [`/setKval`](voltage-and-current-mode-settings.md#setkval) and [`/setTval`](voltage-and-current-mode-settings.md#settval) then wrote the wrong registers.
+- **v2.3.0**: The microstep lowered to 1/16 is no longer saved: the saved `driverSettings.stepMode` stays.
 <!-- generated:end osc /setCurrentMode -->
 
 <!-- osc: /setTval -->
@@ -396,7 +397,7 @@ In STEP400, the TVAL is as follows.
 
 A value outside 0-64 is not rejected: it is limited to 0-64. The upper limit 64 (about 5 A) is a safety limit of the firmware.
 
-In the voltage mode only the stored setting changes; [`/setCurrentMode`](voltage-and-current-mode-settings.md#setcurrentmode) writes it to the registers.
+In the voltage mode nothing is written to the registers, and only the running value and the saved setting change; [`/setCurrentMode`](voltage-and-current-mode-settings.md#setcurrentmode) writes it to the registers.
 
 #### Initial value
 
@@ -438,7 +439,7 @@ Always
 
 Get the four TVAL types together.
 
-With the electromagnetic brake enabled and the current mode, TVAL_HOLD is raised to at least half of TVAL_RUN whenever the motor is energized again (from engaged, engaging or after [`/free`](brake.md#free)), and this command returns the raised value. In the voltage mode KVAL_HOLD is raised instead.
+With the electromagnetic brake enabled and the current mode, TVAL_HOLD is raised to at least half of TVAL_RUN whenever the motor is energized again (from engaged, engaging or after [`/free`](brake.md#free)), and this command returns the raised value (which is not saved). In the voltage mode KVAL_HOLD is raised instead.
 
 #### Response
 
@@ -535,12 +536,12 @@ Sets registers for the current control algorithm parameters. For the each regist
 
 The outputs must be HiZ; otherwise `MotorNotHiZ` is replied and nothing is applied.
 
-TON_MIN and TOFF_MIN are 7 bit (0-127): a value outside it replies `CommandIgnored` and nothing is applied. A T_FAST outside 0-255 is limited to 0-255.
+TON_MIN and TOFF_MIN are 7 bit (0-127): a value outside it replies `ArgumentOutOfRange` and nothing is applied. A T_FAST outside 0-255 is limited to 0-255.
 
 #### Errors
 
 - `MotorNotHiZ`: The command writes a driver register that can be written only while the outputs are HiZ, and the motor is not HiZ. A motor holding its position is not HiZ: send `/softHiZ` or `/hardHiZ` first. Nothing is applied. Added in v2.2.0.
-- `CommandIgnored`: The command is currently not executable. Also refer Timing section. Also sent when a value is outside the range of the command; nothing is applied (the motor ID is 255 for `/setPositionListReportInterval`).
+- `ArgumentOutOfRange`: A value is outside the range of the command. Nothing is applied. With the motor ID 255, it is sent once for each motor (`/setPositionListReportInterval` sends it once, with the motor ID 255). Added in v2.3.0.
 
 #### Initial value
 
@@ -556,6 +557,7 @@ TON_MIN and TOFF_MIN are 7 bit (0-127): a value outside it replies `CommandIgnor
 
 - **v2.2.0**: TON_MIN and TOFF_MIN are 0-127 (7 bit); a value outside it replies `/error/command CommandIgnored` and nothing is applied. Before, 128-255 were taken modulo 128 by the driver while the saved value stayed 128-255. T_FAST is 0-255 as before.
 - **v2.2.0**: The outputs must be HiZ; otherwise `/error/command MotorNotHiZ` and nothing is applied.
+- **v2.3.0**: A TON_MIN or TOFF_MIN outside 0-127 replies `/error/command ArgumentOutOfRange` instead of `CommandIgnored`.
 <!-- generated:end osc /setDecayModeParam -->
 
 <!-- osc: /getDecayModeParam -->
@@ -617,7 +619,7 @@ Sets only the hold TVAL value.
 
 A value outside 0-64 is not rejected: it is limited to 0-64. The upper limit 64 (about 5 A) is a safety limit of the firmware.
 
-In the voltage mode only the stored setting changes; [`/setCurrentMode`](voltage-and-current-mode-settings.md#setcurrentmode) writes it to the registers.
+In the voltage mode nothing is written to the registers, and only the running value and the saved setting change; [`/setCurrentMode`](voltage-and-current-mode-settings.md#setcurrentmode) writes it to the registers.
 
 #### Initial value
 
@@ -651,7 +653,7 @@ Sets only the run TVAL value.
 
 A value outside 0-64 is not rejected: it is limited to 0-64. The upper limit 64 (about 5 A) is a safety limit of the firmware.
 
-In the voltage mode only the stored setting changes; [`/setCurrentMode`](voltage-and-current-mode-settings.md#setcurrentmode) writes it to the registers.
+In the voltage mode nothing is written to the registers, and only the running value and the saved setting change; [`/setCurrentMode`](voltage-and-current-mode-settings.md#setcurrentmode) writes it to the registers.
 
 #### Initial value
 
@@ -685,7 +687,7 @@ Sets only the acceleration TVAL value.
 
 A value outside 0-64 is not rejected: it is limited to 0-64. The upper limit 64 (about 5 A) is a safety limit of the firmware.
 
-In the voltage mode only the stored setting changes; [`/setCurrentMode`](voltage-and-current-mode-settings.md#setcurrentmode) writes it to the registers.
+In the voltage mode nothing is written to the registers, and only the running value and the saved setting change; [`/setCurrentMode`](voltage-and-current-mode-settings.md#setcurrentmode) writes it to the registers.
 
 #### Initial value
 
@@ -719,7 +721,7 @@ Sets only the deceleration TVAL value.
 
 A value outside 0-64 is not rejected: it is limited to 0-64. The upper limit 64 (about 5 A) is a safety limit of the firmware.
 
-In the voltage mode only the stored setting changes; [`/setCurrentMode`](voltage-and-current-mode-settings.md#setcurrentmode) writes it to the registers.
+In the voltage mode nothing is written to the registers, and only the running value and the saved setting change; [`/setCurrentMode`](voltage-and-current-mode-settings.md#setcurrentmode) writes it to the registers.
 
 #### Initial value
 

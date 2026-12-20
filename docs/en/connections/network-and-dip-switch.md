@@ -32,8 +32,8 @@ The board uses these values when there is no configuration file or when the file
 | [`network.dns`](configuration-items.md#network-dns) | DNS | 10.0.0.1 |  |
 | [`network.gateway`](configuration-items.md#network-gateway) | Gateway | 10.0.0.1 |  |
 | [`network.subnet`](configuration-items.md#network-subnet) | Subnet mask | 255.255.255.0 |  |
-| [`network.inPort`](configuration-items.md#network-inport) | Incoming port | 50000 |  |
-| [`network.outPort`](configuration-items.md#network-outport) | Outgoing port | 50100 |  |
+| [`network.inPort`](configuration-items.md#network-inport) | Incoming port | 50000 | 0-65535 |
+| [`network.outPort`](configuration-items.md#network-outport) | Outgoing port | 50100 | 0-65535 |
 | [`network.isOutPortAddId`](configuration-items.md#network-isoutportaddid) | ID adds to Outgoing port | true |  |
 | [`network.mac`](configuration-items.md#network-mac) | MAC address | STEP400: 60:95:CE:10:06:00 (firmware) / 60:95:CE:10:02:00 (template); STEP800: 60:95:CE:10:06:00 (firmware) / 60:95:CE:10:03:00 (template) |  |
 | [`network.isMacAddId`](configuration-items.md#network-ismacaddid) | ID adds to MAC address | true |  |

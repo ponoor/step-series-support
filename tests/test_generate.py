@@ -688,9 +688,9 @@ class SettingsValuesInRangeTest(unittest.TestCase):
 
     def test_values_of_all_boards_are_one_list(self):
         row = [l for l in self.page("en").splitlines() if "`homingDirection`" in l][0]
-        self.assertIn("Values: 1: Forward, 0: Reverse.", row)
+        self.assertIn("Values: true: Forward, false: Reverse.", row)
         row = [l for l in self.page("ja").splitlines() if "`homingDirection`" in l][0]
-        self.assertIn("値: 1: 正転方向、0: 逆転方向。", row)
+        self.assertIn("値: true: 正転方向、false: 逆転方向。", row)
 
     def test_settings_values_marker_has_the_same_cell(self):
         ctx = generate.Ctx(SPEC, "en", "both", Counter(), [])
@@ -731,15 +731,18 @@ class SettingsTableThreeColumnsTest(unittest.TestCase):
     def test_range_unit_and_values_labels(self):
         en = {l.split("`")[1]: l for l in self.rows("en")}
         self.assertIn("| Range: 0-65535 ms.", en["reportPositionInterval"])
-        self.assertIn("| Unit: ms.", en["goUntilTimeout"])
+        self.assertIn("| Range: 0-2147483520 ms.", en["goUntilTimeout"])
+        self.assertIn("| Range: 0-31 (STEP400), 0-15 (STEP800).", en["OCThreshold"])
+        self.assertIn("| Range: 0-976.5 step/s.", en["minSpeed"])
         self.assertIn("Range: 0-5 (STEP400), 0-2 (STEP800)<br>STEP400: 0: 114V/us", en["slewRate"])
         ja = {l.split("`")[1]: l for l in self.rows("ja")}
         self.assertIn("| 範囲: 0-65535ms。", ja["reportPositionInterval"])
-        self.assertIn("| 単位: ms。", ja["goUntilTimeout"])
+        self.assertIn("| 範囲: 0-2147483520ms。", ja["goUntilTimeout"])
+        self.assertIn("| 範囲: 0-31（STEP400）、0-15（STEP800）。", ja["OCThreshold"])
 
     def test_ja_values_are_joined_with_a_japanese_comma_and_boards_are_split_with_br(self):
         ja = {l.split("`")[1]: l for l in self.rows("ja")}
-        self.assertIn("| 値: 1: 正転方向、0: 逆転方向。", ja["homingDirection"])
+        self.assertIn("| 値: true: 正転方向、false: 逆転方向。", ja["homingDirection"])
         self.assertIn("int<br>STEP400: 5（980V/us）<br>STEP800: 2（530V/us） |", ja["slewRate"])
         self.assertIn("<br>STEP400: 0: 114V/us、1: 220V/us", ja["slewRate"])
         self.assertIn("<br>STEP800: 0: 180V/us、1: 290V/us、2: 530V/us", ja["slewRate"])
@@ -751,6 +754,12 @@ class SettingsTableThreeColumnsTest(unittest.TestCase):
                 self.assertNotRegex(row, r"; STEP(400|800):", f"{lang} {key}")
         for key, row in ja.items():
             self.assertNotRegex(row, r"\d: [^<|]*?, \d+: ", key)
+
+    def test_unit_only_label(self):
+        # No configuration item has a unit without a range now (2.3.0 gives every number a range).
+        for lang, want in (("en", "Unit: ms."), ("ja", "単位: ms。")):
+            ctx = generate.Ctx(SPEC, lang, "both", Counter(), [])
+            self.assertEqual(generate._setting_range_label(ctx, {"key": "x.y", "type": "int", "unit": "ms"}), want)
 
     def test_an_item_without_a_range_has_no_range_label(self):
         for lang, label in (("en", "Range:"), ("en", "Unit:"), ("en", "Values:"), ("ja", "範囲:"), ("ja", "単位:"), ("ja", "値:")):

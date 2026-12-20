@@ -9,8 +9,8 @@ title: 設定の仕組み
 ## 設定を変える3つの方法 {#overview}
 
 - **microSDカードの設定ファイル。** ボードが起動するときに読みます。ファイルは、PCで作ることも、ブラウザ設定ツールで作ることもできます。
-- **ブラウザ設定ツール。** USBでボードから設定を読み、編集した設定を適用して、カードに保存します。
-- **OSCコマンド。** ボードが使用中の値を、すぐに変えます。[`/saveConfig`](../reference/system-settings.md#saveconfig)で、使用中の値をカードに保存します。
+- **ブラウザ設定ツール。** USBでボードから保存された設定を読み、編集した設定をカードに保存します。ボードは、再起動したときに適用します。
+- **OSCコマンド。** ボードが使用中の値を、すぐに変えます。[`/saveConfig`](../reference/system-settings.md#saveconfig)で、カードに保存します。
 
 設定ファイルのすべての項目は、変更するコマンドとともに、[設定項目一覧](configuration-items.md)にあります。
 
@@ -22,47 +22,48 @@ title: 設定の仕組み
 2. ルートフォルダで、アルファベット順に最初の`*.json`。
 3. 初期値。
 
-詳しくは[ボードが読むファイル](microsd-card.md#files)をご覧ください。v2.2.0からは、受け付けなかったファイルの値は、まったく適用しません。カードがないときと同じように、初期値を使います。
+詳しくは[ボードが読むファイル](microsd-card.md#files)をご覧ください。v2.2.0からは、受け付けなかったファイルの値は、まったく適用しません。カードがないときと同じように、初期値を使います。v2.3.0からは、ファイルの範囲外の値は範囲内に制限され、型の違う値は無視されます。[範囲外の値と型の違う値](microsd-card.md#values-out-of-range)をご覧ください。
 
 ボードが何を読んだかは、[`/getConfigName`](../reference/system-settings.md#getconfigname)を送ると分かります。返信の`/configName`には、設定名、カードとファイルを読めたか、ファイルのパス（先頭に`/`が付きます）が入っています。USBシリアルの出力でも確かめられます（[USBシリアル診断](../maintenance/usb-serial-diagnosis.md)）。
 
 ## 使用中の値と保存された値 {#saved-values}
 
-ボードは、動いている間、設定をメモリに持っています。OSCコマンドで変えた値は、メモリの中で変わります。**保存しないと、電源を切ったときに消えます。**
+ボードは、動いている間、設定を2組メモリに持っています。ボードが使う**使用中の値**と、カードに保存する**設定の写し**です。どちらも、起動時にカードから読みます。
 
-- [`/saveConfig`](../reference/system-settings.md#saveconfig)は、使用中の設定をカードに書きます。
+- 設定を変えるOSCコマンドは、使用中の値と写しの両方を変えます。**保存しないと、電源を切ったときに消えます。**
+- [`/saveConfig`](../reference/system-settings.md#saveconfig)は、設定の写しをカードに書きます。従って、OSCで設定した値は保存されます。
+- ブラウザ設定ツール（**Save to SD**）とUSBシリアルのコマンド`{`は、写しだけを変えて、カードに保存します。使用中の値は変わりません。ボードは、再起動したときに保存した値を適用します（[変更が効くとき](#when)）。
 - 書き込み先は、起動時に読んだファイルです。ファイルを読んでいないときは、`/config.txt`です。USBシリアルのコマンド`F<path>`で、次に再起動するまで書き込み先を変えられます。[`F<path>`で決めた名前](microsd-card.md#f-path)をご覧ください。
-- ブラウザ設定ツールの**Save to SD**も、編集した値を適用してから、同じように保存します。
+- ツールとUSBシリアルのコマンド`G`がボードから読む設定は、写し（保存された設定）で、使用中の値ではありません。使用中の値を読むには、[`/getKval`](../reference/voltage-and-current-mode-settings.md#getkval)のような、OSCの取得コマンドを使います。
 
 ボードが次の起動で読む値は、保存したファイルの値です。保存したあとに変えた値は入っていません。
 
-**v2.2.0の既知の問題:** 設定`canSendMsgBeforeDestIp`は、「`/setDestIp`を受信したか」と同じ値を共有しています。`/setDestIp`のあとに[`/saveConfig`](../reference/system-settings.md#saveconfig)やツールで保存すると、ファイルに`true`が書かれます。ツールで`false`を書き込んだあとは`/setDestIp`を送り直し、保存したファイルを確かめてください。[`network.canSendMsgBeforeDestIp`](configuration-items.md#network-cansendmsgbeforedestip)をご覧ください。
+v2.3.0より前は、写しはなく、`/saveConfig`と`G`は使用中の値を使っていました。2つの値が違うものは、[保存されるもの](#what-is-saved)をご覧ください。
 
 ## 変更が効くとき {#when}
 
 **OSCコマンド**は、すぐに効きます。コマンドによっては、モータが無励磁のときだけなど、使える状態が決まっています。各コマンドの条件は[リファレンス](../reference/index.md)にあります。
 
-**ブラウザ設定ツール**は、動いているファームウェアのメモリに値を適用して、カードに保存します。すべての値がすぐに効くわけではありません。
+**ブラウザ設定ツール**とUSBシリアルのコマンド`{`は、保存された設定（設定の写し）とカードのファイルだけを変えます。**動いているボードでは何も変わりません。**[`/getConfigName`](../reference/system-settings.md#getconfigname)が返す設定名も変わりません。すべての値は、ボードが**再起動**して、保存したファイルを読んだときに効きます。`{`の返信にも、そう書かれます。カードがないとき、保存に失敗したときは、何も変わりません。
 
-| 設定 | 効くとき |
-| --- | --- |
-| 設定名 | すぐ |
-| IPアドレス、サブネットマスク、ゲートウェイ、DNS、ポート、MACアドレス、IDを加算するスイッチ | 次の再起動のとき（またはIDを変えたとき）。使用中の値は変わらない |
-| `destIp`、`canSendMsgBeforeDestIp`、`reportError`（送信先を決める通常の方法は[`/setDestIp`](../reference/system-settings.md#setdestip)） | すぐ |
-| レポートのスイッチと間隔、原点復帰（方向、速度、タイムアウト、動作の禁止）、LIMITスイッチの設定、ブレーキの設定（下記）、サーボモード（kP、kI、kD） | すぐ |
-| `bootedMsgEnable`、起動時の原点復帰 | 次の起動のとき |
-| HOMEスイッチのモード | 2つに分かれる。サーボモード中のHOMEスイッチによる停止は、ファームウェアが新しい値をすぐに使う。ボードは起動するときにこの値をドライバのレジスタに書くので（次の行の設定と同じ）、ドライバが新しい値を使うのは次の再起動から。従って、サーボモード以外のときのHOMEスイッチによる停止は、次の再起動で変わる |
-| ボードがドライバに書く設定（スピードプロファイル、電圧モードと電流モード（KVAL、TVAL、BEMFなど）、最小速度と低速最適化、マイクロステップモード、スルーレート、過電流とストールの閾値） | 次の再起動のとき。ボードは、起動するときにドライバのレジスタに書く。[`/resetMotorDriver`](../reference/motor-driver-settings.md#resetmotordriver)でも、もう一度書く |
+従って、ツールで保存したあとは、**ボードを再起動**してください。ツールは、保存のあとに再起動するかどうかを尋ねます。
 
-ブレーキの設定`electromagnetBrakeEnable`は、ドライバが無励磁のときだけオンにできます。オフにできるのは、ドライバが無励磁で、ブレーキが保持されているとき（または`/free`のあと）だけです。そうでないときは、USBシリアルに警告を表示して、古い値のままにします（保存されるのは、変わらなかった値です）。保存したあとに、設定を読み直して確かめてください。
-
-従って、ツールで保存したあとは、**ボードを再起動**して、すべての値を効かせてください。ツールは、保存のあとに再起動するかどうかを尋ねます。
+v2.3.0より前は、`{`は多くの値を、動いているボードにもすぐに適用していました（たとえば`destIp`、通知、`electromagnetBrakeEnable`）。ほかの値は、次の再起動で効いていました。[変更履歴](../maintenance/changelog.md#v2-3-0-saved)をご覧ください。
 
 ## 保存されるもの {#what-is-saved}
 
 [設定項目一覧](configuration-items.md)の項目の値が保存されます。v2.2.0からは、Rawコマンド（`/setSpeedProfileRaw`、`/setMaxSpeedRaw`、`/setMinSpeedRaw`、`/setFullstepSpeedRaw`、`/setAccRaw`、`/setDecRaw`）で設定した値も、保存されます。以前は、レジスタだけが変わっていました。
 
 設定項目にないものは、保存されません。たとえば、位置、サーボモードの目標、サーボモードがオンかどうかです。
+
+v2.3.0からは、ファームウェアが自分で変えた値は、使用中の値だけが変わり、保存されません。
+
+- サーボモードがオフにした通知（[サーボモード](../guides/servo-mode.md)）。
+- ブレーキの解放のために引き上げたKVAL_HOLDとTVAL_HOLD（[電磁ブレーキ](../guides/electromagnetic-brake.md)）。
+- 電流モードで1/16に下げたマイクロステップ（[電圧モードと電流モード](../guides/voltage-and-current-mode.md)）。
+- [`/setDestIp`](../reference/system-settings.md#setdestip)で指定した送信先のアドレス。保存される`destIp`は、ファイルの値のままです。
+
+v2.3.0より前は、`/saveConfig`はこれらの使用中の値も保存していました。
 
 ## 保存の間 {#saving}
 
@@ -84,7 +85,7 @@ title: 設定の仕組み
 | --- | --- | --- |
 | [`/getConfigName`](../reference/system-settings.md#getconfigname) | - | `/configName`を返します。設定名、microSDカードを使えたか、設定ファイルを開けたか・解析できたか、設定ファイルのパスが含まれます。 |
 | [`/setConfigName`](../reference/system-settings.md#setconfigname) | (string)configName | ボードに保存される設定名を設定します。設定を見分けるためにユーザが自由に編集できるラベルで、ディスク上のファイル名とは別のものです。 |
-| [`/saveConfig`](../reference/system-settings.md#saveconfig) | - | 使用中の設定を、JSONファイルとしてmicroSDカードに保存します。保存先は、起動時に読み込んだファイルです。ファイルを読み込まなかったときは`/config.txt`です。USBシリアルの`F<path>`で、保存先のパスを変えられます。 |
+| [`/saveConfig`](../reference/system-settings.md#saveconfig) | - | 設定を、JSONファイルとしてmicroSDカードに保存します。保存先は、起動時に読み込んだファイルです。ファイルを読み込まなかったときは`/config.txt`です。USBシリアルの`F<path>`で、保存先のパスを変えられます。指定できるのは、ボードが起動時に読み込む名前だけです: `/config.txt`か、ルートフォルダにあって名前が`.`で始まらない`*.json`ファイル（63バ |
 | [`/resetDevice`](../reference/system-settings.md#resetdevice) | - | ボード全体をリセットします。ボード上のRESETスイッチを押した場合と同じ動作です。 |
 <!-- generated:end osc-related /getConfigName, /setConfigName, /saveConfig, /resetDevice -->
 

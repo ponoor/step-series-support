@@ -6,9 +6,70 @@ title: ファームウェアの変更履歴
 
 このページでは、ファームウェアの各バージョンの変更点のうち、OSCクライアントを書く場合、設定ファイルを作る場合、ボードを使う場合、ファームウェアを自分でビルドする場合に関わるものを、話題ごとにまとめています。全文はリポジトリの[CHANGELOG](https://github.com/ponoor/step-series-universal-firmware/blob/main/CHANGELOG.md)に、各バージョンのリリースはGitHubの[Releases](https://github.com/ponoor/step-series-universal-firmware/releases)にあります。リリースにはArduinoスケッチのソースだけが付いていて、ビルド済みのバイナリファイルはありません。ファームウェアは自分でビルドしてください（[ファームウェアのコンパイル](compile-the-arduino-sketch.md)）。
 
+## v2.3.0 {#v2-3-0}
+
+2026-12-16公開。OSCのアドレスと設定ファイルの形式（`configVersion` 1.2）はv2.2.0と同じで、ドライバライブラリv1.2.0も引き続き必要です。**`/saveConfig`と`{`が保存するもの、範囲外の値への応じ方が変わりました。v2.2.0から更新するときは、先に[移行ガイド](migration-guide.md#from-v2-2-0)をお読みください。**
+
+### 動作の変更 {#v2-3-0-behavior}
+
+#### 保存される設定 {#v2-3-0-saved}
+
+- **ボードは、使用中の値とは別に、保存する設定の写しを持つようになりました。** [`/saveConfig`](../reference/system-settings.md#saveconfig)とUSBシリアルのコマンド`{`は、この写しを書きます。OSCの設定コマンドは両方を変えるので、OSCで設定した値は、これまでどおり`/saveConfig`で保存されます。ファームウェアが自分で変えた値は、保存されなくなりました。サーボモードが止めた通知、ブレーキの解放のために引き上げたKVAL_HOLD／TVAL_HOLD、電流モードが1/16に下げたマイクロステップ、[`/setDestIp`](../reference/system-settings.md#setdestip)で設定したアドレス（ファイルの`destIp`はそのまま）です。USBシリアルのコマンド`G`は、保存された設定を表示します。以前は使用中の値を表示していました。[使用中の値と保存された値](../connections/how-settings-work.md#saved-values)をご覧ください。
+- **`{`は保存された設定だけを変え、ボードは再起動したときに適用します。**`{`の返信にも、そう書かれます。以前は、多くの値がすぐに効き（たとえば`destIp`、通知、`electromagnetBrakeEnable`）、`/resetMotorDriver`は新しいモータの設定をドライバに書いていました。カードがないとき、保存に失敗したときは、`{`は何も変えません。ブラウザ設定ツールの**Save to SD**も同じです。[変更が効くとき](../connections/how-settings-work.md#when)をご覧ください。
+
+#### 設定ファイルと`{` {#v2-3-0-config-file}
+
+- **範囲外の値は、OSCコマンドの範囲内に制限されます**（たとえばTVALは64に、KVALは255に）。以前は、最大値の次を0として数え直した値になり（ファイル）、または無視されていました（`{`）。型の違う値は無視されます。真偽値は`0`と`1`も、整数は小数部のない数（`16.0`）も受け付けます。`{`の返信は、制限・無視した値を`warnings`に挙げます。カードのファイルについては、USBシリアルの状態表示`s`に表示されます。範囲は[設定項目一覧](../connections/configuration-items.md)にあります。[範囲外の値と型の違う値](../connections/microsd-card.md#values-out-of-range)をご覧ください。
+- **`{`は、読めないセクションがあると`"result":"error"`を返し、何も保存しません。** 以前は、`network`のセクションだけを検査していました。[`{`による設定の保存](usb-serial-diagnosis.md#save-json)をご覧ください。
+- **USBシリアルの`F<filename>`は、ボードが起動時に読む名前だけを受け付けます**。`/config.txt`、またはルートフォルダにある`.`で始まらない`*.json`のファイルで、63バイト以内、`"`と`\`を含まない名前です。ほかの名前には`"result":"error"`を返します。以前は受け付けるか途中で切っていて、保存したファイルは次の起動で読まれませんでした。[`F<path>`で決めた名前](../connections/microsd-card.md#f-path)をご覧ください。
+
+#### 範囲外の値とエラー {#v2-3-0-arguments}
+
+- **新しいエラー`/error/command ArgumentOutOfRange`** を、コマンドの範囲外の値に送ります。モータID 255のときは、モータごとに1回送ります。[`/setPositionReportInterval`](../reference/motor-driver-settings.md#setpositionreportinterval)、[`/setPositionListReportInterval`](../reference/motor-driver-settings.md#setpositionlistreportinterval)（モータIDは255のまま）、[`/setDecayModeParam`](../reference/voltage-and-current-mode-settings.md#setdecaymodeparam)、[`/setGoUntilTimeout`](../reference/homing.md#setgountiltimeout)、[`/setReleaseSwTimeout`](../reference/homing.md#setreleaseswtimeout)、[`/setServoParam`](../reference/servo-mode_reference.md#setservoparam)、[`/setElPos`](../reference/position-management.md#setelpos)、[`/setBrakeTransitionDuration`](../reference/brake.md#setbraketransitionduration)、電流モードで1/16より細かい[`/setMicrostepMode`](../reference/motor-driver-settings.md#setmicrostepmode)では、`CommandIgnored`に代わって送ります。`CommandIgnored`は、モータやドライバの状態が拒否したコマンドに残ります。**エラー名を文字列で比べているクライアントは、新しい名前を扱う必要があります。**[エラー](../guides/communication-and-messages.md#errors)をご覧ください。
+- **最大値の次を0として数え直していた値、ビットを切り捨てていた値は、`ArgumentOutOfRange`で拒否されるようになりました**。0〜7の外の`/setMicrostepMode`（8以上は7として扱われていました）、レジスタの範囲外の[`/setOverCurrentThreshold`](../reference/alarm-settings.md#setovercurrentthreshold)と[`/setStallThreshold`](../reference/alarm-settings.md#setstallthreshold)（`-1`は最大のしきい値になっていました）、レジスタのビット幅の外のRawコマンド（[`/setSpeedProfileRaw`](../reference/speed-profile.md#setspeedprofileraw)、`/setMaxSpeedRaw`、`/setMinSpeedRaw`、`/setFullstepSpeedRaw`、`/setAccRaw`、`/setDecRaw`）の値です。
+- **負の速度は`ArgumentOutOfRange`で拒否されます**。対象は[`/setMaxSpeed`](../reference/speed-profile.md#setmaxspeed)、[`/setMinSpeed`](../reference/speed-profile.md#setminspeed)、[`/setFullstepSpeed`](../reference/speed-profile.md#setfullstepspeed)、[`/setLowSpeedOptimizeThreshold`](../reference/motor-driver-settings.md#setlowspeedoptimizethreshold)、[`/setSpeedProfile`](../reference/speed-profile.md#setspeedprofile)で、以前は最大の速度になっていました。レジスタの範囲を超える速度と、範囲外の[`/setAcc`](../reference/speed-profile.md#setacc)、[`/setDec`](../reference/speed-profile.md#setdec)、`/setSpeedProfile`の加速度は、範囲内に制限した値で使われ、保存されます。
+- **整数の引数に32ビット整数の範囲外の小数**を送ると、[`/error/osc`](../reference/automatically-sent-messages.md#error-osc) `WrongDataType`で拒否されます。
+
+#### コマンド {#v2-3-0-commands}
+
+- **STEP400のLIMITスイッチ**: [`/setProhibitMotionOnLimitSw`](../reference/alarm-settings.md#setprohibitmotiononlimitsw)がオンのとき、LIMITスイッチに向かって動いているモータは、スイッチがオンになると即停止するようになりました。リミットスイッチのモードが「user」のときも同じです。以前は、次のコマンドを拒否するだけでした。[衝突防止の設定](../guides/homing-and-position.md#collision-prevention)をご覧ください。
+- [`/setLowSpeedOptimizeThreshold`](../reference/motor-driver-settings.md#setlowspeedoptimizethreshold)は、取得コマンドと同じ`/lowSpeedOptimizeThreshold`を返信するようになりました。以前は返信しませんでした。
+- サーボモードでないモータへの[`/enableServoMode`](../reference/servo-mode_reference.md#enableservomode) `0`は、何もしません。以前は、モータを止め、`/homing`を取り消していました。[サーボモード](../guides/servo-mode.md#toggling)をご覧ください。
+
+### 修正 {#v2-3-0-fixed}
+
+- `homingDirection`の`true`（`/saveConfig`とブラウザ設定ツールが書く形）が、次の起動で初期値（逆転）として読まれ、原点復帰が逆の方向に動いていました（v2.1.0とv2.2.0）。[トラブルシューティング](troubleshooting.md#homing-direction)をご覧ください。
+- `/setDestIp`の後で保存すると、カードに`canSendMsgBeforeDestIp`の`true`が書き込まれ、`false`を送る`{`のあとは、次の`/setDestIp`まで返信が止まっていました（[v2.2.0の既知の問題](#v2-2-0-known-issues)）。
+- 設定ファイルや`{`の64を超えるTVALが、そのままドライバに書かれていました（127は約10A）。
+- `{`も、設定ファイルと同じように、古いキー`goUnitlTimeout`を読みます。
+- 文字列の中（たとえば`configName`）に`{`や`}`がある`{`は、そこで切れていました。
+- USBシリアルの`T`: `ocd`と`stall`が常にfalseでした。最後に読んだSTATUSレジスタ（数ms前）のフラグを表示するようになりました。レポートが無効でも同じです。
+- 起動時に設定ファイルを読んでいないときの保存は、`configVersion`を`[-1, 0]`、`targetProduct`を`"---"`として書いていました。ファームウェアの設定バージョンと製品名を書くようになりました（[v2.2.0の既知の問題](#v2-2-0-known-issues)）。
+- [`/homing`](../reference/homing.md#homing)の途中の[`/goToDir`](../reference/motor-control.md#gotodir)、[`/goHome`](../reference/position-management.md#gohome)、[`/goMark`](../reference/position-management.md#gomark)は、`/goTo`と同じように、原点復帰を取り消すようになりました。以前は原点復帰の状態が残り、あとで即停止を伴う`GoUntilTimeout`が届いたり、スイッチから離れる動作が新しい動作を上書きしたりしていました。
+
+### 追加 {#v2-3-0-added}
+
+- **独自のボード**: ファームウェアのリポジトリの外で定義したボードを、`-D BOARD_CUSTOM`とヘッダ`board_custom.h`でビルドできます。製品のファームウェアは変わりません。[ファームウェアのコンパイル](compile-the-arduino-sketch.md#other-boards)をご覧ください。
+- STEP400とSTEP800の試作ボードのためのPlatformIO環境を`platformio_prototypes.ini`に追加しました（初期状態では読み込まれません。保守・テストはしていません）。
+- Arduino M0のためのPlatformIO環境`step100_m0`と`step200_m0`。ビルドだけを確かめていて、実機では確かめていません。[STEP100とSTEP200](compile-the-arduino-sketch.md#step100-200)をご覧ください。
+- 複数のボードを選んだビルド（`boardsDef.h`または`-D`フラグ）は、そう伝えるエラーで止まります。
+
+### 削除 {#v2-3-0-removed}
+
+- `index.html`（設定用のページ）は、ファームウェアのリポジトリから削除しました。<https://ponoor.com/tools/step-config/>の[ブラウザ設定ツール](../connections/browser-config-tool.md)を使ってください。
+
+### v2.2.0についての補足 {#v2-3-0-notes-2-2-0}
+
+v2.2.0の記載に漏れていた、または誤っていた動作です。v2.3.0で変わったものではありません。
+
+- `/softHiZ`や`/activate 0`の減速中（`/brakeStatus` 3）の`/softStop`、`/hardStop`、`/enableServoMode 0`は、保持状態への移行を取り消します。ブレーキは解放されたままで、コマンドが実行されます（最後のコマンドが優先）。`/hardHiZ`は、これまでどおりすぐに止めてブレーキを保持状態にします。（v2.3.0では、そこでの`/enableServoMode 0`は、モータがもうサーボモードでないので何もしません。[ブレーキを保持状態にする途中での停止](../guides/electromagnetic-brake.md#stopping)をご覧ください。）
+- `/enableServoMode 1`は、BUSYを確かめずに即停止を送ります。動作中のモータは止まり、現在位置が目標になります。
+- STEP800: ブレーキ出力は、電源投入後に最大約2s、リセット後に約0.6s、解放されたままです（v2.2.0の記載では約250msと0.5sでした）。[負荷を支えられない時間](../guides/electromagnetic-brake.md#unsupported)をご覧ください。
+- 1000msを超える`brakeTransitionDuration`: 再起動（`/resetDevice`、`R`、ウォッチドッグ、CPU動作異常）の前の待ちは1000msで打ち切られるので、ブレーキが設定した時間を経る前にドライバが無励磁になります。
+
 ## v2.2.0 {#v2-2-0}
 
-2026-10-20公開。OSCのアドレスはv2.1.0と互換ですが、多くのコマンドの動作が変わり、一部のコマンドはエラーを返すようになりました。**v2.1.0から更新するときは、先に[移行ガイド](migration-guide.md)をお読みください。** ファームウェアにはドライバライブラリv1.2.0が必要です（[ビルドとライブラリ](#v2-2-0-build)）。
+2026-10-20公開。OSCのアドレスはv2.1.0と互換ですが、多くのコマンドの動作が変わり、一部のコマンドはエラーを返すようになりました。**v2.1.0から更新するときは、先に[移行ガイド](migration-guide.md#from-v2-1-0)をお読みください。** ファームウェアにはドライバライブラリv1.2.0が必要です（[ビルドとライブラリ](#v2-2-0-build)）。
 
 ### 動作の変更 {#v2-2-0-behavior}
 
@@ -68,7 +129,7 @@ title: ファームウェアの変更履歴
   - `/softHiZ`か`/activate 0`のために減速している間（Stopping）に停止コマンドを受けると、ブレーキを保持状態にする予定が取り消され、状態はReleasedに戻ります。これは意図した動作で、最後に受けたコマンドが優先されます（[ブレーキを保持状態にする途中での停止](../guides/electromagnetic-brake.md#stopping)）。
 - **保持電流**: ブレーキが有効なモータが再び励磁されるたびに、KVAL_HOLD（TVAL_HOLD）がKVAL_RUN（TVAL_RUN）の半分以上に引き上げられます。`/free`の後も同じになりました（[保持電流](../guides/electromagnetic-brake.md#hold-current)）。
 - **再起動、ウォッチドッグ、CPU動作異常**: [`/resetDevice`](../reference/system-settings.md#resetdevice)とUSBシリアルの`R`コマンドは、先に回転中のモータを止め、ブレーキを保持状態にし、移行時間の最大値（最大1s）を待ちます。**ウォッチドッグは、ボードの処理が約250ms止まると、それを検出します**。ブレーキの有無によりません（v2.1.0は約62.5ms）。これより長く処理を止めるコマンドや負荷があると再起動しますが、知られているものはありません。ブレーキがあるときは、先にすべてのブレーキを保持状態にし、最大1s後に再起動します（`resetCause`は4）。CPU動作異常のときは、すべてのブレーキを保持状態にして再起動し、`resetCause`は6です（[再起動、ウォッチドッグ、CPU動作異常](../guides/electromagnetic-brake.md#restart)）。
-- **負荷を支えられない時間はなくなりません**。STEP800では、`setup()`でドライバをリセットする前にブレーキ出力を保持状態にします。電源投入時は、それまでの約250ms（ほとんどはブートローダ）は解放されたままで、電源によってはさらに長くなります（24Vで約2sの実測があります）。リセットや電源電圧の低下の後は、約0.5s解放されたままです。[負荷を支えられない時間](../guides/electromagnetic-brake.md#unsupported)をご覧ください。
+- **負荷を支えられない時間はなくなりません**。STEP800では、`setup()`でドライバをリセットする前にブレーキ出力を保持状態にします。電源投入時は最大約2s、リセットや電源電圧の低下の後は約0.6s、解放されたままです（[v2.2.0についての補足](#v2-3-0-notes-2-2-0)で訂正しました。この項目は、はじめ約250msと0.5sとしていました）。[負荷を支えられない時間](../guides/electromagnetic-brake.md#unsupported)をご覧ください。
 
 #### ネットワーク {#v2-2-0-network}
 
@@ -123,8 +184,8 @@ OSCクライアントからは見えない、または処理時間にだけ現�
 
 ### v2.2.0の既知の問題 {#v2-2-0-known-issues}
 
-- **`canSendMsgBeforeDestIp`は、「`/setDestIp`を受信したか」と値を共有しています。** `/setDestIp`を受信した後に設定を保存する（`/saveConfig`、またはブラウザ設定ツール）と、カードに`true`が書き込まれます。ブラウザ設定ツールが`false`を書き込むと、`/setDestIp`をもう一度送るまで、ボードは返信を送りません。保存の後で`/setDestIp`をもう一度送り、保存したファイルの値を確かめてください。[`network.canSendMsgBeforeDestIp`](../connections/configuration-items.md#network-cansendmsgbeforedestip)と[`canSendMsgBeforeDestIp`の既知の問題](../connections/browser-config-tool.md#known-issue)をご覧ください。
-- **設定ファイルなしでの保存。** 設定ファイルなしで起動した（カードがない、または有効なファイルがない）ボードで保存すると、書き込むバージョンと製品名がないので、ファイルは`information.configVersion`が`[-1, 0]`、`information.targetProduct`が`"---"`で書き込まれます。値は保存されます。正しいバージョンと製品名のファイルが必要なときは、ブラウザ設定ツールで作ってください（**Download JSON**）。[保存先](../connections/microsd-card.md#save-target)をご覧ください。
+- **`canSendMsgBeforeDestIp`は、「`/setDestIp`を受信したか」と値を共有しています。** `/setDestIp`を受信した後に設定を保存する（`/saveConfig`、またはブラウザ設定ツール）と、カードに`true`が書き込まれます。ブラウザ設定ツールが`false`を書き込むと、`/setDestIp`をもう一度送るまで、ボードは返信を送りません。保存の後で`/setDestIp`をもう一度送り、保存したファイルの値を確かめてください。[`network.canSendMsgBeforeDestIp`](../connections/configuration-items.md#network-cansendmsgbeforedestip)をご覧ください。**v2.3.0で直りました**（[修正](#v2-3-0-fixed)）。
+- **設定ファイルなしでの保存。** 設定ファイルなしで起動した（カードがない、または有効なファイルがない）ボードで保存すると、書き込むバージョンと製品名がないので、ファイルは`information.configVersion`が`[-1, 0]`、`information.targetProduct`が`"---"`で書き込まれます。値は保存されます。正しいバージョンと製品名のファイルが必要なときは、ブラウザ設定ツールで作ってください（**Download JSON**）。**v2.3.0で直りました**（[修正](#v2-3-0-fixed)）。
 - **STEP400（R1）は、Ethernetをつないだ状態でUSBケーブルを抜くと再起動することがあります。** ハードウェアの問題で、v2.1.0と同じです。[STEP400](../hardware/step400.md#usb-unplug)をご覧ください。
 
 ## v2.1.0 {#v2-1-0}

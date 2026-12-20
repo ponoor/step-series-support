@@ -250,7 +250,7 @@ Bridge shutdown, Device shutdown状態では、通知の有無にかかわらず
 
 過電流の閾値を設定します。STEP400とSTEP800では設定値の範囲と対応する電流が異なっています。
 
-範囲を超える値は拒否されず、最大値の次を0として数え直した値になります（STEP800で16は0、17は1）。
+範囲外の値には`ArgumentOutOfRange`を返し、何も適用されません。
 
 #### 返信
 
@@ -262,6 +262,10 @@ Bridge shutdown, Device shutdown状態では、通知の有無にかかわらず
 | --- | --- | --- | --- |
 | motorID | int | 1-4（STEP400）、1-8（STEP800） | モータのID |
 | overCurrentThreshold | float | 312.5-10000（STEP400）、375-6000（STEP800）mA | 閾値をmA単位であらわしたものです |
+
+#### エラー
+
+- `ArgumentOutOfRange`: 値がコマンドの範囲外である。何も適用されない。モータID 255で送ったときは、モータごとに1回送信される（`/setPositionListReportInterval`はモータID 255で1回）。v2.3.0で追加。
 
 #### 初期値
 
@@ -290,6 +294,10 @@ Bridge shutdown, Device shutdown状態では、通知の有無にかかわらず
 #### 関連
 
 [`/getOverCurrentThreshold`](alarm-settings.md#getovercurrentthreshold), [`/enableOverCurrentReport`](alarm-settings.md#enableovercurrentreport)
+
+#### 変更
+
+- **v2.3.0**: 範囲外の値には`/error/command ArgumentOutOfRange`を返し、何も適用されません。以前は、値の下位のビットだけが使われていました（`-1`は最大の閾値になっていました）。
 <!-- generated:end osc /setOverCurrentThreshold -->
 
 <!-- osc: /getOverCurrentThreshold -->
@@ -387,7 +395,7 @@ Bridge shutdown, Device shutdown状態では、通知の有無にかかわらず
 
 ストール検出は、モータが負荷に負けて回れなくなった状態を、ドライバが電流から検出する機能です。閾値（`/setStallThreshold`）は、実際に流れている電流にできるだけ近く、少し上になるように探って決めます。脱調（ステップのずれ）程度の小さなずれは検出できませんが、位置が大きくずれたときには検出できることがあります。
 
-範囲を超える値は拒否されず、最大値の次を0として数え直した値になります（STEP800で128は0、129は1）。
+範囲外の値には`ArgumentOutOfRange`を返し、何も適用されません。
 
 #### 返信
 
@@ -399,6 +407,10 @@ Bridge shutdown, Device shutdown状態では、通知の有無にかかわらず
 | --- | --- | --- | --- |
 | motorID | int | 1-4（STEP400）、1-8（STEP800） | モータのID |
 | stallThreshold | float | 312.5-10000（STEP400）、31.25-4000（STEP800）mA | 閾値をmA単位であらわしたものです |
+
+#### エラー
+
+- `ArgumentOutOfRange`: 値がコマンドの範囲外である。何も適用されない。モータID 255で送ったときは、モータごとに1回送信される（`/setPositionListReportInterval`はモータID 255で1回）。v2.3.0で追加。
 
 #### 初期値
 
@@ -431,6 +443,7 @@ Bridge shutdown, Device shutdown状態では、通知の有無にかかわらず
 #### 変更
 
 - **v2.2.0**: 保存されるSTALL_TH（`/saveConfig`、`/resetMotorDriver`）も変更します。以前は、レジスタだけを変更していました。
+- **v2.3.0**: 範囲外の値には`/error/command ArgumentOutOfRange`を返し、何も適用されません。以前は、値の下位のビットだけが使われていました（`-1`は最大の閾値になっていました）。
 <!-- generated:end osc /setStallThreshold -->
 
 <!-- osc: /getStallThreshold -->
@@ -569,6 +582,8 @@ STEP400のみ。
 
 LIMITスイッチがオンの状態で、原点復帰方向の逆方向へのモーションコマンドを禁止します。原点復帰方向はブラウザ設定ツールや`/setHomingDirection`で設定できます。
 
+有効な間は、スイッチに向かって動いているモータを、スイッチがオンになったときに即停止します。スイッチの動作の設定（[`/setLimitSwMode`](home-and-limit-sensors.md#setlimitswmode)）がどちらでも同じです。
+
 #### 初期値
 
 - `enable`: false（許可）（[driverSettings.prohibitMotionOnLimitSw](../connections/configuration-items.md#driversettings-prohibitmotiononlimitsw)）
@@ -576,6 +591,10 @@ LIMITスイッチがオンの状態で、原点復帰方向の逆方向へのモ
 #### 関連
 
 [`/getProhibitMotionOnLimitSw`](alarm-settings.md#getprohibitmotiononlimitsw), [`/setHomingDirection`](homing.md#sethomingdirection)
+
+#### 変更
+
+- **v2.3.0**: LIMITスイッチの動作がUser disposalで、`/setProhibitMotionOnLimitSw`が有効なとき、スイッチに向かって動いているモータを、スイッチがオンになったときに即停止します。以前は、次のコマンドを拒否するだけでした。
 <!-- generated:end osc /setProhibitMotionOnLimitSw -->
 
 <!-- osc: /getProhibitMotionOnLimitSw -->

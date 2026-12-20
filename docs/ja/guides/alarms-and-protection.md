@@ -88,7 +88,7 @@ STEP400のPowerSTEP01とSTEP800のL6470では、細かい点が異なります�
 
 ## スイッチによる動作の禁止 {#switches}
 
-HOMEスイッチとLIMITスイッチによる動作の禁止（[`/setProhibitMotionOnHomeSw`](../reference/alarm-settings.md#setprohibitmotiononhomesw)、[`/setProhibitMotionOnLimitSw`](../reference/alarm-settings.md#setprohibitmotiononlimitsw)）は、[原点復帰と位置管理](homing-and-position.md#collision-prevention)で説明しています。
+HOMEスイッチとLIMITスイッチによる動作の禁止（[`/setProhibitMotionOnHomeSw`](../reference/alarm-settings.md#setprohibitmotiononhomesw)、[`/setProhibitMotionOnLimitSw`](../reference/alarm-settings.md#setprohibitmotiononlimitsw)）は、[原点復帰と位置管理](homing-and-position.md#collision-prevention)で説明しています。禁止された向きの動作コマンドは、`HomeSwActivating`か`LimitSwActivating`で拒否されます。STEP400では、v2.3.0から、LIMITスイッチに向かってすでに動いているモータは、スイッチがオンになると、[`/setLimitSwMode`](../reference/home-and-limit-sensors.md#setlimitswmode)の設定によらず即停止します。無励磁のモータには即停止を送りません。以前は、次のコマンドが拒否されるだけでした。
 
 ## 関連するコマンドと設定項目 {#related}
 

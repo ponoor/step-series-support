@@ -6,9 +6,70 @@ title: Firmware changelog
 
 This page summarizes what changed in each version of the firmware, from the point of view of the people who write OSC clients, make configuration files, use the board, or build the firmware. The full text is in the [CHANGELOG](https://github.com/ponoor/step-series-universal-firmware/blob/main/CHANGELOG.md) of the repository, and each version has a [Release](https://github.com/ponoor/step-series-universal-firmware/releases) on GitHub. The releases carry the source of the Arduino sketch only; there are no ready-made binary files, so you build the firmware yourself ([Compiling the firmware](compile-the-arduino-sketch.md)).
 
+## v2.3.0 {#v2-3-0}
+
+Released 2026-12-16. The OSC addresses and the format of the configuration file (`configVersion` 1.2) are the same as in v2.2.0, and the driver libraries v1.2.0 are still required. **What `/saveConfig` and `{` save, and how values out of range are answered, have changed: if you update from v2.2.0, read the [Migration guide](migration-guide.md#from-v2-2-0) first.**
+
+### Behavior changes {#v2-3-0-behavior}
+
+#### Saved settings {#v2-3-0-saved}
+
+- **The board keeps a copy of the saved settings, separate from the running values.** [`/saveConfig`](../reference/system-settings.md#saveconfig) and the USB serial command `{` write this copy. The set commands of OSC change both, so `/saveConfig` still saves the values set over OSC. The values that the firmware changes by itself are no longer saved: the reports switched off by the servo mode, KVAL_HOLD / TVAL_HOLD raised for the release of the brake, the microstep lowered to 1/16 by the current mode, and the address set by [`/setDestIp`](../reference/system-settings.md#setdestip) (the `destIp` of the file stays). The USB serial command `G` prints the saved settings; it printed the running values. See [Running values and saved values](../connections/how-settings-work.md#saved-values).
+- **`{` changes only the saved settings; the board applies them after a restart**, as its reply says. Before, many of them took effect at once (for example `destIp`, the reports and `electromagnetBrakeEnable`), and `/resetMotorDriver` wrote the new motor settings to the drivers. Without a card, or when the save fails, `{` changes nothing. This is also what **Save to SD** of the browser configuration tool does. See [When a change takes effect](../connections/how-settings-work.md#when).
+
+#### Configuration file and `{` {#v2-3-0-config-file}
+
+- **A value out of range is clamped** to the range of the OSC commands (for example TVAL to 64, KVAL to 255), instead of wrapping around (file) or being ignored (`{`). A value of the wrong type is ignored. A boolean also accepts `0` / `1`, and an integer also a number without a fraction (`16.0`). The reply of `{` lists what was clamped or ignored in `warnings`; for the file on the card, the status `s` of the USB serial lists it. The ranges are in [Configuration items](../connections/configuration-items.md); see [Values out of range and of the wrong type](../connections/microsd-card.md#values-out-of-range).
+- **`{` replies `"result":"error"` and saves nothing if a section cannot be parsed.** Only the `network` section was checked. See [Saving a configuration with `{`](usb-serial-diagnosis.md#save-json).
+- **USB serial `F<filename>` accepts only the names that the board reads at start**: `/config.txt`, or a `*.json` file in the root folder not starting with `.`, at most 63 bytes, without `"` or `\`. Other names are answered with `"result":"error"`. They were accepted or cut off, and the saved file was not read at the next start. See [The name set by `F<path>`](../connections/microsd-card.md#f-path).
+
+#### Values out of range and errors {#v2-3-0-arguments}
+
+- **New error `/error/command ArgumentOutOfRange`** for a value outside the range of a command; with the motor ID 255 it is sent once for each motor. It replaces `CommandIgnored` for [`/setPositionReportInterval`](../reference/motor-driver-settings.md#setpositionreportinterval), [`/setPositionListReportInterval`](../reference/motor-driver-settings.md#setpositionlistreportinterval) (the motor ID stays 255), [`/setDecayModeParam`](../reference/voltage-and-current-mode-settings.md#setdecaymodeparam), [`/setGoUntilTimeout`](../reference/homing.md#setgountiltimeout), [`/setReleaseSwTimeout`](../reference/homing.md#setreleaseswtimeout), [`/setServoParam`](../reference/servo-mode_reference.md#setservoparam), [`/setElPos`](../reference/position-management.md#setelpos), [`/setBrakeTransitionDuration`](../reference/brake.md#setbraketransitionduration), and [`/setMicrostepMode`](../reference/motor-driver-settings.md#setmicrostepmode) finer than 1/16 in the current mode. `CommandIgnored` remains for the commands that the state of the motor or the driver refuses. **A client that compares the error names as strings must know the new name.** See [Errors](../guides/communication-and-messages.md#errors).
+- **Values that wrapped around or were masked are now refused** with `ArgumentOutOfRange`: `/setMicrostepMode` outside 0-7 (8 and above were taken as 7), [`/setOverCurrentThreshold`](../reference/alarm-settings.md#setovercurrentthreshold) and [`/setStallThreshold`](../reference/alarm-settings.md#setstallthreshold) outside the register (`-1` set the largest threshold), and the values of the Raw commands ([`/setSpeedProfileRaw`](../reference/speed-profile.md#setspeedprofileraw), `/setMaxSpeedRaw`, `/setMinSpeedRaw`, `/setFullstepSpeedRaw`, `/setAccRaw`, `/setDecRaw`) outside the register width.
+- **Negative speeds are refused** with `ArgumentOutOfRange` by [`/setMaxSpeed`](../reference/speed-profile.md#setmaxspeed), [`/setMinSpeed`](../reference/speed-profile.md#setminspeed), [`/setFullstepSpeed`](../reference/speed-profile.md#setfullstepspeed), [`/setLowSpeedOptimizeThreshold`](../reference/motor-driver-settings.md#setlowspeedoptimizethreshold) and [`/setSpeedProfile`](../reference/speed-profile.md#setspeedprofile); they set the largest speed. Speeds above the register range, and the accelerations of [`/setAcc`](../reference/speed-profile.md#setacc), [`/setDec`](../reference/speed-profile.md#setdec) and `/setSpeedProfile` outside it, are kept and saved clamped to the range.
+- **A float outside the 32-bit integer range given for an integer argument** is refused with [`/error/osc`](../reference/automatically-sent-messages.md#error-osc) `WrongDataType`.
+
+#### Commands {#v2-3-0-commands}
+
+- **STEP400 LIMIT switch**: with [`/setProhibitMotionOnLimitSw`](../reference/alarm-settings.md#setprohibitmotiononlimitsw) on, a motor running toward the LIMIT switch is now stopped (hard stop) when the switch turns on, also with the limit switch mode "user". Before, only the next command was refused. See [Collision prevention settings](../guides/homing-and-position.md#collision-prevention).
+- [`/setLowSpeedOptimizeThreshold`](../reference/motor-driver-settings.md#setlowspeedoptimizethreshold) replies `/lowSpeedOptimizeThreshold`, as the get command; it sent no reply.
+- [`/enableServoMode`](../reference/servo-mode_reference.md#enableservomode) `0` to a motor that is not in the servo mode does nothing. It stopped the motor and cancelled `/homing`. See [Servo mode](../guides/servo-mode.md#toggling).
+
+### Fixed {#v2-3-0-fixed}
+
+- `homingDirection` `true` (written by `/saveConfig` and the browser configuration tool) was read as the default (reverse) at the next start, so the homing ran in the other direction (v2.1.0 and v2.2.0). See [Troubleshooting](troubleshooting.md#homing-direction).
+- After `/setDestIp`, a save wrote `canSendMsgBeforeDestIp` `true` to the card, and `{` with `false` stopped the replies until the next `/setDestIp` ([Known issues in v2.2.0](#v2-2-0-known-issues)).
+- TVAL above 64 in a configuration file or in `{` was written to the driver (127 is about 10 A).
+- `{` also reads the old key `goUnitlTimeout`, as the configuration file does.
+- `{` with a `{` or `}` inside a string (for example in `configName`) was cut off there.
+- USB serial `T`: `ocd` and `stall` were always false; they now show the flags of the last status read (a few ms old), also with the reports disabled.
+- A save without a configuration loaded at start wrote `configVersion` `[-1, 0]` and `targetProduct` `"---"`; it now writes the configuration version and the product of the firmware ([Known issues in v2.2.0](#v2-2-0-known-issues)).
+- [`/goToDir`](../reference/motor-control.md#gotodir), [`/goHome`](../reference/position-management.md#gohome) and [`/goMark`](../reference/position-management.md#gomark) during [`/homing`](../reference/homing.md#homing) now cancel the homing, as `/goTo` does. The homing state was kept: a `GoUntilTimeout` with a hard stop came later, or the release from the switch overrode the new motion.
+
+### Added {#v2-3-0-added}
+
+- **Custom boards**: a board defined outside the repository of the firmware is built with `-D BOARD_CUSTOM` and a header `board_custom.h`. The firmware of the products is unchanged. See [Compiling the firmware](compile-the-arduino-sketch.md#other-boards).
+- PlatformIO environments for the prototype boards of the STEP400 and the STEP800 in `platformio_prototypes.ini` (not loaded by default; not maintained and not tested).
+- PlatformIO environments `step100_m0` and `step200_m0` for the Arduino M0. Built only, not verified on hardware. See [STEP100 and STEP200](compile-the-arduino-sketch.md#step100-200).
+- A build with more than one board selected (`boardsDef.h` or `-D` flags) stops with an error that says so.
+
+### Removed {#v2-3-0-removed}
+
+- `index.html` (the configuration tool) is no longer in the repository of the firmware. Use the [browser configuration tool](../connections/browser-config-tool.md) at <https://ponoor.com/tools/step-config/>.
+
+### Notes on v2.2.0 {#v2-3-0-notes-2-2-0}
+
+These describe behavior of v2.2.0 that its entry left out or got wrong; nothing changed in v2.3.0.
+
+- `/softStop`, `/hardStop` and `/enableServoMode 0` during the deceleration of `/softHiZ` or `/activate 0` (`/brakeStatus` 3) cancel the engaging: the brake stays released and the command is executed (the last command wins). `/hardHiZ` still stops at once and engages. (In v2.3.0, `/enableServoMode 0` does nothing there, because the motor is no longer in the servo mode; see [Stopping a motor that is going to engage the brake](../guides/electromagnetic-brake.md#stopping).)
+- `/enableServoMode 1` sends a hard stop without checking BUSY: a running motion is stopped and the current position becomes the target.
+- STEP800: the brake outputs stay released for up to about 2 s after power-on and about 0.6 s after a reset (the entry of v2.2.0 gave about 250 ms and 0.5 s). See [When the load is not held](../guides/electromagnetic-brake.md#unsupported).
+- `brakeTransitionDuration` above 1000 ms: the wait before a restart (`/resetDevice`, `R`, watchdog, CPU fault) is cut off at 1000 ms, so the driver goes HiZ before the brake has had the set time.
+
 ## v2.2.0 {#v2-2-0}
 
-Released 2026-10-20. The OSC addresses are compatible with v2.1.0, but the behavior of many commands changed and some commands now reply with an error. **If you update from v2.1.0, read the [Migration guide](migration-guide.md) first.** The firmware needs the driver libraries v1.2.0 (see [Build and libraries](#v2-2-0-build)).
+Released 2026-10-20. The OSC addresses are compatible with v2.1.0, but the behavior of many commands changed and some commands now reply with an error. **If you update from v2.1.0, read the [Migration guide](migration-guide.md#from-v2-1-0) first.** The firmware needs the driver libraries v1.2.0 (see [Build and libraries](#v2-2-0-build)).
 
 ### Behavior changes {#v2-2-0-behavior}
 
@@ -68,7 +129,7 @@ Released 2026-10-20. The OSC addresses are compatible with v2.1.0, but the behav
   - A stop command received while the motor is decelerating for `/softHiZ` or `/activate 0` (state Stopping) cancels the plan to engage the brake, and the state returns to Released. This is the intended behavior, and the last command wins ([Stopping a motor that is going to engage the brake](../guides/electromagnetic-brake.md#stopping)).
 - **Holding current**: KVAL_HOLD (TVAL_HOLD) is raised to at least half of KVAL_RUN (TVAL_RUN) whenever a motor with the brake enabled is energized again, now also after `/free` ([Holding current](../guides/electromagnetic-brake.md#hold-current)).
 - **Restart, watchdog and CPU fault**: [`/resetDevice`](../reference/system-settings.md#resetdevice) and the USB serial command `R` first stop the turning motors, engage their brakes and wait for the longest transition duration (at most 1 s). **The watchdog detects a hang about 250 ms after the last watchdog reset**, with or without the brake (v2.1.0: about 62.5 ms); a command or load that blocks the board longer would restart it, and none is known. With the brake, every brake is engaged first and the board restarts up to 1 s later (`resetCause` 4). A CPU fault now engages every brake and restarts with `resetCause` 6 ([Restart, watchdog and CPU fault](../guides/electromagnetic-brake.md#restart)).
-- **Times in which the load is not held** remain. On the STEP800, the brake outputs are engaged in `setup()` before the drivers are reset; at power-up they are still released for about 250 ms (mostly the bootloader), and longer with some power supplies (about 2 s was measured with 24 V). After a reset or a drop of the supply voltage, they are released for about 0.5 s. See [When the load is not held](../guides/electromagnetic-brake.md#unsupported).
+- **Times in which the load is not held** remain. On the STEP800, the brake outputs are engaged in `setup()` before the drivers are reset; at power-up they are still released for up to about 2 s, and after a reset or a drop of the supply voltage for about 0.6 s (corrected in the [Notes on v2.2.0](#v2-3-0-notes-2-2-0); this entry first gave about 250 ms and 0.5 s). See [When the load is not held](../guides/electromagnetic-brake.md#unsupported).
 
 #### Network {#v2-2-0-network}
 
@@ -123,8 +184,8 @@ These changes are not visible to OSC clients, or only in timing.
 
 ### Known issues in v2.2.0 {#v2-2-0-known-issues}
 
-- **`canSendMsgBeforeDestIp` shares its value with "`/setDestIp` has been received".** After `/setDestIp` was received, saving the configuration (`/saveConfig`, or with the browser configuration tool) writes `true` to the card, and when the browser configuration tool writes `false`, the board sends no reply until `/setDestIp` is sent again. Send `/setDestIp` again after saving, and check the value in the saved file. See [`network.canSendMsgBeforeDestIp`](../connections/configuration-items.md#network-cansendmsgbeforedestip) and [A known issue with `canSendMsgBeforeDestIp`](../connections/browser-config-tool.md#known-issue).
-- **Saving without a configuration file.** If the board started without a configuration file (no card, or no valid file) and you save, the file is written with `information.configVersion` `[-1, 0]` and `information.targetProduct` `"---"`, because the board has no version and product to write. The values are saved. To get a file with the right version and product, make it with the browser configuration tool (**Download JSON**). See [Where it is saved](../connections/microsd-card.md#save-target).
+- **`canSendMsgBeforeDestIp` shares its value with "`/setDestIp` has been received".** After `/setDestIp` was received, saving the configuration (`/saveConfig`, or with the browser configuration tool) writes `true` to the card, and when the browser configuration tool writes `false`, the board sends no reply until `/setDestIp` is sent again. Send `/setDestIp` again after saving, and check the value in the saved file. See [`network.canSendMsgBeforeDestIp`](../connections/configuration-items.md#network-cansendmsgbeforedestip). **Fixed in v2.3.0** ([Fixed](#v2-3-0-fixed)).
+- **Saving without a configuration file.** If the board started without a configuration file (no card, or no valid file) and you save, the file is written with `information.configVersion` `[-1, 0]` and `information.targetProduct` `"---"`, because the board has no version and product to write. The values are saved. To get a file with the right version and product, make it with the browser configuration tool (**Download JSON**). **Fixed in v2.3.0** ([Fixed](#v2-3-0-fixed)).
 - **The STEP400 (R1 board) can restart when the USB cable is unplugged while the Ethernet cable is connected.** It is a hardware issue, the same as with v2.1.0. See [STEP400](../hardware/step400.md#usb-unplug).
 
 ## v2.1.0 {#v2-1-0}

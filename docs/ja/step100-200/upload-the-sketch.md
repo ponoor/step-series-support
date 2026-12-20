@@ -7,7 +7,7 @@ title: スケッチの書き込み
 STEP100またはSTEP200向けにファームウェアをビルドして、Arduinoに書き込む方法です。すべての製品に共通の手順は[ファームウェアのコンパイル](../maintenance/compile-the-arduino-sketch.md)にあります。このページには、STEP100とSTEP200だけの手順を書いています。
 
 !!! warning "v2.1.0以降、実機では確かめていません"
-    ファームウェアv2.2.0はSTEP100とSTEP200向けにビルドできますが、v2.1.0以降、実機では確かめていません。このセクションの手順は、ファームウェアのソースコードと、以前のドキュメントに基づいています。
+    ファームウェアv2.3.0はSTEP100とSTEP200向けにビルドできますが、v2.1.0以降、実機では確かめていません。このセクションの手順は、ファームウェアのソースコードと、以前のドキュメントに基づいています。
 
 ## PlatformIOを使う場合 {#platformio}
 
@@ -21,9 +21,11 @@ STEP100なら環境`step100`、STEP200なら環境`step200`を選びます。選
 
 ### Arduino M0とMETRO M0 Expressの場合 {#m0}
 
-v2.2.0の`platformio.ini`には、Arduino M0のボード定義（`mzeroUSB`）やMETRO M0 Express用の環境はありません。以前のバージョンの設定例がコメントアウトされて残っているだけで、v2.2.0ではそのままでは動きません。環境`step100`または`step200`を使って、Arduino Zeroとしてビルドしてください。METRO M0 Expressも、Arduino Zeroとしてビルドします。このボード専用の定義ではUSBシリアルの挙動が異なり、[USBシリアル診断](../maintenance/usb-serial-diagnosis.md)がうまく動かないためです。`platformio.ini`でも、`zeroUSB`を使うようにしています。
+Arduino M0のハードウェア（D2とD4が入れ替わっています）のボードでは、STEP100なら環境`step100_m0`、STEP200なら環境`step200_m0`を選びます。環境`step100`と`step200`に、`-D MZERO_WITH_ZERO_BOOTLOADER`を足したもの（Zeroのブートローダ）です。v2.3.0で追加しました。ビルドだけで、実機では確かめていません。
 
-Arduino M0のハードウェア（D2とD4が入れ替わっています）のボードでは、`MZERO_WITH_ZERO_BOOTLOADER`を定義します（[Arduino ZeroかM0か](get-the-materials.md#zero-or-m0)）。定義すると、microSDカードのCSピンが、Arduino Zeroの番号でD2になります。これは、M0ではD4にあたります。PlatformIOでは、環境のビルドフラグに足します。
+`platformio.ini`には、Arduino M0のボード定義（`mzeroUSB`）やMETRO M0 Express用の環境はありません。以前のバージョンの設定例がコメントアウトされて残っているだけで、v2.3.0では動きません。Arduino M0には環境`step100_m0`または`step200_m0`を使って、下のフラグを付けたArduino Zeroとしてビルドしてください。METRO M0 Expressも、Arduino Zeroとしてビルドします。このボード専用の定義ではUSBシリアルの挙動が異なり、[USBシリアル診断](../maintenance/usb-serial-diagnosis.md)がうまく動かないためです。`platformio.ini`でも、`zeroUSB`を使うようにしています。
+
+フラグは`MZERO_WITH_ZERO_BOOTLOADER`です（[Arduino ZeroかM0か](get-the-materials.md#zero-or-m0)）。定義すると、microSDカードのCSピンが、Arduino Zeroの番号でD2になります。これは、M0ではD4にあたります。環境`step100_m0`と`step200_m0`には、すでに入っています。ご自身で環境を書くときは、ビルドフラグに足します。
 
 ```ini
 [env:step100]
@@ -55,7 +57,7 @@ v2.2.0を、この設定で`step100`と`step200`の両方についてビルド�
   // #define STEP200_R1 // X-NUCLEO-IHM02A1, L6470 x2
   ```
 
-- **Arduino M0のハードウェア:** D2とD4が入れ替わっているボードでは、次の行のコメントも外します。
+- **Arduino M0のハードウェア:** D2とD4が入れ替わっているボードでは、次の行のコメントも外します（STEP100とSTEP200だけです）。PlatformIOでは、代わりに`step100_m0`または`step200_m0`を選びます。
 
   ```
   // #define MZERO_WITH_ZERO_BOOTLOADER

@@ -21,7 +21,7 @@ Always
 #### Description
 
 Sets the destination IP address (`destIp`) to where the device should send messages to, when it replies to a query or report internal state changes, etc.  
-The board sets the `destIp` to the sender of this message.
+The board sets the `destIp` to the sender of this message. The address is not saved: [`/saveConfig`](system-settings.md#saveconfig) keeps the `destIp` of the file.
 
 Until the board receives `/setDestIp`, it sends nothing to the destination (except the broadcast [`/booted`](automatically-sent-messages.md#booted)), so send this command first. When [`network.canSendMsgBeforeDestIp`](../connections/configuration-items.md#network-cansendmsgbeforedestip) is enabled in the configuration, it sends to [`network.destIp`](../connections/configuration-items.md#network-destip) from the start.
 
@@ -51,6 +51,7 @@ To resolve the MAC address, the board sends one byte of UDP to port 9 (discard) 
 - **v2.2.0**: Messages to the destination (replies, reports, errors) are dropped while the MAC address is being resolved (up to a few seconds). The broadcast `/booted` is still sent.
 - **v2.2.0**: A `/setDestIp` from a different device with the same IP address (another PC or network adapter), sent 1.5 s or more after the last packet from the old one, now makes the board send to the new device. Before, the board kept sending to the old MAC address until it was restarted.
 - **v2.2.0**: A send to a destination that has never answered ARP (for example a wrong destination address) blocks the processing for about 41 ms (1.6 s or more before). It no longer happens for every message: the sends to that destination are paused for 1 s: the messages in that time are dropped, not sent later. A packet received from that destination resumes the sends at once. The broadcast `/booted` is not affected.
+- **v2.3.0**: The address set by `/setDestIp` is no longer saved by [`/saveConfig`](system-settings.md#saveconfig).
 <!-- generated:end osc /setDestIp -->
 
 <!-- osc: /getVersion -->
@@ -108,7 +109,7 @@ Returns `/configName`: the configuration name, whether the microSD card could be
 | sdInitializeSucceeded | int | 0-1 | 1 if the microSD card could be used at start-up. 0 if there was no card, the card is not FAT16 or FAT32 (for example exFAT). The card is checked only at start-up. |
 | configFileOpenSucceeded | int | 0-1 | 1 if `config.txt` could be opened or a valid `.json` file was read. 0 if neither (including a first `.json` file that is invalid). See the table below. |
 | configFileParseSucceeded | int | 0-1 | 1 if a configuration file was read and its values were applied (a `config.txt` that could be parsed as JSON, or a valid `.json` file, which has `information.configVersion`). 0 if the defaults are used. |
-| configFilename | string |  | The path of the configuration file that was read, with a leading `/` (e.g., `/config.txt` or `/STEP400_venue-A.json`). When no file was read, it is `/config.txt`, where [`/saveConfig`](system-settings.md#saveconfig) saves. `F<path>` over USB serial changes it. The path is at most 63 characters. This is the on-disk path, distinct from `configName` which is the user-editable label. (Added in v2.1.0.) |
+| configFilename | string |  | The path of the configuration file that was read, with a leading `/` (e.g., `/config.txt` or `/STEP400_venue-A.json`). When no file was read, it is `/config.txt`, where [`/saveConfig`](system-settings.md#saveconfig) saves. `F<path>` over USB serial changes it (only to `/config.txt` or a `*.json` file in the root folder). The path is at most 63 characters. This is the on-disk path, distinct from `configName` which is the user-editable label. (Added in v2.1.0.) |
 
 ##### Combinations of configFileOpenSucceeded and configFileParseSucceeded
 
@@ -170,7 +171,7 @@ Enables or disables the automatic message notification for [`/error/command`](au
 
 | Value | Meaning |
 | --- | --- |
-| CommandIgnored | The command is currently not executable. Also refer Timing section. Also sent when a value is outside the range of the command; nothing is applied (the motor ID is 255 for `/setPositionListReportInterval`). |
+| CommandIgnored | The command is currently not executable: the state of the motor or the driver refuses it. Also refer Timing section. |
 | MotorIdNotMatch | Motor ID is not appropriate. A motor ID outside 0-255 is replied with the value sent. **v2.2.0**: A motor ID outside 0-255 is replied with the value sent. Before, 257 and 511 were read as 1 and 255. |
 | BrakeEngaged | A motion command was sent while the electromagnetic brake was active. Also sent for `/enableServoMode 1` and `/homing` while the brake is engaged, releasing or engaging (not while stopping or after `/free`). |
 | HomeSwActivating | Movement from home switch position towards the origin point. Also sent by `/goUntil` and `/goUntilRaw` when the home switch is already activated. **v2.2.0**: Sent by `/goUntil` and `/goUntilRaw` when the home switch is already activated. It was sent as `HomeSwActivated` before. |
@@ -183,6 +184,7 @@ Enables or disables the automatic message notification for [`/error/command`](au
 | ServoModeCancelledOnHiZ | The driver went HiZ by itself (overcurrent shutdown, thermal shutdown, UVLO) in the servo mode, so the servo mode was cancelled. Enable it again with `/enableServoMode 1`. Added in v2.2.0. |
 | MotorNotHiZ | The command writes a driver register that can be written only while the outputs are HiZ, and the motor is not HiZ. A motor holding its position is not HiZ: send `/softHiZ` or `/hardHiZ` first. Nothing is applied. Added in v2.2.0. |
 | MotorNotStopped | The command writes a driver register that can be written only while the motor is stopped or HiZ, and the motor is turning. Nothing is applied. Added in v2.2.0. |
+| ArgumentOutOfRange | A value is outside the range of the command. Nothing is applied. With the motor ID 255, it is sent once for each motor (`/setPositionListReportInterval` sends it once, with the motor ID 255). Added in v2.3.0. |
 
 [`/error/osc`](automatically-sent-messages.md#error-osc)
 
@@ -200,7 +202,7 @@ Enables or disables the automatic message notification for [`/error/command`](au
 | --- | --- |
 | MessageNotMatch | There is no corresponding command |
 | OscSyntaxError | The OSC format is out of standard. Also sent for a packet larger than 512 bytes and for a message with more than 16 arguments. **v2.2.0**: Also sent for a packet larger than 512 bytes and for a message with more than 16 arguments. |
-| WrongDataType | Wrong datatype of in argument(s): a string for a number, NaN or infinity, or a non-string for `/setConfigName`. Nothing is applied. **v2.2.0**: Nothing is applied. Before, such an argument was applied as 0. |
+| WrongDataType | Wrong datatype of in argument(s): a string for a number, NaN or infinity, a non-string for `/setConfigName`, or a float outside the 32-bit integer range for an integer argument. Nothing is applied. **v2.2.0**: Nothing is applied. Before, such an argument was applied as 0. **v2.3.0**: A float outside the 32-bit integer range given for an integer argument is refused with `WrongDataType`. |
 | MissingArgument | The message has fewer arguments than the command needs. Nothing is applied. Added in v2.2.0. |
 
 #### Initial value
@@ -255,7 +257,9 @@ Always
 
 #### Description
 
-Saves the current running configuration to the microSD card as a JSON file. The file is the one read at start-up, or `/config.txt` if no file was read. The path can be changed with `F<path>` over USB serial.
+Saves the settings to the microSD card as a JSON file. The file is the one read at start-up, or `/config.txt` if no file was read. The path can be changed with `F<path>` over USB serial, to a name that the board reads at start-up: `/config.txt`, or a `*.json` file in the root folder whose name does not start with `.`, at most 63 bytes, without `"` or `\`.
+
+What is saved is the board's copy of the settings, which is kept apart from the running values. The set commands of OSC change both, so the values set over OSC are saved. Values that the firmware changes by itself are not saved: the reports switched off by the servo mode, KVAL_HOLD / TVAL_HOLD raised for the brake release, the microstep lowered to 1/16 by the current mode, and the address set by [`/setDestIp`](system-settings.md#setdestip) (`destIp` of the file stays).
 
 The configuration is written to a hidden temporary file `.<name>.tmp` in the same folder first, and the saved file is replaced only after that has been written. A save that fails while the temporary file is being written leaves the saved file as it was.
 
@@ -302,6 +306,8 @@ Added in v2.1.0.
 
 - **v2.2.0**: The configuration is written to a hidden temporary file `.<name>.tmp` in the same folder, and the saved file is replaced only after the temporary file has been written and closed. A save that fails (the card or the folder is full, the folder does not exist, a write error) leaves the saved file as it was and replies `SD open failed`. Before, the old file was deleted first, so a failed save left no configuration file on the card. If the power is cut after the old file is deleted and before the new one is renamed, or if the rename fails (`SD open failed`), only the temporary file remains (there is no recovery at start-up). Its name starts with `.`, so it is not read as a configuration file (see [`/configName`](system-settings.md#getconfigname)).
 - **v2.2.0**: Arduino IDE build: saving to an exFAT card (SDXC, 64 GB or more by default) deleted the file on the card and replied `SD open failed`. Now the Arduino IDE build is the same as the PlatformIO build: an exFAT card is not used (`No SD card`) and nothing on it is touched. Format the card as FAT16 or FAT32.
+- **v2.3.0**: Saves the copy of the settings kept apart from the running values. Values that the firmware changes by itself (the reports switched off by the servo mode, KVAL_HOLD / TVAL_HOLD raised for the brake release, the microstep lowered to 1/16 by the current mode, the address set by [`/setDestIp`](system-settings.md#setdestip)) are no longer saved.
+- **v2.3.0**: A save without a configuration file read at start-up writes the config version and product of the firmware. It wrote `configVersion` `[-1,0]` and `targetProduct` `"---"`.
 <!-- generated:end osc /saveConfig -->
 
 <!-- osc: /resetDevice -->

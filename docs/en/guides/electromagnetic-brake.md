@@ -56,7 +56,8 @@ This is what each command does to a motor with the brake enabled. "Nothing" mean
 | `/hardHiZ` | nothing | Engaging | stops the motor at once, Engaging | stops the motor at once, Engaging | nothing | Engaged |
 | `/free` | HiZ with the brake released, Free | same | same | same | same | nothing |
 | Motion commands (`/run`, `/move`, `/goTo`, ..., `/homing`, `/enableServoMode 1`) | `BrakeEngaged` | `BrakeEngaged` | executed | executed, Released (the engaging is cancelled) | `BrakeEngaged` | executed, the motor is energized, Released |
-| `/softStop`, `/hardStop`, `/enableServoMode 0` | nothing | executed | executed | executed, Released (the engaging is cancelled) | executed | nothing |
+| `/softStop`, `/hardStop` | nothing | executed | executed | executed, Released (the engaging is cancelled) | executed | nothing |
+| `/enableServoMode 0` | nothing | nothing | executed in the servo mode; otherwise nothing | nothing | nothing | nothing |
 | `/resetMotorDriver` | executed | `CommandIgnored` | `CommandIgnored` | `CommandIgnored` | `CommandIgnored` | executed |
 
 A motion command while the brake is engaged is rejected with `BrakeEngaged`; this is part of the [motion start condition](../reference/index.md#motion-start-condition).
@@ -67,10 +68,11 @@ The commands for all motors (255) and the combined commands (`/combine/...`) act
 
 While the motor decelerates after `/softHiZ` or `/activate 0` (state Stopping), **the command that arrived last wins**:
 
-- `/softStop`, `/hardStop` and `/enableServoMode 0` cancel the plan to engage the brake. The state returns to Released and the motor stops and stays energized. These commands mean "stop and hold", so they override the earlier "stop and engage the brake". If you want the brake after that, send `/softHiZ`, `/activate 0` or `/hardHiZ` again.
+- `/softStop` and `/hardStop` cancel the plan to engage the brake. The state returns to Released and the motor stops and stays energized. These commands mean "stop and hold", so they override the earlier "stop and engage the brake". If you want the brake after that, send `/softHiZ`, `/activate 0` or `/hardHiZ` again.
 - `/hardHiZ` does not cancel the plan: it stops the motor at once and engages the brake.
 - `/softHiZ` and `/activate 0` do nothing: the deceleration and the plan go on.
 - A motion command and `/activate 1` also cancel the plan; the brake stays released.
+- `/enableServoMode 0` does nothing: `/softHiZ` and `/activate 0` have already ended the servo mode, and from v2.3.0 `/enableServoMode 0` does nothing to a motor that is not in the servo mode. (In v2.2.0 it cancelled the plan, as `/softStop` does.)
 
 The same happens for a motor whose brake is not enabled: a `/softStop` sent during the deceleration of a `/softHiZ` leaves the motor energized.
 
@@ -85,11 +87,11 @@ The brake needs a short time to work mechanically, so the motor and the brake mu
 
 The duration does not change how long the brake takes to lock; it changes how long the board waits before it makes the motor HiZ or releases the brake. The wait is counted in 5 ms steps, so the actual time is 0 to 5 ms longer than the setting.
 
-We do not give a recommended value: it depends on the response time of your brake, on the load and on the device. Set a value that is the release and engage time in the specification of the brake plus a margin. See [`/setBrakeTransitionDuration`](../reference/brake.md#setbraketransitionduration) for the initial value and the range.
+We do not give a recommended value: it depends on the response time of your brake, on the load and on the device. Set a value that is the release and engage time in the specification of the brake plus a margin. See [`/setBrakeTransitionDuration`](../reference/brake.md#setbraketransitionduration) for the initial value and the range. A value outside 0-65535 is refused with `ArgumentOutOfRange` (`CommandIgnored` before v2.3.0). Before a restart the board waits at most 1000 ms; see [Restart, watchdog and CPU fault](#restart).
 
 ## Holding current {#hold-current}
 
-When a motor with the brake enabled is energized again (`/activate 1`, and a motion command after `/free`), KVAL_HOLD (TVAL_HOLD in current mode) is raised to at least half of KVAL_RUN (TVAL_RUN), so that the motor holds the load while the brake is released. [`/getKval`](../reference/voltage-and-current-mode-settings.md#getkval) returns the raised value. See [Voltage mode and current mode](voltage-and-current-mode.md#kval-tval).
+When a motor with the brake enabled is energized again (`/activate 1`, and a motion command after `/free`), KVAL_HOLD (TVAL_HOLD in current mode) is raised to at least half of KVAL_RUN (TVAL_RUN), so that the motor holds the load while the brake is released. [`/getKval`](../reference/voltage-and-current-mode-settings.md#getkval) returns the raised value. From v2.3.0, the raised value is not saved by [`/saveConfig`](../reference/system-settings.md#saveconfig): the saved KVAL_HOLD (TVAL_HOLD) stays as you set it. See [Voltage mode and current mode](voltage-and-current-mode.md#kval-tval).
 
 ## Restart, watchdog and CPU fault {#restart}
 
@@ -99,6 +101,8 @@ The board engages the brakes before it restarts, whatever the reason:
 - **Watchdog**: when the processing stops for about 250 ms, the board engages every brake, waits for the longest transition duration (at most 1 s), and then the watchdog restarts the board. Nothing is sent to the drivers; a turning motor is stopped by the brake. `/booted` reports the reset cause 4.
 - **CPU fault** (an exception of the CPU): the board engages every brake at once, waits in the same way, and restarts. `/booted` reports the reset cause 6.
 
+The wait before a restart is cut off at 1000 ms. With a transition duration above 1000 ms, the driver goes HiZ before the brake has had the set time.
+
 The reset cause is the second argument of [`/booted`](../reference/automatically-sent-messages.md#booted); see there for the numbers.
 
 When the USB cable is pulled out while the Ethernet cable is connected, the STEP400 (R1 board) can restart (a hardware problem). The brakes are engaged first, but pull the cable out only while the motors are stopped.
@@ -107,10 +111,12 @@ When the USB cable is pulled out while the Ethernet cable is connected, the STEP
 
 The firmware cannot prevent these times in which the load is not held:
 
-- **Power-on of the STEP800**: all the brakes stay released for about 250 ms after the power is applied, mostly the time of the bootloader. **Depending on the power supply and the conditions, it can be longer: with 24 V, the brakes stayed released for about 2 s in a measurement.** This depends on the hardware, not on the firmware.
-- **The RESET switch and a drop of the supply voltage**: the drivers are in standby and the brakes (STEP800) stay released for about 0.5 s, until the firmware starts.
+- **Power-on of the STEP800**: all the brakes stay released **for up to about 2 s** after the power is applied, until the firmware starts. This depends on the hardware, not on the firmware.
+- **The RESET switch and a drop of the supply voltage**: the drivers are in standby and the brakes (STEP800) stay released for about 0.6 s, until the firmware starts.
 - On the STEP400 with the EMB-STEP400, the brakes engage at once also at a reset (the brake board pulls them down).
 - Even when the brake is engaged electrically first, the shaft is held only after the brake has locked mechanically, which takes tens of ms.
+
+The documents of v2.2.0 gave about 250 ms for the power-on and about 0.5 s for a reset.
 
 If you hang a load on the motor, take these times into account.
 

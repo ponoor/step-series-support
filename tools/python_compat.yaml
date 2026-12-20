@@ -175,6 +175,12 @@ field_names:
 response_cls:
   /resetDevice: [/booted]
   /enableLowSpeedOptimize: [/lowSpeedOptimizeThreshold]
+  # A Set command whose reply (firmware 2.3.0) is in the YAML `response`, which a Set command does not take.
+  /setLowSpeedOptimizeThreshold: [/lowSpeedOptimizeThreshold]
+
+# Of those, the commands whose `response_cls` is new: it is written after the arguments, not after `address`, because
+# the fields of the existing classes keep their order (tests/test_api_compat.py).
+response_cls_last: [/setLowSpeedOptimizeThreshold]
 
 # Commands whose YAML `notifies` the library does not attach as `response_cls` and `callback`
 # (kept as in v1.0.0: adding the fields would change the order of the fields).

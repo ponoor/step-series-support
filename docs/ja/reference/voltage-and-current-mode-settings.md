@@ -31,7 +31,7 @@ STEP400のみ。
 #### エラー
 
 - `MotorNotHiZ`: ドライバのレジスタのうち、出力が無励磁のときだけ書き込めるものをコマンドが書き込もうとしたが、モータが無励磁ではなかった。励磁して位置を保っているモータは無励磁ではない。先に`/softHiZ`か`/hardHiZ`を送る。何も適用されない。v2.2.0で追加。
-- `CommandIgnored`: コマンドが実行可能なタイミングではない。タイミング参照。値がコマンドの範囲外のときにも送信され、何も適用されない（`/setPositionListReportInterval`のモータIDは255）。
+- `CommandIgnored`: コマンドが実行可能なタイミングではない（モータやドライバの状態がコマンドを拒否した）。タイミング参照。
 
 #### 関連
 
@@ -67,7 +67,7 @@ KVAL4種をまとめて設定します。
 
 0〜255の範囲外の値は拒否されず、0〜255に制限されます。
 
-STEP400の電流モードでは、保存される設定だけが変わります。[`/setVoltageMode`](voltage-and-current-mode-settings.md#setvoltagemode)でレジスタに書き込まれます。
+STEP400の電流モードでは、レジスタには書き込まれず、使用中の値と保存される設定だけが変わります。[`/setVoltageMode`](voltage-and-current-mode-settings.md#setvoltagemode)でレジスタに書き込まれます。
 
 #### 初期値
 
@@ -99,7 +99,7 @@ STEP400の電流モードでは、保存される設定だけが変わります�
 
 KVAL4種をまとめて取得します。
 
-電磁ブレーキが有効で電圧モードのとき、モータが再び励磁されるたびに（保持、保持への移行中、`/free`の後から）KVAL_HOLDがKVAL_RUNの半分以上に引き上げられ、このコマンドは引き上げられた値を返します。電流モードでは、代わりにTVAL_HOLDが引き上げられます。
+電磁ブレーキが有効で電圧モードのとき、モータが再び励磁されるたびに（保持、保持への移行中、`/free`の後から）KVAL_HOLDがKVAL_RUNの半分以上に引き上げられ、このコマンドは引き上げられた値（保存はされません）を返します。電流モードでは、代わりにTVAL_HOLDが引き上げられます。
 
 #### 返信
 
@@ -220,7 +220,7 @@ BEMFパラメータを設定するレジスタ値を取得します。
 
 0〜255の範囲外の値は拒否されず、0〜255に制限されます。
 
-STEP400の電流モードでは、保存される設定だけが変わります。[`/setVoltageMode`](voltage-and-current-mode-settings.md#setvoltagemode)でレジスタに書き込まれます。
+STEP400の電流モードでは、レジスタには書き込まれず、使用中の値と保存される設定だけが変わります。[`/setVoltageMode`](voltage-and-current-mode-settings.md#setvoltagemode)でレジスタに書き込まれます。
 
 #### 初期値
 
@@ -252,7 +252,7 @@ STEP400の電流モードでは、保存される設定だけが変わります�
 
 0〜255の範囲外の値は拒否されず、0〜255に制限されます。
 
-STEP400の電流モードでは、保存される設定だけが変わります。[`/setVoltageMode`](voltage-and-current-mode-settings.md#setvoltagemode)でレジスタに書き込まれます。
+STEP400の電流モードでは、レジスタには書き込まれず、使用中の値と保存される設定だけが変わります。[`/setVoltageMode`](voltage-and-current-mode-settings.md#setvoltagemode)でレジスタに書き込まれます。
 
 #### 初期値
 
@@ -284,7 +284,7 @@ STEP400の電流モードでは、保存される設定だけが変わります�
 
 0〜255の範囲外の値は拒否されず、0〜255に制限されます。
 
-STEP400の電流モードでは、保存される設定だけが変わります。[`/setVoltageMode`](voltage-and-current-mode-settings.md#setvoltagemode)でレジスタに書き込まれます。
+STEP400の電流モードでは、レジスタには書き込まれず、使用中の値と保存される設定だけが変わります。[`/setVoltageMode`](voltage-and-current-mode-settings.md#setvoltagemode)でレジスタに書き込まれます。
 
 #### 初期値
 
@@ -316,7 +316,7 @@ STEP400の電流モードでは、保存される設定だけが変わります�
 
 0〜255の範囲外の値は拒否されず、0〜255に制限されます。
 
-STEP400の電流モードでは、保存される設定だけが変わります。[`/setVoltageMode`](voltage-and-current-mode-settings.md#setvoltagemode)でレジスタに書き込まれます。
+STEP400の電流モードでは、レジスタには書き込まれず、使用中の値と保存される設定だけが変わります。[`/setVoltageMode`](voltage-and-current-mode-settings.md#setvoltagemode)でレジスタに書き込まれます。
 
 #### 初期値
 
@@ -349,12 +349,12 @@ STEP400のみ。
 
 指定したモータを電流モードに切り替えます。
 
-PowerSTEP01の電流モードは1/16マイクロステップまでです。それより細かいマイクロステップモードは1/16に下げられ、保存されている設定（[`/setMicrostepMode`](motor-driver-settings.md#setmicrostepmode)、`driverSettings.stepMode`）も一緒に変わります。
+PowerSTEP01の電流モードは1/16マイクロステップまでです。それより細かいマイクロステップモードは1/16に下げられます。下がるのは使用中の値だけで、保存される設定（`driverSettings.stepMode`）は変わりません。
 
 #### エラー
 
 - `MotorNotHiZ`: ドライバのレジスタのうち、出力が無励磁のときだけ書き込めるものをコマンドが書き込もうとしたが、モータが無励磁ではなかった。励磁して位置を保っているモータは無励磁ではない。先に`/softHiZ`か`/hardHiZ`を送る。何も適用されない。v2.2.0で追加。
-- `CommandIgnored`: コマンドが実行可能なタイミングではない。タイミング参照。値がコマンドの範囲外のときにも送信され、何も適用されない（`/setPositionListReportInterval`のモータIDは255）。
+- `CommandIgnored`: コマンドが実行可能なタイミングではない（モータやドライバの状態がコマンドを拒否した）。タイミング参照。
 
 #### 関連
 
@@ -364,6 +364,7 @@ PowerSTEP01の電流モードは1/16マイクロステップまでです。そ�
 
 - **v2.2.0**: 出力は無励磁でなければなりません。そうでないときは`/error/command MotorNotHiZ`を返し、何も適用されません。
 - **v2.2.0**: ドライバがモードを受け付けたとき（STEP_MODEを読み戻して確認します）だけモードを変更します。そうでないときは`/error/command CommandIgnored`を返します。以前は、ドライバが元のモードのままなのに保存されるモードだけが変わっていたため、その後の[`/setKval`](voltage-and-current-mode-settings.md#setkval)と[`/setTval`](voltage-and-current-mode-settings.md#settval)が誤ったレジスタに書き込んでいました。
+- **v2.3.0**: 1/16に下げたマイクロステップは保存されなくなりました。保存される`driverSettings.stepMode`は変わりません。
 <!-- generated:end osc /setCurrentMode -->
 
 <!-- osc: /setTval -->
@@ -394,7 +395,7 @@ STEP400では、TVALは以下のようになっています。
 
 0〜64の範囲外の値は拒否されず、0〜64に制限されます。上限の64（約5A）はファームウェアの安全上の上限です。
 
-電圧モードでは、保存される設定だけが変わります。[`/setCurrentMode`](voltage-and-current-mode-settings.md#setcurrentmode)でレジスタに書き込まれます。
+電圧モードでは、レジスタには書き込まれず、使用中の値と保存される設定だけが変わります。[`/setCurrentMode`](voltage-and-current-mode-settings.md#setcurrentmode)でレジスタに書き込まれます。
 
 #### 初期値
 
@@ -436,7 +437,7 @@ STEP400のみ。
 
 TVAL4種をまとめて取得します。
 
-電磁ブレーキが有効で電流モードのとき、モータが再び励磁されるたびに（保持、保持への移行中、`/free`の後から）TVAL_HOLDがTVAL_RUNの半分以上に引き上げられ、このコマンドは引き上げられた値を返します。電圧モードでは、代わりにKVAL_HOLDが引き上げられます。
+電磁ブレーキが有効で電流モードのとき、モータが再び励磁されるたびに（保持、保持への移行中、`/free`の後から）TVAL_HOLDがTVAL_RUNの半分以上に引き上げられ、このコマンドは引き上げられた値（保存はされません）を返します。電圧モードでは、代わりにKVAL_HOLDが引き上げられます。
 
 #### 返信
 
@@ -533,12 +534,12 @@ STEP400のみ。
 
 出力は無励磁でなければなりません。そうでないときは`MotorNotHiZ`を返し、何も適用されません。
 
-TON_MINとTOFF_MINは7ビット（0〜127）です。範囲外の値には`CommandIgnored`を返し、何も適用されません。0〜255の範囲外のT_FASTは0〜255に制限されます。
+TON_MINとTOFF_MINは7ビット（0〜127）です。範囲外の値には`ArgumentOutOfRange`を返し、何も適用されません。0〜255の範囲外のT_FASTは0〜255に制限されます。
 
 #### エラー
 
 - `MotorNotHiZ`: ドライバのレジスタのうち、出力が無励磁のときだけ書き込めるものをコマンドが書き込もうとしたが、モータが無励磁ではなかった。励磁して位置を保っているモータは無励磁ではない。先に`/softHiZ`か`/hardHiZ`を送る。何も適用されない。v2.2.0で追加。
-- `CommandIgnored`: コマンドが実行可能なタイミングではない。タイミング参照。値がコマンドの範囲外のときにも送信され、何も適用されない（`/setPositionListReportInterval`のモータIDは255）。
+- `ArgumentOutOfRange`: 値がコマンドの範囲外である。何も適用されない。モータID 255で送ったときは、モータごとに1回送信される（`/setPositionListReportInterval`はモータID 255で1回）。v2.3.0で追加。
 
 #### 初期値
 
@@ -554,6 +555,7 @@ TON_MINとTOFF_MINは7ビット（0〜127）です。範囲外の値には`Comma
 
 - **v2.2.0**: TON_MINとTOFF_MINは0〜127（7ビット）です。範囲外の値には`/error/command CommandIgnored`を返し、何も適用されません。以前は、128〜255はドライバで128の剰余として扱われる一方、保存される値は128〜255のままでした。T_FASTは以前と同じく0〜255です。
 - **v2.2.0**: 出力は無励磁でなければなりません。そうでないときは`/error/command MotorNotHiZ`を返し、何も適用されません。
+- **v2.3.0**: 0〜127の範囲外のTON_MINとTOFF_MINには、`CommandIgnored`の代わりに`/error/command ArgumentOutOfRange`を返します。
 <!-- generated:end osc /setDecayModeParam -->
 
 <!-- osc: /getDecayModeParam -->
@@ -615,7 +617,7 @@ STEP400のみ。
 
 0〜64の範囲外の値は拒否されず、0〜64に制限されます。上限の64（約5A）はファームウェアの安全上の上限です。
 
-電圧モードでは、保存される設定だけが変わります。[`/setCurrentMode`](voltage-and-current-mode-settings.md#setcurrentmode)でレジスタに書き込まれます。
+電圧モードでは、レジスタには書き込まれず、使用中の値と保存される設定だけが変わります。[`/setCurrentMode`](voltage-and-current-mode-settings.md#setcurrentmode)でレジスタに書き込まれます。
 
 #### 初期値
 
@@ -649,7 +651,7 @@ STEP400のみ。
 
 0〜64の範囲外の値は拒否されず、0〜64に制限されます。上限の64（約5A）はファームウェアの安全上の上限です。
 
-電圧モードでは、保存される設定だけが変わります。[`/setCurrentMode`](voltage-and-current-mode-settings.md#setcurrentmode)でレジスタに書き込まれます。
+電圧モードでは、レジスタには書き込まれず、使用中の値と保存される設定だけが変わります。[`/setCurrentMode`](voltage-and-current-mode-settings.md#setcurrentmode)でレジスタに書き込まれます。
 
 #### 初期値
 
@@ -683,7 +685,7 @@ STEP400のみ。
 
 0〜64の範囲外の値は拒否されず、0〜64に制限されます。上限の64（約5A）はファームウェアの安全上の上限です。
 
-電圧モードでは、保存される設定だけが変わります。[`/setCurrentMode`](voltage-and-current-mode-settings.md#setcurrentmode)でレジスタに書き込まれます。
+電圧モードでは、レジスタには書き込まれず、使用中の値と保存される設定だけが変わります。[`/setCurrentMode`](voltage-and-current-mode-settings.md#setcurrentmode)でレジスタに書き込まれます。
 
 #### 初期値
 
@@ -717,7 +719,7 @@ STEP400のみ。
 
 0〜64の範囲外の値は拒否されず、0〜64に制限されます。上限の64（約5A）はファームウェアの安全上の上限です。
 
-電圧モードでは、保存される設定だけが変わります。[`/setCurrentMode`](voltage-and-current-mode-settings.md#setcurrentmode)でレジスタに書き込まれます。
+電圧モードでは、レジスタには書き込まれず、使用中の値と保存される設定だけが変わります。[`/setCurrentMode`](voltage-and-current-mode-settings.md#setcurrentmode)でレジスタに書き込まれます。
 
 #### 初期値
 

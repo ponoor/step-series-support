@@ -26,7 +26,7 @@ PlatformIOでは、`platformio.ini`の**環境**でボードを選びます。`s
   ```
 
 - または、そのたびに環境を選びます。`pio run -e step800 -t upload`、またはVS Codeの画面下部のバーの環境の選択で`env:step800`を選びます。
-- `boardsDef.h`のボードの行は、すべてコメントアウトのままにしてください。両方でボードを指定しないでください。
+- `boardsDef.h`のボードの行は、すべてコメントアウトのままにしてください。両方でボードを指定しないでください。v2.3.0からは、2つ以上のボードが選ばれると（`boardsDef.h`と環境の両方、または複数の`-D`フラグ）、ビルドが`#error "More than one board is selected (boardsDef.h / -D flags): select one"`のエラーで止まります。
 - 以前のバージョンの環境`zeroUSB`は残してあり、STEP400用にビルドします。
 - 複数のボードをつないでいるときは、環境にポートを足してください。たとえば、`[env:step800]`の下に`upload_port = /dev/cu.usbmodem1101`と書きます。
 
@@ -42,7 +42,7 @@ Arduino IDEは、PlatformIOより手作業が多くなります。
 
    ![file](../../assets/images/image-1643348613641.png)
 
-4. `boardsDef.h`でボードを選びます。ファイルの先頭にあるボードの行のうち、1つの行頭の`//`を外します。STEP400の場合は次のようになります。ボードを何も選ばないと、STEP400（`STEP400_R1`）になります。
+4. `boardsDef.h`でボードを選びます。ファイルの先頭にあるボードの行のうち、1つの行頭の`//`を外します。STEP400の場合は次のようになります。ボードを何も選ばないと、STEP400（`STEP400_R1`）になります。2つ以上の`//`を外すと、ビルドが`More than one board is selected`のエラーで止まります（v2.3.0以降）。
 
    ```c
    // Products
@@ -74,12 +74,19 @@ OSCのパーサとウォッチドッグはファームウェアに入ってい�
 
 | ファームウェア | Ponoor L6470 / PowerSTEP01 Library |
 | --- | --- |
+| 2.3.0 | 1.2.0 |
 | 2.2.0 | 1.2.0 |
 | 2.1.0以前 | 1.1.x |
 
+### ほかのボード {#other-boards}
+
+このリポジトリにないボード（たとえば、Arduino ZeroとEthernetシールドで作った自作のボード）は、ファームウェアを変えずにビルドできます。`-D BOARD_CUSTOM`と、インクルードパスに置いた`board_custom.h`（または`-D BOARD_CUSTOM_HEADER`で名前を指定したヘッダ）を使います。ヘッダでは、`src/boardsDef.h`のボードと同じマクロを定義します。v2.3.0で追加した機能で、製品のファームウェアは変わりません。詳しくは、[リポジトリ](https://github.com/ponoor/step-series-universal-firmware)のREADMEと、例の[`examples/custom_board`](https://github.com/ponoor/step-series-universal-firmware/tree/main/examples/custom_board)をご覧ください。
+
+試作ボードの環境（`step400_proto_r4`、`step400_proto_r3`、`step800_proto_r3`、`step800_proto_r1`）は`platformio_prototypes.ini`にあり、既定では読まれません。使うには、`platformio.ini`の`extra_configs`の下にある`platformio_prototypes.ini`の前の`;`を外します。これらのボードは、保守も確認もしていません。
+
 ## STEP100とSTEP200 {#step100-200}
 
-ファームウェアは、STEP100とSTEP200向けにもビルドできます（環境`step100`と`step200`）。ただし、v2.1.0以降、実機では確かめていません。[スケッチの書き込み](../step100-200/upload-the-sketch.md)をご覧ください。
+ファームウェアは、STEP100とSTEP200向けにもビルドできます（環境`step100`と`step200`）。ただし、v2.1.0以降、実機では確かめていません。Arduino M0（Zeroのブートローダで、D2とD4が入れ替わっているもの）向けには、環境`step100_m0`と`step200_m0`があります。ビルドだけで、実機では確かめていません。[スケッチの書き込み](../step100-200/upload-the-sketch.md)をご覧ください。
 
 ## ファームウェアを書き込むときの注意 {#uploading}
 

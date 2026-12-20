@@ -61,7 +61,7 @@ STEP400と、本体にマイクを取り付けたモータで、2つのモード
 
 モータが無励磁でないときは、`/error/command MotorNotHiZ`を返し、モードは変わりません（共通の決まりの[コマンドを実行可能なタイミング](../reference/index.md#command-executable-timing)をご覧ください）。
 
-電流モードでは、マイクロステップは1/16までしか使えません。それより細かい設定のモータを電流モードに切り替えると、マイクロステップの設定は1/16になります。電流モードのモータに対する[`/setMicrostepMode`](../reference/motor-driver-settings.md#setmicrostepmode)は、1/16より細かい設定に対して`CommandIgnored`を返します。マイクロステップの設定が変わると、座標系も変わります。例えば、1回転200ステップのモータでは、1/128マイクロステップで1回転が200×128=25600ステップ、1/16マイクロステップでは200×16=3200ステップです。
+電流モードでは、マイクロステップは1/16までしか使えません。それより細かい設定のモータを電流モードに切り替えると、マイクロステップの設定は1/16になります。電流モードのモータに対する[`/setMicrostepMode`](../reference/motor-driver-settings.md#setmicrostepmode)は、1/16より細かい設定に対して`ArgumentOutOfRange`を返します（v2.3.0より前は`CommandIgnored`）。v2.3.0からは、電流モードで1/16に下げたマイクロステップは、[`/saveConfig`](../reference/system-settings.md#saveconfig)で保存されません。保存される値は元のままです（[保存されるもの](../connections/how-settings-work.md#what-is-saved)）。マイクロステップの設定が変わると、座標系も変わります。たとえば、1回転200ステップのモータでは、1/128マイクロステップで1回転が200×128=25600ステップ、1/16マイクロステップでは200×16=3200ステップです。
 
 ## 関連するコマンドと設定項目 {#related}
 

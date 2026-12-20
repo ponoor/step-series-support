@@ -125,7 +125,11 @@ LABELS = {
         "diff_tables": "Board-specific tables", "none_found": "None.",
         "diff_rule": "These commands do not exist on the other board. When one of them is sent to the other board, the board replies {error} `MessageNotMatch` and executes nothing. The reply is not sent when {report} is set to 0.",
         "diff_rule_routed": "A command marked as also accepted by the other board is the exception: that board accepts it.",
-        "settings_title": "Configuration items", "settings_intro": "Items of the configuration file (JSON on the microSD card). The initial value is the one used when the file or the key is missing.",
+        "settings_title": "Configuration items", "settings_intro": "Items of the configuration file (JSON on the microSD card). The initial value is the one used when the file or the key is missing.\n\n"
+                          "In the configuration file and in `{` over USB serial, a value outside the range in the table is clamped to the range, and a value of the wrong type is ignored. "
+                          "A boolean also accepts `0` and `1`, and an integer also accepts a number without a fraction (`16.0`). "
+                          "The values clamped or ignored are listed in `warnings` of the reply of `{`, and, for the file on the card, in the status `s` over USB serial "
+                          "(see [Diagnosis via USB serial port](../maintenance/usb-serial-diagnosis.md#commands)).",
         "related": "Related commands", "related_settings": "Related configuration items",
         "all": "all", "motors": "motors", "first": "Initial value of the firmware", "boards_only": "{boards} only",
     },
@@ -146,7 +150,11 @@ LABELS = {
         "diff_tables": "ボード別の表", "none_found": "なし。",
         "diff_rule": "これらのコマンドは、もう一方のボードにはありません。もう一方のボードに送ると、ボードは{error}で`MessageNotMatch`を返し、何も実行しません。{report}を0にしているときは、返しません。",
         "diff_rule_routed": "もう一方のボードでも受け付けると記したコマンドは例外で、そのボードも受け付けます。",
-        "settings_title": "設定項目一覧", "settings_intro": "設定ファイル（microSDカードのJSON）の項目です。初期値は、設定ファイルまたはそのキーがないときの値です。",
+        "settings_title": "設定項目一覧", "settings_intro": "設定ファイル（microSDカードのJSON）の項目です。初期値は、設定ファイルまたはそのキーがないときの値です。\n\n"
+                          "設定ファイルとUSBシリアルの`{`では、表の範囲の外の値は範囲内に制限され、型の違う値は無視されます。"
+                          "真偽値は`0`と`1`も、整数は小数部のない数（`16.0`）も受け付けます。"
+                          "制限・無視した値は、`{`の返信の`warnings`に表示されます。カードの設定ファイルの分は、USBシリアルの状態表示`s`に表示されます"
+                          "（[USBシリアル診断](../maintenance/usb-serial-diagnosis.md#commands)を参照）。",
         "related": "関連するコマンド", "related_settings": "関連する設定項目",
         "all": "すべて", "motors": "モータ", "first": "ファームウェアの初期値", "boards_only": "{boards}のみ",
     },

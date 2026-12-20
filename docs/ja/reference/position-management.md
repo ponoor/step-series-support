@@ -33,7 +33,7 @@ ABS_POSレジスタを指定座標に書き換えます。現在のモータ位�
 
 #### エラー
 
-- `CommandIgnored`: コマンドが実行可能なタイミングではない。タイミング参照。値がコマンドの範囲外のときにも送信され、何も適用されない（`/setPositionListReportInterval`のモータIDは255）。
+- `CommandIgnored`: コマンドが実行可能なタイミングではない（モータやドライバの状態がコマンドを拒否した）。タイミング参照。
 
 #### 関連
 
@@ -131,7 +131,7 @@ ABS_POSレジスタを0にリセットします。
 
 #### エラー
 
-- `CommandIgnored`: コマンドが実行可能なタイミングではない。タイミング参照。値がコマンドの範囲外のときにも送信され、何も適用されない（`/setPositionListReportInterval`のモータIDは255）。
+- `CommandIgnored`: コマンドが実行可能なタイミングではない（モータやドライバの状態がコマンドを拒否した）。タイミング参照。
 
 #### 関連
 
@@ -160,11 +160,12 @@ ABS_POSレジスタを0にリセットします。
 
 モータが無励磁のときに使ってください。モータの状態に対するガードはありません。L6470は、モータが停止して励磁されているとき（データシートでは書き込める）も書き込みを拒否し、そのときは`CommandIgnored`が送信されます。
 
-0〜3の範囲外のフルステップ、0〜127の範囲外のマイクロステップには`CommandIgnored`を返し、何も適用されません。
+0〜3の範囲外のフルステップ、0〜127の範囲外のマイクロステップには`ArgumentOutOfRange`を返し、何も適用されません。
 
 #### エラー
 
-- `CommandIgnored`: コマンドが実行可能なタイミングではない。タイミング参照。値がコマンドの範囲外のときにも送信され、何も適用されない（`/setPositionListReportInterval`のモータIDは255）。
+- `ArgumentOutOfRange`: 値がコマンドの範囲外である。何も適用されない。モータID 255で送ったときは、モータごとに1回送信される（`/setPositionListReportInterval`はモータID 255で1回）。v2.3.0で追加。
+- `CommandIgnored`: コマンドが実行可能なタイミングではない（モータやドライバの状態がコマンドを拒否した）。タイミング参照。
 
 #### 関連
 
@@ -173,6 +174,7 @@ ABS_POSレジスタを0にリセットします。
 #### 変更
 
 - **v2.2.0**: 0〜3の範囲外のフルステップ、0〜127の範囲外のマイクロステップには、`/error/command CommandIgnored`を返し、何も適用されません。以前は範囲内に丸められていました。
+- **v2.3.0**: 0〜3の範囲外のフルステップと、0〜127の範囲外のマイクロステップには、`CommandIgnored`の代わりに`/error/command ArgumentOutOfRange`を返します。
 <!-- generated:end osc /setElPos -->
 
 <!-- osc: /getElPos -->
@@ -293,6 +295,7 @@ HOME位置までスピードプロファイルに従って移動します。
 
 - **v2.2.0**: HOMEスイッチまたはLIMITスイッチが動作を禁止する場合（[`/setProhibitMotionOnHomeSw`](alarm-settings.md#setprohibitmotiononhomesw)、[`/setProhibitMotionOnLimitSw`](alarm-settings.md#setprohibitmotiononlimitsw)）の方向を、正しく判定します。目標との22ビットの差の符号で決まり、ドライバが進む向き（最短経路）と同じです。以前は、目標が2048ステップ未満の距離にあると方向が逆になり（スイッチから離れる短い移動が`HomeSwActivating` / `LimitSwActivating`で拒否され、スイッチに向かう短い移動が開始されていました）、2^21ステップを超えるとまた誤っていました。
 - **v2.2.0**: BUSYのモータでは、ラッチされたフラグを消さないGetParamでSTATUSレジスタを読みます。以前はGetStatusで読んでいたため、STATUSレジスタの読み出しがフラグを見逃し、通知（`/overCurrent`、`/stall`、`/swEvent`、`/uvlo`など）が失われることがありました。
+- **v2.3.0**: [`/homing`](homing.md#homing)の実行中に送ると、[`/goTo`](motor-control.md#goto)と同じく原点復帰を取り消します。以前は原点復帰の状態が残り、後から`GoUntilTimeout`と即停止が起きたり、スイッチからの解除の動作が新しい動作を上書きしたりしていました。
 <!-- generated:end osc /goHome -->
 
 <!-- osc: /goMark -->
@@ -328,4 +331,5 @@ MARK位置までスピードプロファイルに従って移動します。
 
 - **v2.2.0**: HOMEスイッチまたはLIMITスイッチが動作を禁止する場合（[`/setProhibitMotionOnHomeSw`](alarm-settings.md#setprohibitmotiononhomesw)、[`/setProhibitMotionOnLimitSw`](alarm-settings.md#setprohibitmotiononlimitsw)）の方向を、正しく判定します。目標との22ビットの差の符号で決まり、ドライバが進む向き（最短経路）と同じです。以前は、目標が2048ステップ未満の距離にあると方向が逆になり（スイッチから離れる短い移動が`HomeSwActivating` / `LimitSwActivating`で拒否され、スイッチに向かう短い移動が開始されていました）、2^21ステップを超えるとまた誤っていました。
 - **v2.2.0**: BUSYのモータでは、ラッチされたフラグを消さないGetParamでSTATUSレジスタを読みます。以前はGetStatusで読んでいたため、STATUSレジスタの読み出しがフラグを見逃し、通知（`/overCurrent`、`/stall`、`/swEvent`、`/uvlo`など）が失われることがありました。
+- **v2.3.0**: [`/homing`](homing.md#homing)の実行中に送ると、[`/goTo`](motor-control.md#goto)と同じく原点復帰を取り消します。以前は原点復帰の状態が残り、後から`GoUntilTimeout`と即停止が起きたり、スイッチからの解除の動作が新しい動作を上書きしたりしていました。
 <!-- generated:end osc /goMark -->

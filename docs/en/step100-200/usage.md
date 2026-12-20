@@ -7,7 +7,7 @@ title: Usage
 The STEP100 and the STEP200 are used in the same way as the STEP400 and the STEP800. This page explains the differences.
 
 !!! warning "Not tested on real hardware with v2.1.0 or later"
-    The firmware v2.2.0 can be built for the STEP100 and the STEP200, but they have not been tested on real hardware with v2.1.0 or later. The procedures in this section follow the source code of the firmware and the earlier documents.
+    The firmware v2.3.0 can be built for the STEP100 and the STEP200, but they have not been tested on real hardware with v2.1.0 or later. The procedures in this section follow the source code of the firmware and the earlier documents.
 
 ## Commands and example files {#usage}
 

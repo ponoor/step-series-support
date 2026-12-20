@@ -6,7 +6,7 @@ title: Diagnosis via USB serial port
 
 You can connect a computer to the USB connector of the board to check its status and settings. This is practical for troubleshooting, for example when you cannot reach the board over the Ethernet network. The USB serial port also takes the commands that the [browser configuration tool](../connections/browser-config-tool.md) uses.
 
-> The examples of the output on this page were made from the source code of firmware v2.2.0, not copied from a board. The values are examples.
+> The examples of the output on this page were made from the source code of firmware v2.3.0, not copied from a board. The values are examples.
 
 ## Connection {#connection}
 
@@ -38,7 +38,7 @@ Type `m` in the text box at the top and press the Send button (or the Return key
 
 ![file](../../assets/images/image-1616474112646.png)
 
-The menu of firmware v2.2.0 is:
+The menu of firmware v2.3.0 is:
 
 ```
 ============== Diagnosis menu ==============
@@ -65,8 +65,8 @@ The commands are explained below. The board also prints `Ethernet link up` and `
 ============== Current Status ==============
 -------------- Firmware --------------
 Firmware name : STEP400_R1_UNIVERSAL
-Firmware version : 2.2.0
-Compile date : Oct 20 2026, 10:00:00
+Firmware version : 2.3.0
+Compile date : Dec 16 2026, 10:00:00
 Applicable config version : 1.2
 Loaded config version : 1.2 [CONFIG_VERSION_APPLICABLE]
 Config and product match : Yes
@@ -126,11 +126,17 @@ Current outPort : 50101
 SD library initialize succeeded : Yes
 SD config file open succeeded : Yes
 SD config JSON parse succeeded : Yes
+Config values clamped or ignored: 2
+  currentMode.TVAL_RUN[0]: out of range, clamped
+  driverSettings.homingSpeed[1]: wrong type, ignored
 ```
+
+(The last three lines are an example put together from the source of the firmware.)
 
 - `SD library initialize succeeded`: `No` when no card is inserted (or the card is exFAT).
 - `SD config file open succeeded`: whether the configuration file on the card was opened.
 - `SD config JSON parse succeeded`: whether the content of the file (JSON) was parsed. A file that was not accepted is not applied; see [Configuration with a microSD card](../connections/microsd-card.md#order).
+- `Config values clamped or ignored` (from v2.3.0, only when there are any): the number of the values of the file that were clamped to the range or ignored because of the wrong type, and one line for each of them, at most 24 lines. A line is `<section>.<key>: ...`, with `[n]` for the element of an array (`[0]` is motor 1). `out of range, clamped` and `wrong type, ignored` are the two kinds; a section that is not an object is shown as `<section>: not an object, ignored`. See [Values out of range and of the wrong type](../connections/microsd-card.md#values-out-of-range).
 
 ### Motor driver {#status-motor-driver}
 
@@ -199,7 +205,7 @@ Dest Ip : 10.0.0.10
 ...
 ```
 
-The items that are listed are the items of the configuration file; see [Configuration items](../connections/configuration-items.md). The addresses and the port that are shown with "from Config" are the values before the ID is added.
+The items that are listed are the items of the configuration file; see [Configuration items](../connections/configuration-items.md). The addresses and the port that are shown with "from Config" are the values of the saved settings, before the ID is added.
 
 ## Test motion (`t`) {#test-motion}
 
@@ -211,16 +217,47 @@ These commands are used by the [browser configuration tool](../connections/brows
 
 | Command | Description |
 | --- | --- |
-| `G` | Prints the running settings as one line of JSON |
+| `G` | Prints the saved settings as one line of JSON |
 | `T` | Prints the status of the board and the motors as one line of JSON |
-| `{...}` | Applies a configuration JSON object and saves it to the card |
+| `{...}` | Saves a configuration JSON object to the card. It takes effect after a restart |
 | `F<path>` | Sets the file that the next saves go to, until the next restart |
 | `R` | Restarts the board |
 | `p` | Prints the timing statistics and resets them |
 
-- **`G`**: `board` (the product, the number of motors, the firmware version and the configuration file name) and the sections of the configuration.
-- **`T`**: `board` has the product, the MCU (`mcu`), the reset cause (`resetCause`, and `resetCauseRaw` of the MCU), the firmware version, the IP address, the ID, the link, the destination MAC address (`destMac`, 6 numbers; 255 x 6 after a broadcast), `arpPending` (the MAC address of the destination is being resolved), and the state of the card and the configuration. Each element of `motors` has the position, speed, state, switch states and so on. `ocd` and `stall` are always false; use the OSC messages for them. The meaning of `resetCause` is in [`/booted`](../reference/automatically-sent-messages.md#booted).
-- **`{...}`**: the board applies the settings, writes them to the card, and replies `{"result":"ok", ...}` or an error. **Stop the motors before you send it**: the board does not process anything while it saves (see [While the board saves](../connections/how-settings-work.md#saving)). When it takes effect: [When a change takes effect](../connections/how-settings-work.md#when).
-- **`F<path>`**: see [The name set by `F<path>`](../connections/microsd-card.md#f-path) for the rules, and for the file names that the board does not read at the start.
+- **`G`**: `board` (the product, the number of motors, the firmware version and the configuration file name) and the sections of the saved settings: the board's copy of the settings, which `/saveConfig` writes ([Running values and saved values](../connections/how-settings-work.md#saved-values)). It has the values read at the start, the changes made by OSC commands and the values saved with `{`, but not the values that the firmware changes by itself. Before v2.3.0, `G` printed the running settings.
+- **`T`**: `board` has the product, the MCU (`mcu`), the reset cause (`resetCause`, and `resetCauseRaw` of the MCU), the firmware version, the IP address, the ID, the link, the destination MAC address (`destMac`, 6 numbers; 255 x 6 after a broadcast), `arpPending` (the MAC address of the destination is being resolved), and the state of the card and the configuration. Each element of `motors` has the position, speed, state, switch states and so on. `ocd` and `stall` are the flags of the last status read of the driver (a few ms old), also when their reports are disabled. Before v2.3.0 they were always false. The meaning of `resetCause` is in [`/booted`](../reference/automatically-sent-messages.md#booted).
+- **`{...}`**: see [Saving a configuration with `{`](#save-json) below.
+- **`F<path>`**: from v2.3.0, the board accepts only the names that it reads at the start: `/config.txt`, or a `*.json` file in the root folder whose name does not start with `.`, at most 63 bytes, without `"` or `\`. It replies `{"result":"ok","configFilename":"/my.json"}`, or for another name `{"result":"error","message":"Filename must be /config.txt or /*.json (not starting with '.'), at most 63 bytes"}`, and then the file to save to does not change. See [The name set by `F<path>`](../connections/microsd-card.md#f-path).
 - **`R`**: replies `{"result":"ok","message":"Rebooting..."}` first. The board waits at least 50 ms, stops the turning motors that have the brake enabled and not engaged, engages their brakes and waits for the transition duration (at most 1 s), and then restarts. See [Restart, watchdog and CPU fault](../guides/electromagnetic-brake.md#restart).
 - **`p`**: the times of the loop and of the processing (maximum, average and count, in microseconds), and the counters of the sends and of the resolution of the MAC address of the destination (`udpSendFailed`, `udpSendDropped`, `arpResolve`, `arpProbe` and others). See [Resolving the MAC address](../guides/communication-and-messages.md#arp).
+
+### Saving a configuration with `{` {#save-json}
+
+`{` followed by a JSON object (the same form as the configuration file) saves the configuration to the card. The board puts the values into its copy of the settings and writes it to the card. **Nothing changes on the running board: the values take effect after a restart** (`R`). Before v2.3.0, many of the values took effect at once; see [When a change takes effect](../connections/how-settings-work.md#when).
+
+- The sections and the items that are not in the object keep their saved values. Of `information`, only `configName` is read.
+- The values are checked as in the configuration file: a value out of range is clamped to the range, and a value of the wrong type is ignored ([Values out of range and of the wrong type](../connections/microsd-card.md#values-out-of-range)). The old key `goUnitlTimeout` is read too (from v2.3.0).
+- A `{` or `}` inside a string (for example in `configName`) does not end the object (from v2.3.0; before, the object was cut off there).
+- **Stop the motors before you send it**: the board does not process anything while it saves (see [While the board saves](../connections/how-settings-work.md#saving)).
+
+The reply is one line of JSON. When the save succeeded:
+
+```
+{"result":"ok","message":"Saved to SD. Reboot (send 'R') to apply."}
+```
+
+When some values were clamped or ignored, the reply has `warnings`, with the same texts as the status `s` (at most 24, then `"and <n> more"`); a configuration name that is not a string is shown as `information.configName: not a string, ignored`. For example (put together from the source of the firmware):
+
+```
+{"result":"ok","message":"Saved to SD. Reboot (send 'R') to apply.","warnings":["currentMode.TVAL_RUN[0]: out of range, clamped"]}
+```
+
+When it fails, the reply is `{"result":"error","message":"..."}`, and **nothing is changed**, neither the card nor the saved settings:
+
+| `message` | Meaning |
+| --- | --- |
+| `JSON parse failed` | The object cannot be parsed. From v2.3.0 nothing is saved; before, only the `network` section was checked |
+| `No SD card`, `SD open failed` | The card cannot be written; see [Errors](../connections/microsd-card.md#errors) |
+| `Timeout` | The object did not end within 10 s |
+| `Buffer overflow` | The object is longer than 4095 bytes |
+| `Out of memory` | The board could not get the memory to receive the object |
