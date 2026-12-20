@@ -298,3 +298,44 @@
     color: #8D3F2B;
   }
 }
+
+/* Left column (1220px and wider): its scrollbar is always visible, so that it is clear the column scrolls apart from the page
+   (Material: thin, light gray, and hidden by macOS while not scrolling). The right column (TOC) is not changed.
+   Gray #B3B3B3 on white (about 2:1), #808080 on hover; square corners; 8px wide; the thumb has a 2px white border at both sides. */
+@media screen and (min-width: 76.25em) {
+  .md-sidebar--primary .md-sidebar__scrollwrap {
+    /* Material sets scrollbar-width: thin and scrollbar-color here; in Chrome these switch off ::-webkit-scrollbar (and give the
+       hiding overlay bar on macOS), so they are reset to auto and the bar is styled below (Firefox: see @supports) */
+    scrollbar-width: auto;
+    scrollbar-color: auto;
+    /* a thin line at the bottom edge while there is more below (CSS only: the line stays, a layer in the page color
+       attached to the content covers it once the end of the content is reached) */
+    background:
+      linear-gradient(var(--md-default-bg-color), var(--md-default-bg-color)) bottom / 100% 1px no-repeat local,
+      linear-gradient(var(--md-default-fg-color--lightest), var(--md-default-fg-color--lightest)) bottom / 100% 1px no-repeat scroll;
+  }
+  /* Firefox only: Chrome ignores ::-webkit-scrollbar once scrollbar-color is set */
+  @supports not selector(::-webkit-scrollbar) {
+    .md-sidebar--primary .md-sidebar__scrollwrap {
+      scrollbar-color: #B3B3B3 transparent;
+    }
+    .md-sidebar--primary .md-sidebar__scrollwrap:hover {
+      scrollbar-color: #808080 transparent;
+    }
+  }
+  .md-sidebar--primary .md-sidebar__scrollwrap::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  .md-sidebar--primary .md-sidebar__scrollwrap::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  .md-sidebar--primary .md-sidebar__scrollwrap::-webkit-scrollbar-thumb {
+    background-color: #B3B3B3;
+    border: 2px solid var(--md-default-bg-color);
+    border-radius: 0;
+  }
+  .md-sidebar--primary .md-sidebar__scrollwrap::-webkit-scrollbar-thumb:hover {
+    background-color: #808080;
+  }
+}
