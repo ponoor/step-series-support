@@ -24,7 +24,12 @@
   top: 0;
   z-index: 2;
   padding: 0 0.6rem 0.6rem;
+  border-bottom: 1px solid var(--md-default-fg-color--lightest);   /* where the list goes under it, when scrolled */
   background-color: var(--md-default-bg-color);
+}
+/* Under the line, a little room before the first item of the list */
+.md-nav--primary > .md-nav__list {
+  padding-top: 0.4rem;
 }
 /* In the drawer (narrower than 1220px) Material shows a section as a panel over the list (top 0); it starts under the site name
    and the search here, so that they stay in view. */
