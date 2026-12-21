@@ -16,6 +16,7 @@
   --ok: #1a7f37;
   --warn: #9a6700;
   --err: #cf222e;
+  --err-hover: #a40e26;
   --panel-hd: #e8e8e8;
   --input-bg: #ffffff;
   --mono: 'Courier New', Courier, monospace;
@@ -33,6 +34,7 @@
     --ok: #3fb950;
     --warn: #d29922;
     --err: #f85149;
+    --err-hover: #ff7b72;
     --panel-hd: #2d333b;
     --input-bg: #2d333b;
   }
@@ -51,7 +53,11 @@ button:disabled{opacity:.4;cursor:not-allowed}
 button.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
 button.primary:hover:not(:disabled){background:var(--accent-hover);border-color:var(--accent-hover)}
 button.danger{background:var(--err);color:#fff;border-color:var(--err)}
-button.danger:hover:not(:disabled){opacity:.85}
+button.danger:hover:not(:disabled){background:var(--err-hover);border-color:var(--err-hover)}
+/* dark mode: white on the accent / error colours is below 4.5:1 */
+@media (prefers-color-scheme: dark) {
+  button.primary, button.danger { color: #0d1117; }
+}
 
 /* ── Status bar ── */
 #status-bar{display:flex;align-items:center;gap:10px;padding:5px 12px;background:var(--surface);border:1px solid var(--border);border-radius:6px;margin-bottom:8px;font-size:13px}
@@ -143,7 +149,7 @@ select{width:auto;min-width:80px}
 <body>
 <div id="app">
 
-<div id="no-serial">⚠ Web Serial API is not available (requires Chrome or Edge). Serial features disabled — Load JSON / Download JSON still work.</div>
+<div id="no-serial">⚠ Web Serial API is not available in this browser. Use Chrome or Edge (Firefox 151 or later should work too, but has not been tested). Serial features disabled — Load JSON / Download JSON still work.</div>
 <div id="dc-banner">
   <span>⚠ Serial connection lost.</span>
   <span class="dc-msg">You can unplug the USB cable, or reconnect to resume.</span>
@@ -153,10 +159,10 @@ select{width:auto;min-width:80px}
 <div id="err-banner"></div>
 
 <div id="toolbar">
-  <h1>STEP Series Config Tool <span style="font-weight:400;color:var(--text-muted);font-size:12px">v2.0</span></h1>
+  <h1>STEP Series Config Tool <span id="tool-ver" style="font-weight:400;color:var(--text-muted);font-size:12px"></span></h1>
   <div class="sep"></div>
   <button id="btn-connect" class="primary">⬡ Connect</button>
-  <button id="btn-read" disabled>↓ Read from Board</button>
+  <button id="btn-read" disabled title="With firmware v2.3.0 or later, reads the board's copy of the settings (what /saveConfig writes). This includes values changed by OSC set commands, but not values the firmware changes by itself (e.g. KVAL_HOLD raised for the brake). With v2.2.0 or earlier, reads the running values.">↓ Read from Board</button>
   <input type="text" id="sd-filename" value="/config.txt" size="24" placeholder="/config.txt" title="SD card save filename" style="font-family:var(--mono);font-size:12px;padding:3px 6px;border:1px solid var(--border);border-radius:4px;background:var(--input-bg);color:var(--text)">
   <button id="btn-save" disabled>↑ Save to SD</button>
   <button id="btn-reboot" class="danger" disabled>↺ Reboot</button>
@@ -166,6 +172,8 @@ select{width:auto;min-width:80px}
   <button id="btn-download">💾 Download JSON</button>
   <input type="file" id="file-input" accept=".json,.txt" style="display:none">
 </div>
+
+<div id="save-note" style="font-size:12px;color:var(--text-muted);margin:-4px 2px 8px">Save to SD: the board stops processing for about 0.1–0.7 s while it saves. Stop the motors first. The saved values take effect after a reboot (firmware v2.3.0 or later).</div>
 
 <div id="status-bar">
   <div class="dot" id="conn-dot"></div>
@@ -277,6 +285,34 @@ select{width:auto;min-width:80px}
 <script>
 'use strict';
 
+// ── Versions ─────────────────────────────────────────────────────────────────
+// The tool has its own version, separate from the firmware (see README, Changelog).
+const TOOL_VERSION = '2.2.0';
+const MIN_FIRMWARE = '2.1.0';      // oldest firmware with the USB serial protocol the tool uses
+const TESTED_FIRMWARE = '2.3.0';   // firmware the tool was checked against
+
+// The firmware version of the board ([major, minor, patch]): that of the last Read from Board of this
+// connection (a file loaded with Load JSON may have no `board` key, or that of another board), else
+// that of the loaded configuration. Undefined when neither is known: treated as v2.2.0 or earlier.
+function boardFw() { return lastFw ?? loadedCfg?.board?.firmwareVersion ?? undefined; }
+function fwAtLeast(fw, major, minor) {
+  return Array.isArray(fw) && fw.length >= 2 && fw.every(Number.isInteger) &&
+    (fw[0] > major || (fw[0] === major && fw[1] >= minor));
+}
+
+// Notice for the firmware version read from the board ([major, minor, patch]), or '' if none.
+// Older than MIN_FIRMWARE, or newer than TESTED_FIRMWARE in major/minor: a notice, not a refusal.
+function firmwareNotice(fw) {
+  if (!Array.isArray(fw) || fw.length < 2 || !fw.every(Number.isInteger)) return '';
+  const cmp = (a, b) => (a[0] - b[0]) || (a[1] - b[1]);
+  const parse = v => v.split('.').map(Number);
+  if (cmp(fw, parse(MIN_FIRMWARE)) < 0)
+    return `This tool requires firmware v${MIN_FIRMWARE} or later (this board: v${fw.join('.')}).`;
+  if (cmp(fw, parse(TESTED_FIRMWARE)) > 0)
+    return `This tool was checked with firmware v${TESTED_FIRMWARE}. Some settings of firmware v${fw.join('.')} may not be shown.`;
+  return '';
+}
+
 // ── State ────────────────────────────────────────────────────────────────────
 let port = null, reader = null, writer = null;
 let inputDone = null, outputDone = null;
@@ -287,20 +323,67 @@ let loadedCfg = null;
 let isPolling = false, isSaving = false;
 let pollTimer = null;
 let macHex = false; // display MAC as hex; JSON stores decimal
-let lastPort = null;        // retained across closeConn() so reconnect() can reuse it
+let lastPort = null;        // the port last connected; reconnect() looks for a usable port again, it does not reopen this object
+let lastProduct = null;     // board.product of the last config read; reconnect() warns when another board answers
+let lastFw = null;          // board.firmwareVersion of the last config read (boardFw())
+let expectProduct = null;   // set by reconnect() for the read it starts
+let reconnectCandidate = null; // port of the last 'connect' event of navigator.serial
+let closing = false; // closeConn() is running: the loop ending because of its reader.cancel() is not a lost device
 let intentionalClose = false; // suppresses the disconnect banner during cmdReboot()
 let netLayoutTimer = null;
 
 // ── Serial: connect / disconnect ─────────────────────────────────────────────
+// A lost device can leave a promise of Web Serial (read, write, close, open) pending for good, so
+// every await on the port has a time limit, and the state is reset whatever happens.
+const T0 = performance.now();
+const CLOSE_STEP_MS = 1000;   // each step of closeConn()
+const SEND_MS = 3000;         // writer.write()
+const OPEN_MS = 12000;        // port.open() + the first read of the configuration
+const GETPORTS_MS = 1500;
+function slog(msg) {
+  console.log('[serial] ' + msg + ' (+' + Math.round(performance.now() - T0) + ' ms)');
+}
+// Resolves with the result of p; rejects with its error, or with {timeout:true} after ms.
+function withTimeout(p, ms, what) {
+  let tid;
+  const t = new Promise((_, rej) => {
+    tid = setTimeout(() => { const e = new Error(what + ' did not finish in ' + ms + ' ms'); e.timeout = true; rej(e); }, ms);
+  });
+  return Promise.race([p, t]).finally(() => clearTimeout(tid));
+}
+// One step of closing: never throws and never takes longer than ms.
+async function step(what, p, ms = CLOSE_STEP_MS) {
+  const t = performance.now();
+  try {
+    await withTimeout(Promise.resolve(p), ms, what);
+    slog('close: ' + what + ' ok (' + Math.round(performance.now() - t) + ' ms)');
+  } catch (e) {
+    slog('close: ' + what + (e?.timeout ? ' TIMEOUT' : ' failed: ' + (e?.message ?? e)) + ' (' + Math.round(performance.now() - t) + ' ms)');
+  }
+}
+
 async function connectSerial() {
   try {
+    slog('connect: requestPort');
     port = await navigator.serial.requestPort();
     lastPort = port;
-    await _openPort('Connected — reading config…');
+    await openAndRead('Connected — reading config…');
   } catch (e) {
+    slog('connect failed: ' + e.message);
     setStatus('Connection failed: ' + e.message);
-    port = null; reader = null; writer = null;
+    resetConn();
   }
+}
+
+async function openAndRead(statusMsg) {
+  await withTimeout(_openPort(statusMsg), OPEN_MS, 'Opening the port');
+}
+
+// Forget the streams and the port, whatever state they are in.
+function resetConn() {
+  port = null; reader = null; writer = null; inputDone = null; outputDone = null;
+  rxBuf = ''; lineQ = []; lineWaiters = [];
+  setConnected(false);
 }
 
 // Open port, set up streams, start read loop, then read config.
@@ -310,17 +393,23 @@ async function _openPort(statusMsg) {
   // (e.g. port.close() failed silently after an unexpected disconnect),
   // force it closed before re-opening.
   if (port.readable !== null) {
-    try { await port.close(); } catch(_) {}
+    await step('stale port.close()', port.close());
   }
   // SAMD21 native USB CDC ignores baud rate; 9600 is for Web Serial API compliance only
+  slog('open: port.open()');
   await port.open({ baudRate: 9600 });
+  slog('open: port opened');
 
   const dec = new TextDecoderStream();
   inputDone = port.readable.pipeTo(dec.writable);
+  // The pipes reject when the device is lost; closeConn() awaits them, but it may run later (or
+  // not at all while cmdReboot() is waiting), so handle the rejection here. inputDone itself stays.
+  inputDone.catch(() => {});
   reader = dec.readable.getReader();
 
   const enc = new TextEncoderStream();
   outputDone = enc.readable.pipeTo(port.writable);
+  outputDone.catch(() => {});
   writer = enc.writable.getWriter();
 
   runReadLoop();
@@ -351,11 +440,11 @@ function deliverLine(line) {
   // Only deliver JSON lines (starting with '{') to command handlers.
   // Boot messages (e.g. "myId:0", "eth ok") and diagnostic text are ignored.
   if (!line.startsWith('{')) {
-    console.log('[serial]', line);
+    console.log('[board]', line);
     return;
   }
   if (lineWaiters.length > 0) {
-    lineWaiters.shift()(line);
+    lineWaiters.shift().res(line);
   } else {
     lineQ.push(line);
   }
@@ -364,23 +453,39 @@ function deliverLine(line) {
 function nextLine(ms = 6000) {
   if (lineQ.length > 0) return Promise.resolve(lineQ.shift());
   return new Promise((res, rej) => {
+    const w = {
+      res: line => { clearTimeout(tid); res(line); },
+      rej: e => { clearTimeout(tid); rej(e); },
+    };
     const tid = setTimeout(() => {
-      const i = lineWaiters.indexOf(res);
+      const i = lineWaiters.indexOf(w);
       if (i >= 0) lineWaiters.splice(i, 1);
       rej(new Error('Serial response timeout'));
     }, ms);
-    lineWaiters.push(line => { clearTimeout(tid); res(line); });
+    lineWaiters.push(w);
   });
 }
 
 async function send(str) {
   if (!writer) throw new Error('Not connected');
-  await writer.write(str);
+  try {
+    await withTimeout(writer.write(str), SEND_MS, 'Writing to the port');
+  } catch (e) {
+    if (!e?.timeout) throw e;
+    // A write that never finishes means the device is gone (or stuck): treat it as lost.
+    slog('send: TIMEOUT, treating the connection as lost');
+    const lost = new Error('Serial connection closed');
+    lost.closed = true;
+    handleDisconnect();
+    throw lost;
+  }
 }
 
 async function handleDisconnect() {
+  slog('handleDisconnect (port ' + (port ? 'set' : 'null') + ', closing=' + closing + ', intentional=' + intentionalClose + ')');
   if (!port) return;
-  if (intentionalClose) return; // cmdReboot() is managing the close; suppress banner
+  if (closing) return; // closeConn() (Disconnect, Reboot, a lost device) is already closing the port
+  if (intentionalClose) { failWaiters(); return; } // cmdReboot() is managing the close; suppress banner, stop waiting for its reply
   await closeConn();
   document.getElementById('dc-banner').classList.add('show');
 }
@@ -389,48 +494,131 @@ function dismissDisconnect() {
   document.getElementById('dc-banner').classList.remove('show');
 }
 
+// End what is waiting for a line (a save, a read, a reboot reply) with an error now; dropping the
+// waiters would leave e.g. a save (isSaving) hanging until its own timeout.
+function failWaiters() {
+  const waiting = lineWaiters;
+  lineWaiters = [];
+  for (const w of waiting) {
+    const e = new Error('Serial connection closed');
+    e.closed = true;
+    w.rej(e);
+  }
+}
+
 async function closeConn() {
-  stopPoll();
-  try { await reader?.cancel(); } catch(e) {}
-  try { await inputDone; } catch(e) {}
-  // close() (not releaseLock()) signals EOF to TextEncoderStream, which closes
-  // enc.readable, which allows outputDone (the pipeTo Promise) to complete.
-  // releaseLock() alone leaves enc.readable open and outputDone hangs forever.
-  try { await writer?.close(); } catch(e) {}
-  try { await outputDone; } catch(e) {}
-  try { await port?.close(); } catch(e) {}
-  port = null; reader = null; writer = null; inputDone = null; outputDone = null;
-  rxBuf = ''; lineQ = []; lineWaiters = [];
-  setConnected(false);
+  if (closing) return;
+  closing = true;
+  slog('closeConn: start');
+  try {
+    stopPoll();
+    failWaiters();
+    const p = port, r = reader, w = writer, inD = inputDone, outD = outputDone;
+    // Each step has a time limit (a lost device can leave any of them pending); the state is reset below
+    // in any case, so Connect / Reconnect always work afterwards.
+    await step('reader.cancel()', r?.cancel());
+    await step('inputDone', inD);
+    // close() (not releaseLock()) signals EOF to TextEncoderStream, which closes
+    // enc.readable, which allows outputDone (the pipeTo Promise) to complete.
+    // releaseLock() alone leaves enc.readable open and outputDone hangs forever.
+    await step('writer.close()', w?.close());
+    await step('outputDone', outD);
+    await step('port.close()', p?.close());
+  } finally {
+    resetConn();
+    closing = false;
+    slog('closeConn: done');
+  }
+}
+
+// The port to use after the device came back. The Port object that was lost cannot be opened again
+// (Chrome makes a new one when the device returns), so look for the one that is connected now:
+// the one of the last 'connect' event, else the only connected granted port. If there is none yet
+// (Reconnect was clicked before the board is back on USB), wait for the 'connect' event.
+// requestPort() is not used after waiting: it needs transient user activation (Web Serial spec,
+// requestPort() step 3: "does not have transient activation" -> SecurityError), which expires a few
+// seconds after the click (HTML Standard: "transient activation duration ... at most a few seconds";
+// Chrome: about 5 s), so only an immediate call (2 or more usable ports) may use it.
+const RECONNECT_WAIT_MS = 3000;
+let reconnectWake = null;
+async function pickReconnectPort() {
+  const lost = lastPort;
+  const fromEvent = () => (reconnectCandidate && reconnectCandidate.connected !== false && reconnectCandidate !== lost) ? reconnectCandidate : null;
+  let ports = [];
+  try { ports = await withTimeout(navigator.serial.getPorts(), GETPORTS_MS, 'getPorts()'); }
+  catch (e) { slog('reconnect: ' + e.message); }
+  const usable = ports.filter(p => p.connected !== false);
+  slog('reconnect: getPorts() -> ' + ports.length + ' port(s), ' + usable.length + ' connected; connect event: ' + (reconnectCandidate ? 'yes' : 'no'));
+  if (fromEvent()) return fromEvent();
+  const fresh = usable.filter(p => p !== lost);
+  if (fresh.length === 1) return fresh[0];
+  if (fresh.length === 0 && usable.length === 1) return usable[0];
+  if (usable.length === 0) {
+    setStatus('Waiting for the board to come back…');
+    slog('reconnect: no connected port, waiting up to ' + RECONNECT_WAIT_MS + ' ms for a connect event');
+    await new Promise(res => {
+      const tid = setTimeout(() => { reconnectWake = null; res(); }, RECONNECT_WAIT_MS);
+      reconnectWake = () => { clearTimeout(tid); reconnectWake = null; res(); };
+    });
+    if (fromEvent()) return fromEvent();
+    slog('reconnect: the board did not come back');
+    throw new Error('the board is not connected. Plug in the USB cable and click Connect.');
+  }
+  slog('reconnect: no single port to use, asking with requestPort()');
+  return await navigator.serial.requestPort();
 }
 
 async function reconnect() {
   document.getElementById('dc-banner').classList.remove('show');
-  if (lastPort) {
-    // Reuse the previously-granted port without showing the port picker again
-    port = lastPort;
-    try {
-      try { await port.close(); } catch(_) {} // clear any stale open state
-      setStatus('Reconnecting…');
-      await _openPort('Reconnected — reading config…');
-    } catch(e) {
-      setStatus('Reconnect failed: ' + e.message);
-      port = null; reader = null; writer = null;
-      lastPort = null; // next attempt will show port picker
-    }
-  } else {
-    await connectSerial();
+  slog('reconnect: start');
+  setStatus('Reconnecting…');
+  expectProduct = lastProduct;
+  try {
+    port = await pickReconnectPort();
+    lastPort = port;
+    reconnectCandidate = null;
+    await openAndRead('Reconnected — reading config…');
+    slog('reconnect: done');
+  } catch (e) {
+    slog('reconnect failed: ' + e.message);
+    setStatus('Reconnect failed: ' + e.message);
+    resetConn();
+  } finally {
+    expectProduct = null;
   }
+}
+
+// A device that comes back is a new Port object; remember it for reconnect(). A device that goes
+// away is handled like a read error, in case the read does not report it.
+if (navigator.serial) {
+  navigator.serial.addEventListener('connect', e => {
+    slog('navigator.serial connect event');
+    if (e.target && e.target !== navigator.serial) reconnectCandidate = e.target;
+    if (reconnectWake) reconnectWake();
+  });
+  navigator.serial.addEventListener('disconnect', e => {
+    slog('navigator.serial disconnect event' + (e.target === port ? ' (our port)' : ''));
+    if (port && e.target === port) handleDisconnect();
+  });
 }
 
 // ── Serial: commands ─────────────────────────────────────────────────────────
 async function cmdReadConfig() {
   try {
     lineQ = []; // drain any stale lines
+    lastFw = null;
     await send('G');
     const line = await nextLine(8000);
-    applyConfig(JSON.parse(line));
+    const cfg = JSON.parse(line);
+    applyConfig(cfg);
     setStatus('Config loaded from board');
+    const note = firmwareNotice(cfg.board?.firmwareVersion);
+    if (note) showErr(note);
+    const product = cfg.board?.product;
+    if (expectProduct && product && product !== expectProduct)
+      showErr('Reconnected to a different board: ' + product + ' (before: ' + expectProduct + '). If this is not the board you wanted, click Disconnect and then Connect.');
+    if (product) lastProduct = product;
+    lastFw = cfg.board?.firmwareVersion ?? null;
   } catch (e) {
     showErr('Read failed: ' + e.message);
   }
@@ -447,17 +635,76 @@ async function cmdReadStatus() {
   }
 }
 
+// The save file name sent with F. The board checks it with configFilenameAllowed() (configItems.cpp,
+// v2.3.0) in receiveFilename() (diagnosis.cpp): "/config.txt" (any case), or a *.json file in the
+// root folder whose name does not start with "."; at most 63 bytes with the "/", and no '"', '\\' or
+// control characters. Those are the names the board reads at start-up (loadConfig.cpp), so every
+// accepted name is also loaded. Firmware v2.2.0 took more (a subfolder, any .txt, a name starting
+// with "."); the tool applies the v2.3.0 rule to every board, because a name outside it is a file
+// the board does not read. A name that breaks the rule is an error: nothing is sent.
+function checkSdFilename(name) {
+  const errors = [];
+  const bytes = new TextEncoder().encode(name).length;
+  const startsOk = name[0] === '/' && name.length >= 2;
+  if (!startsOk) errors.push('must start with "/"');
+  if (bytes > 63) errors.push(`is ${bytes} bytes long; the board takes at most 63 (with the leading "/")`);
+  if (startsOk) {
+    const rest = name.slice(1);
+    if (rest.includes('/')) errors.push('must be in the root folder (no "/" after the first)');
+    if (/["\\\u0000-\u001f]/.test(rest)) errors.push('must not contain " or \\ or control characters');
+    const isConfig = name.toLowerCase() === '/config.txt';
+    const isJson = /\.json$/i.test(name);
+    if (!isConfig && !isJson) errors.push('must be /config.txt or a .json file');
+    else if (!isConfig && rest.startsWith('.')) errors.push('must not start with "."');
+  }
+  return { errors };
+}
+
+function showFilenameState() {
+  const el = document.getElementById('sd-filename');
+  const fn = checkSdFilename(el.value.trim() || '/config.txt');
+  const bad = fn.errors.length > 0;
+  el.style.borderColor = bad ? 'var(--err)' : 'var(--border)';
+  el.title = bad ? 'File name ' + fn.errors.join('; ')
+    : 'SD card save filename: /config.txt or a .json file in the root folder, at most 63 bytes. At start-up the board reads /config.txt first, then the first *.json in the root folder.';
+}
+
+// Likely causes of the save errors (diagnosis.cpp saveCurrentConfigAsJson(); NOTES 3: the card is
+// read only at start-up, exFAT is treated as no card).
+const SAVE_ERROR_HINTS = {
+  'JSON parse failed': 'The board could not read the configuration it received. Nothing was saved.',
+  'Timeout': 'The configuration did not arrive within 10 s. Nothing was saved.',
+  'Buffer overflow': 'The configuration is larger than the board accepts (4095 bytes). Nothing was saved.',
+  'No SD card': 'Is a card inserted, and formatted as FAT16 or FAT32 (exFAT cannot be used)? The board reads the card only at start-up: restart it after inserting a card.',
+  'SD open failed': 'The card was removed after start-up, the card is full, or the folder of the file name does not exist.',
+};
+
 async function cmdSaveConfig() {
   if (!writer) return;
   isSaving = true;
+  let jsonSent = false;
   lineQ = []; // discard stale responses (e.g. {"result":"ok"} from a prior rebootBoard())
   try {
     const cfg = assembleConfig();
     if (!cfg) return;
+    // The board receives into a 4096-byte buffer (diagnosis.cpp receiveConfigJson(): "Buffer overflow").
+    const json = JSON.stringify(cfg);
+    const jsonBytes = new TextEncoder().encode(json).length;
+    if (jsonBytes > 4095) {
+      showErr('The configuration is too large to send over USB (' + jsonBytes + ' bytes, the board accepts 4095). Save it with Download JSON and copy it to the microSD card.');
+      setStatus('Save failed');
+      return;
+    }
+    const sdFilename = (document.getElementById('sd-filename')?.value?.trim()) || '/config.txt';
+    const fn = checkSdFilename(sdFilename);
+    if (fn.errors.length) {
+      showErr('File name ' + fn.errors.join('; '));
+      setStatus('Save failed');
+      return;
+    }
     setStatus('Saving…');
 
     // Send target filename first so firmware saves to the right path
-    const sdFilename = (document.getElementById('sd-filename')?.value?.trim()) || '/config.txt';
     await send('F' + sdFilename + '\n');
     const fnLine = await nextLine(3000);
     const fnRes = JSON.parse(fnLine);
@@ -467,18 +714,46 @@ async function cmdSaveConfig() {
       return;
     }
 
-    await send(JSON.stringify(cfg));
+    jsonSent = true;
+    await send(json);
     const line = await nextLine(15000);
     const res = JSON.parse(line);
     if (res.result === 'ok') {
-      setStatus('✓ ' + res.message);
-      if (confirm('Config saved.\n\nReboot now to apply changes?')) await cmdReboot();
+      // v2.3.0 answers with the values it changed or ignored (diagnosis.cpp printWarningList(): at most
+      // 24, then "and N more"; no `warnings` key when there are none).
+      const warnings = Array.isArray(res.warnings) ? res.warnings.map(String) : [];
+      warnings.forEach(w => slog('[board] warning: ' + w));
+      const MORE = /^and (\d+) more$/;
+      const listed = warnings.filter(w => !MORE.test(w));
+      const n = listed.length + warnings.reduce((sum, w) => sum + (MORE.test(w) ? +MORE.exec(w)[1] : 0), 0);
+      setStatus('✓ ' + res.message + (n ? ` — ${n} value(s) clamped or ignored by the board` : ''));
+      let list = '';
+      if (n) {
+        const shown = listed.slice(0, 10), rest = n - shown.length;
+        const where = [listed.length > shown.length ? 'see the browser console' : '',
+                       n > listed.length ? `the board lists only the first ${listed.length}` : ''].filter(Boolean).join('; ');
+        list = '\n\nThe board changed or ignored these values:\n' + shown.map(w => '- ' + w).join('\n') +
+          (rest > 0 ? `\n…and ${rest} more` + (where ? ` (${where})` : '') : '');
+      }
+      const text = fwAtLeast(boardFw(), 2, 3)
+        ? `Config saved to ${sdFilename}.` + list +
+          '\n\nThe saved values take effect after a reboot. Until then the board keeps running with its current values.\n\nReboot now?'
+        : list ? 'Config saved.' + list + '\n\nReboot now to apply changes?'
+        : 'Config saved.\n\nReboot now to apply changes?';
+      if (confirm(text)) await cmdReboot();
     } else {
-      showErr('Save failed: ' + res.message);
+      showErr('Save failed: ' + res.message + (SAVE_ERROR_HINTS[res.message] ? ' — ' + SAVE_ERROR_HINTS[res.message] : ''));
       setStatus('Save failed');
     }
   } catch (e) {
-    showErr('Save error: ' + e.message);
+    if (e.closed) {
+      // Before the configuration was sent the board changed nothing but the file name; once it is
+      // sent, the board may have saved it or not (the answer is what was lost).
+      showErr(jsonSent
+        ? 'The connection was lost during the save: the board may or may not have saved the configuration, so reconnect and read it back to check.'
+        : 'The connection was lost before the configuration was sent: nothing was saved.');
+      setStatus('Save failed');
+    } else showErr('Save error: ' + e.message);
   } finally {
     isSaving = false;
   }
@@ -570,29 +845,45 @@ const has = {
 const STEP_MODES = [{v:0,l:'0 – Full'},{v:1,l:'1 – Half'},{v:2,l:'2 – 1/4'},{v:3,l:'3 – 1/8'},
   {v:4,l:'4 – 1/16'},{v:5,l:'5 – 1/32'},{v:6,l:'6 – 1/64'},{v:7,l:'7 – 1/128'}];
 
-const SLEW_RATES = [{v:0,l:'0 – 114 V/µs'},{v:1,l:'1 – 220 V/µs'},{v:2,l:'2 – 400 V/µs'},
+// Slew rate index → V/µs. PowerSTEP01 (STEP100/400): 6 steps; L6470 (STEP200/800): 3 steps
+// (loadConfig.cpp slewRateVal[], the index is limited to 0–5 / 0–2).
+const SLEW_RATES_PS01 = [{v:0,l:'0 – 114 V/µs'},{v:1,l:'1 – 220 V/µs'},{v:2,l:'2 – 400 V/µs'},
   {v:3,l:'3 – 520 V/µs'},{v:4,l:'4 – 790 V/µs'},{v:5,l:'5 – 980 V/µs'}];
+const SLEW_RATES_L6470 = [{v:0,l:'0 – 180 V/µs'},{v:1,l:'1 – 290 V/µs'},{v:2,l:'2 – 530 V/µs'}];
 
-// OC threshold values differ between PowerSTEP01 (STEP400/100) and L6470 (STEP800/200)
-// STEP400/100: 312.5mA steps × 16 (0–15), STEP800/200: 375mA steps × 16 (0–15)
-// We build both and choose based on board detection; default to STEP400 values.
-const OC_THRESH_STEP400 = [
-  {v:0,l:'312.5 mA'},{v:1,l:'625 mA'},{v:2,l:'937.5 mA'},{v:3,l:'1250 mA'},
-  {v:4,l:'1562.5 mA'},{v:5,l:'1875 mA'},{v:6,l:'2187.5 mA'},{v:7,l:'2500 mA'},
-  {v:8,l:'2812.5 mA'},{v:9,l:'3125 mA'},{v:10,l:'3437.5 mA'},{v:11,l:'3750 mA'},
-  {v:12,l:'4062.5 mA'},{v:13,l:'4375 mA'},{v:14,l:'4687.5 mA'},{v:15,l:'5000 mA'},
-];
-const OC_THRESH_STEP800 = [
-  {v:0,l:'375 mA'},{v:1,l:'750 mA'},{v:2,l:'1125 mA'},{v:3,l:'1500 mA'},
-  {v:4,l:'1875 mA'},{v:5,l:'2250 mA'},{v:6,l:'2625 mA'},{v:7,l:'3000 mA'},
-  {v:8,l:'3375 mA'},{v:9,l:'3750 mA'},{v:10,l:'4125 mA'},{v:11,l:'4500 mA'},
-  {v:12,l:'4875 mA'},{v:13,l:'5250 mA'},{v:14,l:'5625 mA'},{v:15,l:'6000 mA'},
-];
-function getOcThreshOpts() {
-  // Use 800-series values if board is L6470 (no currentMode), else 400-series
-  const product = loadedCfg?.board?.product || '';
-  return (product === 'STEP800' || product === 'STEP200') ? OC_THRESH_STEP800 : OC_THRESH_STEP400;
+// Board of the loaded configuration: 'board.product' from the board, else
+// 'information.targetProduct' of a file, else guessed from the number of axes.
+function boardKind() {
+  const known = ['STEP100','STEP200','STEP400','STEP800'];
+  const p = loadedCfg?.board?.product;
+  if (known.includes(p)) return p;
+  const t = loadedCfg?.information?.targetProduct;
+  if (known.includes(t)) return t;
+  return {1:'STEP100', 2:'STEP200', 4:'STEP400', 8:'STEP800'}[numAxes] || 'STEP400';
 }
+function isL6470() { const b = boardKind(); return b === 'STEP800' || b === 'STEP200'; }
+
+// Current thresholds are (value + 1) x step (spec/osc-commands.yaml current_step_mA):
+//   overcurrent: PowerSTEP01 (STEP100/400) 312.5 mA, 0-31 (up to 10 A); L6470 (STEP200/800) 375 mA, 0-15 (up to 6 A)
+//   stall:       PowerSTEP01 312.5 mA, 0-31; L6470 31.25 mA, 0-127
+function fmtMa(x) { return String(Math.round(x * 1000) / 1000); }
+function mAOpts(count, stepMa) {
+  return Array.from({length:count}, (_, v) => ({v, l:`${fmtMa((v+1)*stepMa)} mA (${v})`}));
+}
+const OC_THRESH_PS01  = mAOpts(32, 312.5);
+const OC_THRESH_L6470 = mAOpts(16, 375);
+const STALL_TH_PS01   = mAOpts(32, 312.5);
+const STALL_TH_L6470  = mAOpts(128, 31.25);
+function getOcThreshOpts() {
+  return isL6470() ? OC_THRESH_L6470 : OC_THRESH_PS01;
+}
+
+// Upper ends of the numeric settings: configItems.cpp items[] and the CFG_MAX_* constants of configItems.h
+// (v2.3.0), which are the largest values of the driver registers. Larger values are clamped by the
+// board (v2.3.0), so the tool does not send them. goUntilTimeout / releaseSwTimeout: 2147483520 is the
+// largest float below 2^31 (the ranges of the items[] table are floats; the board keeps the timeouts as integers).
+const CFG_MAX_ACC = 59575, CFG_MAX_DEC = 59590, CFG_MAX_SPEED = 15610, CFG_MAX_FS_SPEED = 15625,
+      CFG_MAX_MIN_SPEED = 976.5, CFG_MAX_TIMEOUT = 2147483520;
 
 function alarmRows() { return [
   {k:'reportBUSY',            l:'Report BUSY flag',                t:'chk', tip:'Send OSC notification when the motor driver BUSY flag changes.'},
@@ -606,64 +897,66 @@ function alarmRows() { return [
   {k:'reportThermalStatus',   l:'Report thermal status',           t:'chk', tip:'Send OSC notification when the driver chip thermal status changes.'},
   {k:'reportOCD',             l:'Report overcurrent detection',    t:'chk', tip:'Send OSC notification when an overcurrent shutdown event occurs.'},
   {k:'reportStall',           l:'Report motor stall detection',    t:'chk', tip:'Send OSC notification when motor stalling is detected.'},
-  {k:'OCThreshold',           l:'Overcurrent detection threshold', t:'sel', opts:getOcThreshOpts(), tip:'Current threshold that triggers the overcurrent protection shutdown. Steps differ between PowerSTEP01 (STEP400/100) and L6470 (STEP800/200).'},
-  {k:'reportPositionInterval',l:'Report position interval (ms)',   t:'num', min:0, max:65535, tip:'Interval in milliseconds at which each motor position is reported automatically. 0 = disabled.'},
+  {k:'OCThreshold',           l:'Overcurrent detection threshold', t:'sel', opts:getOcThreshOpts(), dflt:isL6470() ? 7 : 15, tip:'Current threshold that triggers the overcurrent protection shutdown, (value + 1) x step. PowerSTEP01 (STEP400/100): 312.5 mA steps, 0–31. L6470 (STEP800/200): 375 mA steps, 0–15.'},
+  {k:'reportPositionInterval',l:'Report position interval (ms)',   t:'num', int:true, min:0, max:65535, tip:'Interval in milliseconds at which each motor position is reported automatically. 0 = disabled.'},
 ];}
 
 function driverRows() { return [
   {k:'homingAtStartup',          l:'Homing when system starts',              t:'chk', tip:'Start a homing procedure automatically when the board boots.'},
   {k:'homingDirection',          l:'Homing direction',                       t:'sel', opts:[{v:0,l:'0 – Reverse'},{v:1,l:'1 – Forward'}], dflt:0, outBool:true, tip:'The direction the motor moves during the homing procedure.'},
-  {k:'homingSpeed',              l:'Homing speed (step/s)',                  t:'num', min:0, step:0.01, tip:'Motor speed during the homing procedure in steps per second.'},
+  {k:'homingSpeed',              l:'Homing speed (step/s)',                  t:'num', min:0, max:CFG_MAX_SPEED, step:0.01, tip:'Motor speed during the homing procedure in steps per second. Range 0–15610.'},
   {k:'homeSwMode',               l:'HOME switch mode',                       t:'chk', tip:'Unchecked = Latch mode (motor stops at switch). Checked = Position mode (records position at switch).'},
   {k:'prohibitMotionOnHomeSw',   l:'Prohibit motion when HOME SW active',   t:'chk', tip:'Prevent motor motion when the HOME switch is triggered.'},
   {k:'limitSwMode',              l:'LIMIT switch mode',                      t:'chk', hide:!has.limitSw(), tip:'Unchecked = Latch mode (motor stops at switch). Checked = Position mode (records position at switch).'},
   {k:'prohibitMotionOnLimitSw',  l:'Prohibit motion when LIMIT SW active',  t:'chk', hide:!has.limitSw(), tip:'Prevent motor motion when the LIMIT switch is triggered.'},
-  {k:'goUntilTimeout',           l:'goUntil timeout (ms)',                   t:'num', min:0, max:4294967295, tip:'Maximum time allowed for a goUntil command before timeout. 0 = no timeout.'},
-  {k:'releaseSwTimeout',         l:'releaseSW timeout (ms)',                 t:'num', min:0, max:4294967295, tip:'Maximum time allowed for a releaseSW command before timeout. 0 = no timeout.'},
+  {k:'goUntilTimeout',           l:'goUntil timeout (ms)',                   t:'num', int:true, min:0, max:CFG_MAX_TIMEOUT, tip:'Maximum time allowed for a goUntil command before timeout. 0 = no timeout.'},
+  {k:'releaseSwTimeout',         l:'releaseSW timeout (ms)',                 t:'num', int:true, min:0, max:CFG_MAX_TIMEOUT, tip:'Maximum time allowed for a releaseSW command before timeout. 0 = no timeout.'},
   {k:'stepMode',                 l:'Step mode (microstep resolution)',       t:'sel', opts:STEP_MODES, tip:'Microstep resolution. Full step = coarsest, 1/128 = finest. Higher resolution = lower speed range at same step rate.'},
   {k:'isCurrentMode',            l:'Current mode enable (PowerSTEP01)',      t:'chk', hide:!has.isCurrentM(), tip:'Enable current control mode. Voltage mode (unchecked) is the default.'},
-  {k:'slewRate',                 l:'Slew rate (output voltage rise speed)',  t:'sel', opts:SLEW_RATES, hide:!has.slewRate(), tip:'Rate of output voltage change. Lower slew rate reduces EMI but limits max speed.'},
+  {k:'slewRate',                 l:'Slew rate (output voltage rise speed)',  t:'sel', opts:isL6470() ? SLEW_RATES_L6470 : SLEW_RATES_PS01, dflt:isL6470() ? 2 : 5, hide:!has.slewRate(), tip:'Rate of output voltage change. Lower slew rate reduces EMI but limits max speed.'},
   {k:'electromagnetBrakeEnable', l:'Electromagnetic brake enable',           t:'chk', hide:!has.brake(), tip:'Enable control of an external electromagnetic brake.'},
-  {k:'brakeTransitionDuration',  l:'Brake transition duration (ms)',         t:'num', min:0, hide:!has.brake(), tip:'Time for the brake to transition between engaged and released states.'},
+  {k:'brakeTransitionDuration',  l:'Brake transition duration (ms)',         t:'num', int:true, min:0, max:65535, hide:!has.brake(), tip:'Time for the brake to transition between engaged and released states.'},
 ];}
 
 function speedRows() { return [
-  {k:'acc',          l:'Acceleration (step/s²)', t:'num', min:0, step:0.01, tip:'Motor acceleration rate in steps per second squared.'},
-  {k:'dec',          l:'Deceleration (step/s²)', t:'num', min:0, step:0.01, tip:'Motor deceleration rate in steps per second squared.'},
-  {k:'maxSpeed',     l:'Maximum speed (step/s)', t:'num', min:0, step:0.01, tip:'Maximum motor speed in steps per second.'},
-  {k:'fullStepSpeed',l:'Full step speed (step/s)',t:'num', min:0, step:0.01, tip:'Speed at which the driver switches from microstepping to full-step mode.'},
-  {k:'minSpeed',     l:'Minimum speed (step/s)', t:'num', min:0, step:0.01, tip:'Minimum motor speed in steps per second. Set to 0 to disable.'},
+  {k:'acc',          l:'Acceleration (step/s²)', t:'num', min:0, max:CFG_MAX_ACC, step:0.01, tip:'Motor acceleration rate in steps per second squared. Range 0–59575.'},
+  {k:'dec',          l:'Deceleration (step/s²)', t:'num', min:0, max:CFG_MAX_DEC, step:0.01, tip:'Motor deceleration rate in steps per second squared. Range 0–59590.'},
+  {k:'maxSpeed',     l:'Maximum speed (step/s)', t:'num', min:0, max:CFG_MAX_SPEED, step:0.01, tip:'Maximum motor speed in steps per second. Range 0–15610.'},
+  {k:'fullStepSpeed',l:'Full step speed (step/s)',t:'num', min:0, max:CFG_MAX_FS_SPEED, step:0.01, tip:'Speed at which the driver switches from microstepping to full-step mode. Range 0–15625.'},
+  {k:'minSpeed',     l:'Minimum speed (step/s)', t:'num', min:0, max:CFG_MAX_MIN_SPEED, step:0.01, tip:'Minimum motor speed in steps per second. Set to 0 to disable. Range 0–976.5.'},
 ];}
 
 function voltageRows() { return [
-  {k:'KVAL_HOLD',           l:'KVAL_HOLD (0–255)',           t:'num', min:0, max:255, tip:'Motor voltage coefficient during hold (motor stopped, energised). Higher = more holding torque but more heat.'},
-  {k:'KVAL_RUN',            l:'KVAL_RUN (0–255)',            t:'num', min:0, max:255, tip:'Motor voltage coefficient during constant-speed running.'},
-  {k:'KVAL_ACC',            l:'KVAL_ACC (0–255)',            t:'num', min:0, max:255, tip:'Motor voltage coefficient during acceleration.'},
-  {k:'KVAL_DEC',            l:'KVAL_DEC (0–255)',            t:'num', min:0, max:255, tip:'Motor voltage coefficient during deceleration.'},
-  {k:'INT_SPEED',           l:'INT_SPEED (0–16383)',         t:'num', min:0, max:16383, tip:'Speed threshold at which BEMF compensation intersects. Tune for smooth back-EMF compensation.'},
-  {k:'ST_SLP',              l:'ST_SLP (0–255)',              t:'num', min:0, max:255, tip:'BEMF compensation slope coefficient at start. Affects compensation at low speed.'},
-  {k:'FN_SLP_ACC',          l:'FN_SLP_ACC (0–255)',          t:'num', min:0, max:255, tip:'BEMF compensation slope coefficient during acceleration at high speed.'},
-  {k:'FN_SLP_DEC',          l:'FN_SLP_DEC (0–255)',          t:'num', min:0, max:255, tip:'BEMF compensation slope coefficient during deceleration at high speed.'},
-  {k:'STALL_TH',            l:'Stall detection threshold (0–127)', t:'num', min:0, max:127, tip:'Stall detection threshold. Higher value = less sensitive to stall.'},
+  {k:'KVAL_HOLD',           l:'KVAL_HOLD (0–255)',           t:'num', int:true, min:0, max:255, tip:'Motor voltage coefficient during hold (motor stopped, energised). Higher = more holding torque but more heat.'},
+  {k:'KVAL_RUN',            l:'KVAL_RUN (0–255)',            t:'num', int:true, min:0, max:255, tip:'Motor voltage coefficient during constant-speed running.'},
+  {k:'KVAL_ACC',            l:'KVAL_ACC (0–255)',            t:'num', int:true, min:0, max:255, tip:'Motor voltage coefficient during acceleration.'},
+  {k:'KVAL_DEC',            l:'KVAL_DEC (0–255)',            t:'num', int:true, min:0, max:255, tip:'Motor voltage coefficient during deceleration.'},
+  {k:'INT_SPEED',           l:'INT_SPEED (0–16383)',         t:'num', int:true, min:0, max:16383, tip:'Speed threshold at which BEMF compensation intersects. Tune for smooth back-EMF compensation.'},
+  {k:'ST_SLP',              l:'ST_SLP (0–255)',              t:'num', int:true, min:0, max:255, tip:'BEMF compensation slope coefficient at start. Affects compensation at low speed.'},
+  {k:'FN_SLP_ACC',          l:'FN_SLP_ACC (0–255)',          t:'num', int:true, min:0, max:255, tip:'BEMF compensation slope coefficient during acceleration at high speed.'},
+  {k:'FN_SLP_DEC',          l:'FN_SLP_DEC (0–255)',          t:'num', int:true, min:0, max:255, tip:'BEMF compensation slope coefficient during deceleration at high speed.'},
+  {k:'STALL_TH',            l:'Stall detection threshold', t:'sel', opts:isL6470() ? STALL_TH_L6470 : STALL_TH_PS01, dflt:isL6470() ? 127 : 31, tip:'Stall detection threshold, (value + 1) x step. PowerSTEP01 (STEP400/100): 312.5 mA steps, 0–31. L6470 (STEP800/200): 31.25 mA steps, 0–127. Higher value = less sensitive to stall.'},
   {k:'lowSpeedOptimizeEnable',l:'Low speed optimize enable', t:'chk', tip:'Enable low-speed optimization for smoother motor motion at very low speeds.'},
-  {k:'lowSpeedOptimize',    l:'Low speed optimize value',   t:'num', min:0, step:0.01, tip:'Low-speed optimization coefficient. Only active when low speed optimize is enabled.'},
+  {k:'lowSpeedOptimize',    l:'Low speed optimize value',   t:'num', min:0, max:CFG_MAX_MIN_SPEED, step:0.01, tip:'Low-speed optimization coefficient. Only active when low speed optimize is enabled. Range 0–976.5.'},
 ];}
 
-// TVAL register → peak current mapping for STEP400 (sense resistor = 0.1 Ω):
-//   V_ref step = 7.8 mV (per PowerSTEP01 datasheet Table 18)
-//   I_peak = (TVAL + 1) × 7.8 mV / 0.1 Ω = (TVAL + 1) × 78 mA
-// Range: TVAL 0 → 78 mA, TVAL 127 → 9984 mA
-const TVAL_OPTS = Array.from({length:128}, (_, v) => ({v, l:`${(v+1)*78} mA (${v})`}));
-const TVAL_DEFAULT = 16; // firmware default (17 × 78 = 1326 mA)
+// TVAL register → current mapping for STEP400 (PowerSTEP01): (TVAL + 1) x 78.125 mA
+// (TvalToCurrent() in oscListeners.cpp; spec/osc-commands.yaml currentMode.TVAL_* current_step_mA).
+// The OSC commands limit TVAL to 0-64 (TVAL_LIMIT_VAL, about 5.08 A, a safety limit of the firmware).
+// v2.3.0 limits TVAL of a configuration to 0-64 as well (configItems.cpp); v2.1.0 and v2.2.0 write the
+// values to the driver as they are (utils.cpp). The tool does not offer more than 64.
+const TVAL_LIMIT = 64;
+const TVAL_OPTS = mAOpts(TVAL_LIMIT + 1, 78.125);
+const TVAL_DEFAULT = 16; // firmware default of TVAL_RUN/ACC/DEC (17 x 78.125 = 1328.125 mA); TVAL_HOLD is 0
 
 function currentRows() { return [
-  {k:'TVAL_HOLD',l:'TVAL_HOLD — hold current',        t:'sel', opts:TVAL_OPTS, dflt:TVAL_DEFAULT, tip:'Target current when the motor is stopped but energised. Lower values reduce heat during idle.'},
+  {k:'TVAL_HOLD',l:'TVAL_HOLD — hold current',        t:'sel', opts:TVAL_OPTS, dflt:0, tip:'Target current when the motor is stopped but energised. Lower values reduce heat during idle.'},
   {k:'TVAL_RUN', l:'TVAL_RUN — run current',          t:'sel', opts:TVAL_OPTS, dflt:TVAL_DEFAULT, tip:'Target current during constant-speed running.'},
   {k:'TVAL_ACC', l:'TVAL_ACC — acceleration current', t:'sel', opts:TVAL_OPTS, dflt:TVAL_DEFAULT, tip:'Target current during acceleration.'},
   {k:'TVAL_DEC', l:'TVAL_DEC — deceleration current', t:'sel', opts:TVAL_OPTS, dflt:TVAL_DEFAULT, tip:'Target current during deceleration.'},
-  {k:'T_FAST',   l:'T_FAST (0–255)',    t:'num', min:0, max:255, tip:'Maximum fast decay time. Controls current decay during a step. See PowerSTEP01 datasheet for values.'},
-  {k:'TON_MIN',  l:'TON_MIN (0–255)',   t:'num', min:0, max:255, tip:'Minimum ON time for the current control PWM. See PowerSTEP01 datasheet for values.'},
-  {k:'TOFF_MIN', l:'TOFF_MIN (0–255)',  t:'num', min:0, max:255, tip:'Minimum OFF time for the current control PWM. See PowerSTEP01 datasheet for values.'},
+  {k:'T_FAST',   l:'T_FAST (0–255)',    t:'num', int:true, min:0, max:255, tip:'Maximum fast decay time. Controls current decay during a step. See PowerSTEP01 datasheet for values.'},
+  {k:'TON_MIN',  l:'TON_MIN (0–127)',   t:'num', int:true, min:0, max:127, tip:'Minimum ON time for the current control PWM. See PowerSTEP01 datasheet for values.'},
+  {k:'TOFF_MIN', l:'TOFF_MIN (0–127)',  t:'num', int:true, min:0, max:127, tip:'Minimum OFF time for the current control PWM. See PowerSTEP01 datasheet for values.'},
 ];}
 
 function servoRows() { return [
@@ -871,6 +1164,7 @@ function applyConfig(cfg) {
     const el = document.getElementById('sd-filename');
     if (el) el.value = b.configFilename;
   }
+  showFilenameState();
 
   const info = cfg.information || {};
   document.getElementById('bi-cfgver').textContent =
@@ -883,6 +1177,7 @@ function applyConfig(cfg) {
 }
 
 function populateForm(cfg) {
+  adjustedValues = [];
   populateSection('alarm',   cfg.alarmAndReport || {}, alarmRows());
   populateSection('driver',  cfg.driverSettings  || {}, driverRows());
   populateSection('speed',   cfg.speedProfile    || {}, speedRows());
@@ -895,6 +1190,11 @@ function populateForm(cfg) {
   if (rpl != null) {
     const el = document.getElementById('f-rpl-interval');
     if (el) el.value = rpl;
+  }
+
+  if (adjustedValues.length) {
+    const shown = adjustedValues.slice(0, 6).join(', ') + (adjustedValues.length > 6 ? ` … (${adjustedValues.length} values)` : '');
+    showErr('Values outside the selectable range were moved to the nearest option: ' + shown);
   }
 }
 
@@ -920,14 +1220,25 @@ function populateSection(secId, data, rows) {
   }
 }
 
+// Values that a select cannot show (outside its options) are moved to the nearest option;
+// they are listed in the notice shown by populateForm().
+let adjustedValues = [];
+
 function setFldVal(id, val, type) {
   const el = document.getElementById(id);
   if (!el) return;
-  if (type === 'chk') { el.checked = !!val; }
-  else {
-    // Coerce boolean to int for select elements.
-    // Old config files may store homingDirection as true/false instead of 1/0.
-    el.value = (typeof val === 'boolean') ? (val ? 1 : 0) : val;
+  if (type === 'chk') { el.checked = !!val; return; }
+  // Coerce boolean to int for select elements.
+  // Old config files may store homingDirection as true/false instead of 1/0.
+  const v = (typeof val === 'boolean') ? (val ? 1 : 0) : val;
+  el.value = v;
+  if (el.tagName === 'SELECT' && el.selectedIndex < 0) {
+    const n = Number(v);
+    if (isNaN(n)) return;
+    const nums = Array.from(el.options, o => +o.value);
+    const to = Math.min(Math.max(Math.round(n), nums[0]), nums[nums.length - 1]);
+    el.value = to;
+    adjustedValues.push(`${id.replace(/^f-/, '')}: ${v} → ${to}`);
   }
 }
 
@@ -943,13 +1254,25 @@ function getFldVal(id, type) {
 // ── Config assembly (form → JSON) ─────────────────────────────────────────────
 function assembleConfig() {
   if (!loadedCfg) { showErr('Load a config first.'); return null; }
+  formProblems = [];
 
+  // The board finds the end of the JSON by counting { and } (diagnosis.cpp receiveConfigJson()).
+  // v2.3.0 skips the braces inside strings; v2.1.0 and v2.2.0 count them, and a brace in the
+  // name would end the transfer early. The tool refuses it for every version.
+  const cfgName = document.getElementById('bi-cfgname')?.value ?? '';
+  if (/[{}]/.test(cfgName)) formProblems.push('Config Name: { and } cannot be used');
+
+  // A file needs information.configVersion to be accepted as *.json at start-up (loadConfig.cpp
+  // findFirstValidJson()); a board that started without a file reports [-1, 0] and targetProduct
+  // "---" (loadedConfigVersion, configTargetProduct), which a downloaded file must not keep.
+  // 1.2 is applicableConfigVersion of v2.1.0 to v2.3.0 (boardsDef.h).
   const info = loadedCfg.information || {};
   const cfg = {
     information: {
       configName: document.getElementById('bi-cfgname')?.value ?? info.configName ?? '',
-      targetProduct: info.targetProduct ?? '',
-      configVersion: info.configVersion,
+      targetProduct: ['STEP100','STEP200','STEP400','STEP800'].includes(info.targetProduct) ? info.targetProduct : boardKind(),
+      configVersion: (Array.isArray(info.configVersion) && info.configVersion.length === 2 && info.configVersion[0] > 0)
+        ? info.configVersion : [1, 2],
     },
     network: assembleNetwork(),
     alarmAndReport: assembleSec('alarm', alarmRows(), loadedCfg.alarmAndReport || {}),
@@ -960,12 +1283,38 @@ function assembleConfig() {
 
   // reportPositionListInterval scalar
   const rplEl = document.getElementById('f-rpl-interval');
-  if (rplEl) cfg.alarmAndReport.reportPositionListInterval = parseInt(rplEl.value, 10) || 0;
+  if (rplEl) cfg.alarmAndReport.reportPositionListInterval =
+    checkNumber('Report position list interval', rplEl.value, 0, 65535, true) ?? 0;
 
   if (has.currentMode()) cfg.currentMode = assembleSec('current', currentRows(), loadedCfg.currentMode || {});
   cfg.servoMode = assembleSec('servo', servoRows(), loadedCfg.servoMode || {});
 
+  if (formProblems.length) {
+    const more = formProblems.length > 4 ? ` … (${formProblems.length} problems)` : '';
+    showErr('Check the values: ' + formProblems.slice(0, 4).join('; ') + more);
+    return null;
+  }
   return cfg;
+}
+
+// Problems found while the form is read; assembleConfig() refuses to continue if there is any.
+// A number field that is empty, not a number or outside its range used to be written as 0 or
+// as the out-of-range value. v2.1.0 and v2.2.0 do not check most of the ranges: in a configuration
+// file a value above the type wraps around (e.g. 256 → 0), and `{` ignores it; v2.3.0 clamps to the
+// range of configItems.cpp and lists the value in `warnings`. The tool refuses such a value for every
+// version.
+let formProblems = [];
+
+function checkNumber(label, raw, min, max, int) {
+  const s = String(raw ?? '').trim();
+  const n = Number(s);
+  if (s === '' || !isFinite(n)) { formProblems.push(`${label}: not a number`); return null; }
+  if (int && !Number.isInteger(n)) { formProblems.push(`${label}: ${s} is not an integer`); return null; }
+  if ((min != null && n < min) || (max != null && n > max)) {
+    formProblems.push(`${label}: ${s} is out of range (${min ?? '−∞'} to ${max ?? '∞'})`);
+    return null;
+  }
+  return n;
 }
 
 function assembleSec(secId, rows, origData) {
@@ -975,7 +1324,13 @@ function assembleSec(secId, rows, origData) {
     if (!dataHasKey(origData, r.k)) continue;
     const arr = [];
     for (let i = 0; i < numAxes; i++) {
-      let v = getFldVal(`f-${secId}-${r.k}-${i}`, r.t);
+      let v;
+      if (r.t === 'num') {
+        const n = checkNumber(`${r.l} (Motor ${i+1})`, document.getElementById(`f-${secId}-${r.k}-${i}`)?.value, r.min, r.max, r.int);
+        v = n ?? 0;
+      } else {
+        v = getFldVal(`f-${secId}-${r.k}-${i}`, r.t);
+      }
       if (r.outBool) v = !!v;   // e.g. homingDirection: write as boolean per config format
       arr.push(v);
     }
@@ -986,16 +1341,26 @@ function assembleSec(secId, rows, origData) {
 
 function assembleNetwork() {
   const net = {};
+  const names = {myIp:'My IP address', destIp:'Destination IP', dns:'DNS server', gateway:'Gateway', subnet:'Subnet mask'};
   ['myIp','destIp','dns','gateway','subnet'].forEach(key => {
     net[key] = [0,1,2,3].map(i => {
       const el = document.getElementById(`net-${key}-${i}`);
-      return el ? (parseInt(el.value, 10) || 0) : 0;
+      return el ? (checkNumber(`${names[key]} (octet ${i+1})`, el.value, 0, 255, true) ?? 0) : 0;
     });
   });
-  net.mac = getMacBytes();
-  ['inPort','outPort'].forEach(k => {
+  net.mac = [0,1,2,3,4,5].map(i => {
+    const el = document.getElementById(`net-mac-${i}`);
+    if (!el) return 0;
+    const s = el.value.trim();
+    if (macHex ? !/^[0-9a-fA-F]{1,2}$/.test(s) : !/^[0-9]{1,3}$/.test(s)) {
+      formProblems.push(`MAC address (byte ${i+1}): "${s}" is not a ${macHex ? 'hexadecimal' : 'decimal'} byte`);
+      return 0;
+    }
+    return checkNumber(`MAC address (byte ${i+1})`, macHex ? parseInt(s, 16) : s, 0, 255, true) ?? 0;
+  });
+  [['inPort','Incoming OSC port'],['outPort','Outgoing OSC port']].forEach(([k, label]) => {
     const el = document.getElementById(`net-${k}`);
-    if (el) net[k] = parseInt(el.value, 10) || 0;
+    if (el) net[k] = checkNumber(label, el.value, 0, 65535, true) ?? 0;
   });
   ['isMyIpAddId','isOutPortAddId','isMacAddId','bootedMsgEnable','canSendMsgBeforeDestIp','reportError'].forEach(k => {
     const el = document.getElementById(`net-${k}`);
@@ -1033,6 +1398,7 @@ document.getElementById('file-input').addEventListener('change', e => {
       // Suggest this filename for SD save (prepend '/' for SD path)
       const sdEl = document.getElementById('sd-filename');
       if (sdEl) sdEl.value = '/' + file.name;
+      showFilenameState();
     } catch(err) {
       showErr('JSON parse failed: ' + err.message);
     }
@@ -1093,6 +1459,7 @@ function updateStatusPanel(s) {
 
   let tbl = `<table class="ax-tbl"><thead><tr><th>Parameter</th>${motors.map((_,i)=>`<th>Motor ${i+1}</th>`).join('')}</tr></thead><tbody>`;
 
+  const v23 = fwAtLeast(b.firmwareVersion, 2, 3);
   const rows = [
     ['Position',  m => `<span style="font-family:var(--mono)">${m.position ?? 0}</span>`],
     ['Speed (step/s)', m => `<span style="font-family:var(--mono)">${(m.speed||0).toFixed(1)}</span>`],
@@ -1102,8 +1469,13 @@ function updateStatusPanel(s) {
     ['Motor Status', m => MSTATUS[m.motorStatus] ?? m.motorStatus],
     ['Thermal',   m => `<span class="badge ${TCLASS[m.thermalStatus??0]}">${TSTATUS[m.thermalStatus??0]}</span>`],
     ['UVLO',      m => m.uvlo  ? '<span class="badge b-err">UVLO</span>'  : '<span class="badge b-ok">OK</span>'],
-    ['OCD',       m => m.ocd   ? '<span class="badge b-err">OCD</span>'   : '<span class="badge b-ok">OK</span>'],
-    ['Stall',     m => m.stall ? '<span class="badge b-warn">STALL</span>': '<span class="badge b-ok">OK</span>'],
+    // v2.3.0 sends the flags of the last status read of the driver (printStatusAsJson(): ocd, stall).
+    // v2.2.0 and earlier send a fixed false, which is not a state: "not reported". The version is the
+    // one the board gave in this 'T' reply.
+    ['OCD',       m => v23 ? (m.ocd ? '<span class="badge b-err">OCD</span>' : '<span class="badge b-ok">OK</span>')
+                           : '<span class="badge b-off">not reported</span>'],
+    ['Stall',     m => v23 ? (m.stall ? '<span class="badge b-warn">STALL</span>' : '<span class="badge b-ok">OK</span>')
+                           : '<span class="badge b-off">not reported</span>'],
     ['Home SW',   m => m.homeSwState ? '<span class="badge b-warn">ON</span>' : '<span class="badge b-off">OFF</span>'],
     ['Homing Status', m => m.homingStatus ?? '—'],
     ['Servo Mode',m => m.isServoMode ? '<span class="badge b-ok">ON</span>' : '<span class="badge b-off">OFF</span>'],
@@ -1126,6 +1498,7 @@ document.getElementById('btn-save').addEventListener('click', () => cmdSaveConfi
 document.getElementById('btn-reboot').addEventListener('click', async () => {
   if (confirm('Reboot the board now?\n\nUnsaved changes will be lost.')) await cmdReboot();
 });
+document.getElementById('sd-filename').addEventListener('input', showFilenameState);
 document.getElementById('btn-poll').addEventListener('click', () => togglePoll());
 document.getElementById('btn-load').addEventListener('click', () => document.getElementById('file-input').click());
 document.getElementById('btn-download').addEventListener('click', () => downloadConfig());
@@ -1136,6 +1509,7 @@ document.getElementById('btn-download').addEventListener('click', () => download
     document.getElementById('no-serial').style.display = 'block';
     document.getElementById('btn-connect').disabled = true;
   }
+  document.getElementById('tool-ver').textContent = `v${TOOL_VERSION} · checked with firmware v${TESTED_FIRMWARE}`;
   renderNetwork();
   renderAllTables();
 })();
