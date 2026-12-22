@@ -23,8 +23,13 @@ theme:
   - content.code.copy
 extra_css:
 - assets/extra.css
+- assets/ponoor-header.css   # header and footer of ponoor.com (all selectors under .ponoor-header / .ponoor-footer)
+- assets/ponoor-sidebar.css   # no Material header: site name and search in the left column, forum, ponoor.com menu in the drawer
 extra_javascript:
 - assets/toc-commands.js   # right-hand TOC of the OSC reference pages: command names only
+- assets/ponoor-header.js   # button of the ponoor.com header that opens Material's drawer (narrower than 1220px)
+extra:
+  generator: false   # Material's bottom band is not used; "Made with Material for MkDocs" is in the footer of ponoor.com (overrides/partials/ponoor-footer.html)
 plugins:
 - search
 - i18n:

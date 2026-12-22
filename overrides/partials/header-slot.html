@@ -1,1 +1,19 @@
-{# Header of ponoor.com (not made yet). #}
+{#
+  Header of ponoor.com, copied from https://ponoor.com/docs/step-series/ (2026-12). Styles: assets/ponoor-header.css. It is the only
+  bar at the top (Material's is empty, see main.html) and scrolls away. Language and links: partials/ponoor-lang.html.
+  1220px and wider (Material's 76.25em, where the left column is shown): the menu of ponoor.com and En / Ja in a row.
+  Narrower: the logo and one button, which opens Material's drawer (#__drawer: the left column, with the menu of ponoor.com and
+  En / Ja at its end, partials/nav.html). The button's aria-expanded and Esc: assets/ponoor-header.js.
+#}
+{% import "partials/ponoor-lang.html" as p with context %}
+<div class="ponoor-header">
+  <div class="line-ponoor"></div>
+  <div class="header__inner">
+    <p class="header__logo"><a href="{{ 'https://ponoor.com/en/' if p.en else 'https://ponoor.com' }}">{% include "partials/ponoor-logo.svg" %}</a></p>
+    <nav class="header__nav" aria-label="ponoor.com">
+      {{ p.menu("header-menu") }}
+      {{ p.langs("header-langswitcher", "header__nav-lang") }}
+    </nav>
+    <button type="button" class="nav__button js-drawer-trigger" aria-expanded="false" aria-controls="__drawer" aria-label="{{ 'Menu' if p.en else 'メニュー' }}"><span class="nav__button-icon"></span></button>
+  </div>
+</div>

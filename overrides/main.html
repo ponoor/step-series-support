@@ -1,11 +1,20 @@
 {% extends "base.html" %}
 {#
-  Slot for the header of ponoor.com: put the markup in partials/header-slot.html.
-  It is rendered above the Material header. The design is not reproduced yet.
+  Header and footer of ponoor.com (partials/header-slot.html, partials/ponoor-footer.html; styles in assets/ponoor-header.css).
+  Material's header (the brown bar) is not shown: its <header data-md-component="header"> is kept, empty, because Material's
+  JavaScript looks it up on every page (getComponentElement("header") throws without it; its height, 0 here, is the offset of
+  the sidebars, the TOC and "Back to top"). The site name and the search are at the top of the left column, the En / Ja links
+  are in the ponoor.com header (partials/nav.html, the left column). Material's bottom band (md-footer-meta) is hidden in
+  extra.css and extra.generator is false; "Made with Material for MkDocs" is in the ponoor.com footer.
 #}
 {% block header %}
   {% include "partials/header-slot.html" %}
+  <header class="md-header" data-md-component="header" hidden></header>
+{% endblock %}
+
+{% block footer %}
   {{ super() }}
+  {% include "partials/ponoor-footer.html" %}
 {% endblock %}
 
 {# The trial publication (mkdocs.preview.yml sets extra.noindex) is not for search engines. Not set for the real site. #}

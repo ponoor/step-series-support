@@ -1,0 +1,36 @@
+{#
+  Values shared by the ponoor.com header (header-slot.html), the menu in the left column (nav.html) and the footer.
+  Language: i18n_page_locale (the 404 page has none; there the language of the build, config.theme.language, which is also its <html lang>).
+  ponoor_link: the En / Ja links, to the same page in the other language (config.extra.alternate, the list Material's language selector
+  used). The 404 page has no page of its own to go to: its links go to the top of each language (built from site_url).
+#}
+{% set loc = i18n_page_locale if i18n_page_locale is defined else config.theme.language %}
+{% set en = (loc == "en") %}
+{% set base = "https://ponoor.com/en" if en else "https://ponoor.com" %}
+{% set site = config.site_url or "/" %}
+{% set site = site if site.endswith("/") else site ~ "/" %}
+{% set site = "/" ~ site.split("/", 3)[3] if "://" in site else site %}
+{% set ponoor_link = {"en": site ~ "en/", "ja": site} %}
+{% if page and config.extra.alternate %}
+  {% for alt in config.extra.alternate %}
+    {% if ponoor_link.update({alt.lang: alt.link | url}) %}{% endif %}
+  {% endfor %}
+{% endif %}
+
+{# The menu of ponoor.com (Documents is the current item) and the En / Ja links; prefix: the class names (header-menu / header-langswitcher in the header, ponoor-drawer-menu / ponoor-drawer-lang in the left column). #}
+{% macro menu(prefix) %}
+<ul class="{{ prefix }}">
+  <li class="{{ prefix }}__item"><a href="{{ base }}/products">Products</a></li>
+  <li class="{{ prefix }}__item"><a href="{{ base }}/projects">Projects</a></li>
+  <li class="{{ prefix }}__item -current"><a href="{{ base }}/docs" aria-current="page">Documents</a></li>
+  <li class="{{ prefix }}__item"><a href="{{ base }}/updates">Updates</a></li>
+  <li class="{{ prefix }}__item"><a href="{{ base }}/about">About</a></li>
+  <li class="{{ prefix }}__item"><a href="{{ base }}/contact">Contact</a></li>
+</ul>
+{% endmacro %}
+{% macro langs(prefix, extra_class="") %}
+<ul class="{{ prefix }} {{ extra_class }}">
+  <li class="{{ prefix }}__item -en{{ ' -current' if en }}"><a href="{{ ponoor_link.en }}" hreflang="en" lang="en"{{ ' aria-current="true"' if en }}>En</a></li>
+  <li class="{{ prefix }}__item -ja{{ ' -current' if not en }}"><a href="{{ ponoor_link.ja }}" hreflang="ja" lang="ja"{{ ' aria-current="true"' if not en }}>Ja</a></li>
+</ul>
+{% endmacro %}

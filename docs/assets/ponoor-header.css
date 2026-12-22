@@ -1,0 +1,335 @@
+/* Header and footer of ponoor.com, copied from the theme CSS of ponoor.com (…/themes/ponoor/_/css/styles.css, 2026-12).
+   Every selector starts with .ponoor-header or .ponoor-footer, so nothing outside them changes. No reset, no bare element
+   selectors, no .md- classes, no !important. Sizes are px: the theme CSS is written in rem with 1rem = 10px (9px between
+   1024 and 1279px wide and at 374px or less), while Material's rem is 20px; --ponoor-u below is the theme's rem.
+   Differences from ponoor.com (see claude_docs/REPORT_header_footer*.md): the header scrolls away (not fixed) and is lower
+   on a PC (80px, 110px there); the PC form starts at 1220px, where Material shows the left column (768px there), and below
+   it the button opens Material's drawer instead of a full-screen menu; the footer is lower and carries Material's credit
+   line; the hover of the footer links is an underline. Brand colours are the theme's, not extra.css's
+   (the logo and the current item are #8D3F2B; extra.css's --ponoor-brown is #9F4527). */
+
+.ponoor-header,
+.ponoor-footer {
+  --ponoor-u: 10px;
+  color: #000;
+  font-family: var(--ponoor-font-text);
+  font-size: calc(var(--ponoor-u) * 1.6);
+  font-weight: 400;
+  letter-spacing: 0.01em;
+  line-height: 1.38;
+  text-align: left;
+  -webkit-font-feature-settings: "palt" 1;
+  font-feature-settings: "palt" 1;
+}
+.ponoor-header:lang(ja),
+.ponoor-footer:lang(ja) {
+  line-height: 1.75;
+}
+@media screen and (min-width: 64em) and (max-width: 79.99em), screen and (max-width: 23.4275em) {
+  .ponoor-header,
+  .ponoor-footer {
+    --ponoor-u: 9px;
+  }
+}
+
+.ponoor-header a,
+.ponoor-footer a {
+  text-decoration: none;
+  transition: all 0.2s cubic-bezier(0.19, 1, 0.22, 1);
+}
+.ponoor-header a:focus-visible,
+.ponoor-header .nav__button:focus-visible {
+  outline: 2px solid #8D3F2B;
+  outline-offset: 2px;
+}
+.ponoor-footer a:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+.ponoor-header svg path {
+  transition: fill 0.4s cubic-bezier(0.19, 1, 0.22, 1);
+}
+
+/* ---- header ---- */
+.ponoor-header {
+  position: relative;
+  background: #fff url("images/ponoor-bg-texture.png") 0 0 repeat;
+  background-size: 100px;
+}
+.ponoor-header .line-ponoor {
+  position: relative;
+  width: 100%;
+  height: 4px;
+  background-color: #8D3F2B;
+  background-image: linear-gradient(117deg, #8D3F2B 0% 55%, #000 55% 70%, #E6E6E6 70% 82%, #FF6720 82% 95%, #FBDE40 95% 100%);
+}
+.ponoor-header .line-ponoor::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  background: url("images/ponoor-bg-texture.png") 0 0 repeat;
+  background-size: 100px;
+}
+.ponoor-header .header__inner {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+.ponoor-header .header__logo {
+  margin: 0;
+}
+.ponoor-header .header__logo a {
+  display: block;
+}
+.ponoor-header .header__nav {
+  display: none;
+}
+.ponoor-header .header__logo svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.ponoor-header .header-menu,
+.ponoor-header .header-langswitcher {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ponoor-header .header-menu__item,
+.ponoor-header .header-langswitcher__item {
+  position: relative;
+  margin: 0;
+  padding: 0;
+  font-weight: 700;
+}
+.ponoor-header .header-menu__item a,
+.ponoor-header .header-langswitcher__item a,
+.ponoor-header .header-menu__item a:link,
+.ponoor-header .header-langswitcher__item a:link,
+.ponoor-header .header-menu__item a:visited,
+.ponoor-header .header-langswitcher__item a:visited {
+  color: #000;
+}
+.ponoor-header .header-menu__item.-current > a,
+.ponoor-header .header-langswitcher__item.-current > a {
+  color: #8D3F2B;
+}
+.ponoor-header .header-langswitcher {
+  display: flex;
+}
+.ponoor-header .header-langswitcher__item a {
+  display: inline-block;
+}
+.ponoor-header .header-langswitcher__item + .header-langswitcher__item::before {
+  content: "/";
+  padding: 0 0.2em;
+  font-weight: 400;
+}
+.ponoor-header .nav__button {
+  display: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+/* PC (1220px and wider, Material's 76.25em: the left column is shown) */
+@media screen and (min-width: 76.25em) {
+  .ponoor-header .header__inner {
+    margin: auto;
+    width: 92.19%;
+    max-width: 1360px;
+    height: 80px;   /* ponoor.com: 110px */
+  }
+  .ponoor-header .header__logo {
+    margin-right: auto;
+    width: 184px;
+    height: 50px;
+  }
+  .ponoor-header .header__logo a:hover svg path,
+  .ponoor-header .header__logo a:active svg path {
+    fill: #8D3F2B;
+  }
+  .ponoor-header .header__nav {
+    display: flex;
+    line-height: 24px;
+  }
+  .ponoor-header .header__nav-lang {
+    margin-left: 32px;
+    border-left: 1px solid #000;
+    padding-left: 32px;
+  }
+  .ponoor-header .header-menu {
+    display: flex;
+  }
+  .ponoor-header .header-menu__item,
+  .ponoor-header .header-langswitcher__item {
+    font-size: calc(var(--ponoor-u) * 1.8);
+  }
+  .ponoor-header .header-menu__item a {
+    display: inline-block;
+  }
+  .ponoor-header .header-menu__item:not(:first-child) {
+    margin-left: 32px;
+  }
+  .ponoor-header .header-menu__item a:hover,
+  .ponoor-header .header-langswitcher__item a:hover,
+  .ponoor-header .header-menu__item a:active,
+  .ponoor-header .header-langswitcher__item a:active {
+    color: #8D3F2B;
+  }
+  .ponoor-header .header-menu__item.-current > a,
+  .ponoor-header .header-langswitcher__item.-current > a {
+    border-bottom: 1px solid #8D3F2B;
+  }
+}
+
+/* Narrower than 1220px: the logo and one button, which opens Material's drawer (the left column; the menu of ponoor.com and
+   En / Ja are at its end, partials/nav.html). ponoor.com's own full-screen menu is not used. */
+@media screen and (max-width: 76.234375em) {
+  .ponoor-header .header__inner {
+    padding: 10px 5.33%;
+    height: 60px;
+    box-sizing: border-box;
+  }
+  .ponoor-header .header__logo {
+    margin-right: auto;
+    width: 144px;
+    height: 40px;
+  }
+  .ponoor-header .header__nav {
+    display: none;
+  }
+  .ponoor-header .nav__button {
+    position: relative;
+    display: block;
+    width: 32px;
+    height: 40px;
+  }
+  .ponoor-header .nav__button-icon,
+  .ponoor-header .nav__button-icon::before,
+  .ponoor-header .nav__button-icon::after {
+    display: block;
+    position: absolute;
+    width: 32px;
+    height: 2px;
+    background-color: #000;
+  }
+  .ponoor-header .nav__button-icon {
+    top: 50%;
+    left: 0;
+  }
+  .ponoor-header .nav__button-icon::before,
+  .ponoor-header .nav__button-icon::after {
+    content: "";
+    top: 0;
+    left: 0;
+  }
+  .ponoor-header .nav__button-icon::before {
+    transform: translateY(-8px);
+  }
+  .ponoor-header .nav__button-icon::after {
+    transform: translateY(8px);
+  }
+}
+@media screen and (min-width: 48em) and (max-width: 76.234375em) {
+  .ponoor-header .header__inner {
+    padding: 10px 3.9%;
+  }
+}
+
+/* ---- footer ---- */
+.ponoor-footer {
+  position: relative;
+  background-color: #8D3F2B;
+  font-size: calc(var(--ponoor-u) * 1.4);
+  color: #fff;
+}
+.ponoor-footer a,
+.ponoor-footer a:link,
+.ponoor-footer a:visited {
+  color: #fff;
+}
+.ponoor-footer::before,
+.ponoor-footer::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 1;
+}
+.ponoor-footer::before {
+  background-image: linear-gradient(117deg, #8D3F2B 0% 47%, #000 47% 60%, #E6E6E6 60% 71%, #FF6720 71% 83%, #FBDE40 83% 100%);
+}
+.ponoor-footer::after {
+  background: url("images/ponoor-bg-texture.png") 0 0 repeat;
+  background-size: 100px;
+}
+.ponoor-footer .footer__inner {
+  position: relative;
+  z-index: 2;
+}
+.ponoor-footer .footer-menu {
+  display: flex;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ponoor-footer .footer-menu__item {
+  margin: 0;
+  padding: 0;
+}
+.ponoor-footer .footer-menu__item:not(:first-child) {
+  margin-left: 24px;
+}
+.ponoor-footer .footer__bottom {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 24px;
+  margin-top: 16px;
+}
+.ponoor-footer .footer__copyright,
+.ponoor-footer .footer__generator {
+  margin: 0;
+}
+.ponoor-footer .footer__generator {
+  font-size: calc(var(--ponoor-u) * 1.2);
+}
+.ponoor-footer .footer__generator a {
+  text-decoration: underline;
+}
+@media screen and (max-width: 47.999em) {
+  .ponoor-footer {
+    padding: 40px 5.33%;
+  }
+}
+@media screen and (min-width: 48em) {
+  .ponoor-footer {
+    padding: 40px 0 60px;   /* ponoor.com: 40px 0 108px */
+  }
+  .ponoor-footer::before {
+    background-image: linear-gradient(117deg, #8D3F2B 0% 51.5%, #000 51.5% 65.5%, #E6E6E6 65.5% 76.5%, #FF6720 76.5% 89%, #FBDE40 89% 100%);
+  }
+  .ponoor-footer .footer__inner {
+    margin: auto;
+    width: 92.19%;
+    max-width: 1080px;
+  }
+  .ponoor-footer .footer__bottom {
+    margin-top: 24px;
+  }
+  /* ponoor.com turns the link black on hover; black on #8D3F2B is 2.9:1, so it is underlined instead */
+  .ponoor-footer a:hover,
+  .ponoor-footer a:active {
+    text-decoration: underline;
+  }
+}
