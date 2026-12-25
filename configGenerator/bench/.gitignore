@@ -1,0 +1,7 @@
+# The venv is a symlink to a directory outside Dropbox (see README.md).
+.venv
+.pio/
+results/
+bench.toml
+__pycache__/
+.pytest_cache/
