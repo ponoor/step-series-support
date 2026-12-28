@@ -17,17 +17,20 @@ def names(env):
 def test_heartbeat_only_in_a_session(tab):
     env = tab(**FW24).open().connect()
     time.sleep(0.6)
-    assert env.board.frames == []                                            # not before a session
+    assert set(names(env)) == {'/getStatusList'}                             # only the polling before a session
+    env.page.evaluate("Monitor.pause(1e9)")
+    time.sleep(0.2)
+    n = len(env.board.frames)
     assert env.page.evaluate("Session.start()") is True
     time.sleep(2.5)
     assert env.page.evaluate("Session.end()") == {'stopped': True}
-    beats = [f[0] for f in env.board.frames]
-    assert set(names(env)) == {'/getVersion'}                                # no motor was started: nothing to stop
+    beats = [f[0] for f in env.board.frames[n:]]
+    assert set(names(env)[n:]) == {'/getVersion'}                                # no motor was started: nothing to stop
     gaps = [b - a for a, b in zip(beats, beats[1:])]
     print(f'{len(beats)} heartbeats, {min(gaps) * 1000:.0f} to {max(gaps) * 1000:.0f} ms')
     assert 9 <= len(beats) <= 12 and max(gaps) < 0.6
     time.sleep(0.6)
-    assert len(env.board.frames) == len(beats)
+    assert len(env.board.frames) == n + len(beats)
     assert env.page.evaluate("msgLog.entries.length") == 0                   # heartbeats are not logged
 
 
@@ -147,6 +150,8 @@ def test_fake_board_takes_no_stop_while_it_waits_for_the_rest_of_a_save(make_env
 @pytest.mark.parametrize('kept,data', [(True, slip(osc('/noSuchCommand'))), (False, slip(b'/run')), (False, b'G')])
 def test_fake_board_only_a_valid_message_keeps_the_motors_turning(make_env, kept, data):
     env = make_env('STEP400', delay_G=0, **FW24).open().connect()
+    env.page.evaluate("Monitor.pause(1e9)")                                  # its frames would keep them turning
+    time.sleep(0.2)
     turn(env)
     end = time.time() + 1.6
     while time.time() < end and not (data == b'G'):

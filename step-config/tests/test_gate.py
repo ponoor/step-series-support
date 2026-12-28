@@ -26,8 +26,9 @@ def test_frames_and_text_commands_on_one_connection(tab):
     for i in range(20):
         env.page.evaluate(f"(async () => {{ await sendOsc('/getStatus', 'i', [{i % 4 + 1}]); await sendOsc('/getVersion'); }})()")
     env.page.click('#btn-read')
-    assert poll_until(lambda: env.page.evaluate('window.__got.length') == 40)
-    got = env.page.evaluate('window.__got')
+    asked = "window.__got.filter(m => m.address !== '/statusList')"             # that is the polling
+    assert poll_until(lambda: env.page.evaluate(asked + '.length') == 40)
+    got = env.page.evaluate(asked)
     assert [g['args'] for g in got if g['address'] == '/status'] == [[i % 4 + 1, IDLE] for i in range(20)]
     env.wait_status('Config loaded from board')
     assert env.val('#bi-cfgname') == 'mixed'
@@ -163,7 +164,7 @@ def test_the_gate_opens_for_every_stage_from_1(make_env, fw, stage):
     env = make_env('STEP400', fw=fw, osc_serial=stage).open().connect()
     assert gate(env) == 'ready'
     env.page.evaluate("sendOsc('/getVersion')")
-    assert poll_until(lambda: [f[1] for f in env.board.frames] == ['/getVersion'])
+    assert poll_until(lambda: [f[1] for f in env.board.frames if f[1] != '/getStatusList'] == ['/getVersion'])
 
 
 def test_a_broken_message_is_only_counted(tab):

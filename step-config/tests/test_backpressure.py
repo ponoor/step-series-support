@@ -28,14 +28,16 @@ def test_write_resolves_before_the_board_read_it(env):
 @pytest.mark.parametrize('heartbeat', [True, False])
 def test_stop_after_a_short_stall(env, heartbeat):
     """0.7 s (a save): how many heartbeats are in front of a stop."""
+    n = len(env.board.frames)
     env.page.evaluate("""heartbeat => { __PIPE__.reads = false; __PIPE__.pipe = 20;
         window.__t = setInterval(() => sendOsc('/getVersion', '', [], { heartbeat }).catch(() => {}), 50); }""", heartbeat)
     time.sleep(0.7)
     env.page.evaluate("void sendOsc('/softStop', 'i', [1]); clearInterval(window.__t); __PIPE__.reads = true")
-    names = lambda: [f[1] for f in list(env.board.frames)]
+    names = lambda: [f[1] for f in list(env.board.frames)[n:]]
     assert poll_until(lambda: '/softStop' in names())
-    before = names().index('/softStop')
-    assert before <= 2 if heartbeat else before >= 8
+    before = names()[:names().index('/softStop')]
+    assert before.count('/getStatusList') <= 1                               # the polling waits for its answer
+    assert len(before) <= 3 if heartbeat else before.count('/getVersion') >= 8
 
 
 def test_disconnect_in_a_stall_is_limited_and_not_reported_as_stopped(env):

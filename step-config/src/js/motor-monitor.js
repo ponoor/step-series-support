@@ -6,9 +6,11 @@
 //   /getLimitSw n, /getBrakeStatus n       the same, every 5th poll, where the board has them
 //   /getSpeedProfile 255, /getMicrostepMode 255    the same, every 20th poll: for the limits of the test run
 //   /getMinSpeed n, /getFullstepSpeed n, /getLowSpeedOptimizeThreshold n, /getKval n, /getTval n    with them
-// Time between polls: 100 ms while the Test run tab is shown; 500 ms in another tab and 1000 ms with the page
-// in the background, both only while there are motors of the session, or motors that turn. No poll while the last one is
-// unanswered (for up to 1 s), while something waits to be written, and during a save.
+// Time between polls while the gate is ready, whether a motor turns or not: 100 ms while the Test run tab is shown;
+// 200 ms in another tab, so that the status is new enough for the emergency stop to leave resting motors alone
+// (ESTOP_FRESH_MS) and motors of other hosts are seen; 1000 ms with the page in the background. No poll while the last
+// one is unanswered (for up to 1 s), while something waits to be written, and during a save.
+// These frames also make the board send its reports (/swEvent, /overCurrent, …) over USB all the time.
 
 const isL6470Board = () => /^STEP[82]00/.test(gate.product);
 
@@ -25,7 +27,7 @@ function decodeStatus(s, l6470) {
   };
 }
 
-const POLL_MS = 100, POLL_OTHER_TAB_MS = 500, POLL_HIDDEN_MS = 1000;
+const POLL_MS = 100, POLL_OTHER_TAB_MS = 200, POLL_HIDDEN_MS = 1000;
 const STALE_MS = 2500;                 // older values are not shown
 
 const Monitor = {
@@ -57,7 +59,6 @@ const Monitor = {
     const now = performance.now();
     if (gate.state !== 'ready' || (isSaving && !Session.ending) || intentionalClose || now < this._pausedUntil) return;
     const shown = !document.hidden && !document.getElementById('pane-testrun').hidden;
-    if (!shown && !Session.motors.size && !motorsRunning()) return;
     if (now - this._last < (shown ? POLL_MS : document.hidden ? POLL_HIDDEN_MS : POLL_OTHER_TAB_MS) - 20) return;
     if (this._waiting && now - this._waiting < 1000) return;
     if (!writer || writer.desiredSize <= 0) return;

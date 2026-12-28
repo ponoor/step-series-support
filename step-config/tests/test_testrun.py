@@ -99,19 +99,13 @@ def test_emergency_stop_with_all_motors_off_sends_nothing(run1):
     assert cmds(env) == []
 
 
-@pytest.mark.parametrize('why', ['no answer', 'no polling', 'one motor unknown'])
+@pytest.mark.parametrize('why', ['no answer', 'one motor unknown'])
 def test_emergency_stop_with_an_old_status_goes_to_all(run, why):
     env = run()
     turn_by_another_host(env, 3)
     if why == 'no answer':
         env.page.evaluate("Monitor.pause(1e9)")
         time.sleep(0.4)
-    elif why == 'no polling':                                                # Config, and nothing seen to turn
-        env.board.motors[2].update(goal=None, vel=0.0, motorStatus=0)
-        env.page.wait_for_function("!motorsRunning()")
-        env.page.click('#tab-config')
-        time.sleep(0.8)
-        turn_by_another_host(env, 3)
     else:
         env.page.evaluate("Monitor.pause(1e9)")
         time.sleep(0.2)                                                      # an answer may still be on its way
@@ -538,18 +532,94 @@ def test_polling(run):
     assert env.page.evaluate("msgLog.entries.length") == 0                   # not in the log
     env.page.click('#tab-config')
     time.sleep(0.1)
-    assert rate(env, '/getStatusList', 1) == 0                               # nothing runs: no polling elsewhere
+    n = len(env.board.frames)
+    r = rate(env, '/getStatusList', 2)                                       # also while nothing runs
+    print(f'{r:.1f} polls/s in Config')
+    assert 3.5 <= r <= 5.5 and {f[1] for f in env.board.frames[n:]} == {'/getStatusList'}
+    env.page.evaluate(HIDE, True)
+    time.sleep(0.2)
+    assert 0.3 <= rate(env, '/getStatusList', 3) <= 1.4                      # nothing runs: also in the background
+    env.page.evaluate(HIDE, False)
     env.page.click('#tab-testrun')
     env.page.click('#btn-run')
     env.page.click('#tab-config')
-    time.sleep(0.1)
-    assert 1 <= rate(env, '/getStatusList', 2) <= 2.5
     env.page.evaluate(HIDE, True)
     n = len(env.board.frames)
     time.sleep(3)
     seen = [f[1] for f in env.board.frames[n:]]
     assert 2 <= seen.count('/getStatusList') <= 4 and seen.count('/getVersion') >= 10      # the heartbeat goes on
     assert env.board.link_stops == [] and turning(env, 1)
+
+
+@pytest.mark.parametrize('product', ['STEP400', 'STEP800'])
+@pytest.mark.parametrize('name', ['config', 'commands'])
+def test_a_motor_of_another_host_is_seen_and_stopped_from_another_tab(tab, product, name):
+    """The Test run tab was never opened. The emergency stop knows which motors rest."""
+    env = tab(product, **FW24).open().connect()
+    env.page.click(f'#tab-{name}')
+    time.sleep(0.5)
+    # timed in the page: a look from outside takes long while other tests run
+    env.page.evaluate("""() => { const tag = document.getElementById('running-tag');
+        new MutationObserver(() => { if (!tag.hidden) window.__seen ??= Date.now(); }).observe(tag, { attributes: true }); }""")
+    t = time.time() * 1000
+    turn_by_another_host(env, 3)
+    expect(env.page.locator('#running-tag')).to_be_visible()
+    ms = env.page.evaluate('window.__seen') - t
+    print(f'seen after {ms:.0f} ms')
+    assert ms < 1000
+    env.page.evaluate("document.activeElement.blur()")
+    env.page.keyboard.press('Space')
+    env.wait_status('All motors have stopped')
+    assert cmds(env) == [('/hardStop', [3])]
+    assert [m['HiZ'] for m in env.board.motors] == [i != 2 for i in range(env.board.n)]
+    env.board.motors[2]['HiZ'] = True
+    time.sleep(0.5)
+    env.page.click('#btn-estop')                                             # all rest: nothing is sent
+    time.sleep(0.5)
+    assert len(cmds(env)) == 1
+
+
+def test_the_status_never_gets_too_old_in_config(tab):
+    env = tab(**FW24).open().connect()
+    time.sleep(0.5)
+    ages = env.page.evaluate("""new Promise(done => { const ages = [], id = setInterval(() => {
+        ages.push(performance.now() - Math.min(...Monitor.motors.map(m => m.statusAt)));
+        if (ages.length === 200) { clearInterval(id); done(ages); } }, 15); })""")
+    print(f'oldest status in 3 s: {max(ages):.0f} ms')
+    assert sum(a > 300 for a in ages) <= 2                                   # this computer may stall
+
+
+def test_read_and_save_while_it_is_polled_in_config(tab):
+    env = tab(card=make_card('STEP400'), **FW24).open().connect()
+    env.board.delay_G = 0.4
+    time.sleep(0.4)
+    for _ in range(3):
+        env.page.evaluate("setStatus('')")
+        env.page.click('#btn-read')
+        env.wait_status('Config loaded from board')
+    env.set('#f-speed-maxSpeed-0', 700)
+    mark, n = env.backend.mark(), len(env.board.frames)
+    env.dialogs.answers = [False]
+    env.page.click('#btn-save')
+    env.wait_status('Saved to SD')
+    raw = b''.join(e['data'] for e in env.backend.since(mark, 'tx'))
+    save, end = raw.index(b'F/config.txt\n'), raw.rindex(b'}')
+    assert b'/getStatusList' not in raw[save:end]                            # no frame inside a save
+    assert env.board.cfg['speedProfile']['maxSpeed'][0] == 700
+    n = len(env.board.frames)
+    assert poll_until(lambda: len(env.board.frames) > n + 3, 2)              # and it goes on afterwards
+
+
+def test_reports_are_logged_in_every_tab(run):
+    env = run()
+    env.page.click('#tab-config')
+    env.page.evaluate(REPORT % ('/swEvent', 'i', '[1]'))
+    env.page.evaluate(REPORT % ('/overCurrent', 'i', '[2]'))
+    env.page.wait_for_function("msgLog.entries.length === 2")
+    assert env.page.evaluate("msgLog.entries.map(e => [e.address, e.report])") == [['/swEvent', True], ['/overCurrent', True]]
+    env.page.click('#tab-testrun')                                           # "Hide reports" is on: only the alarm is shown
+    expect(env.page.locator('.log-row')).to_have_count(1)
+    expect(env.page.locator('.log-row')).to_contain_text('/overCurrent')
 
 
 def test_polling_waits_for_the_answer(run1):
