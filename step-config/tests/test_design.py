@@ -317,7 +317,7 @@ def test_only_the_light_theme(make_env):
 
 def test_own_css_and_scripts_use_only_the_tokens():
     src = TOOL.parent / 'src'
-    for p in [src / 'css/base.css', src / 'css/tabs.css', *(src / 'js').rglob('*.js')]:
+    for p in [src / 'css/base.css', src / 'css/tabs.css', src / 'css/testrun.css', src / 'css/values.css', *(src / 'js').rglob('*.js')]:
         text = re.sub(r'/\*.*?\*/', '', p.read_text(), flags=re.S)
         assert not re.search(r"(?<![\w&'\"-])#[0-9a-fA-F]{3}(?:[0-9a-fA-F]{3})?\b(?!-)|\brgba?\(|\bhsla?\(", text), p.name
         assert 'border-radius' not in text.replace('border-radius:50%', '') and 'prefers-color-scheme' not in text

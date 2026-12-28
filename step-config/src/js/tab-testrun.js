@@ -50,6 +50,7 @@ function buildTestrun() {
       <h2 class="cds--type-heading-02">${t('run.limits')}${tipHtml(t('run.limitTip'), t('run.limits'))}</h2>
       ${runField('lim-speed', t('run.limitSpeed'), DEFAULT_LIMIT_SPEED)}
       ${runField('lim-move', t('run.limitMove'), defaultLimitMove())}
+      <p id="lim-why" class="run-note" role="status" hidden></p>
     </section>
     <div class="run-session"><span id="run-session-text"></span>${runButton('btn-end-session', t('run.endSession'), 'ghost')}</div>
   </div>
@@ -61,12 +62,14 @@ function buildTestrun() {
           <svg class="cds--inline-notification__icon" aria-hidden="true" width="20" height="20"><use href="#i-error"/></svg>
           <div class="cds--inline-notification__text-wrapper"><div class="cds--inline-notification__title"></div><div class="cds--inline-notification__subtitle"></div></div>
         </div>
+        ${runButton('btn-refused-brake', t('brake.release'), 'tertiary', `title="${escAttr(t('brake.releaseNote'))}" hidden`)}
         <button type="button" class="cds--inline-notification__close-button" aria-label="Dismiss" title="Dismiss">${iconHtml('close', 'cds--inline-notification__close-icon')}</button>
       </div>
       <h2 class="cds--type-heading-03" id="run-title"></h2>
       <section aria-label="${t('run.status')}">
         <dl class="run-status">${STATUS_FIELDS.map(([k, label]) => `<div data-status="${k}"><dt>${label()}</dt><dd id="st-${k}"></dd></div>`).join('')}</dl>
         ${runButton('btn-clear-alarms', t('run.clear'), 'ghost', 'hidden')}
+        <div id="brake-box" hidden>${runButton('btn-brake', t('brake.release'), 'tertiary')}<span class="run-note">${t('brake.releaseNote')}</span></div>
       </section>
       <section aria-labelledby="run-move-title">
         <h2 class="cds--type-heading-02" id="run-move-title">${t('move.title')}</h2>
@@ -84,6 +87,7 @@ function buildTestrun() {
         ${runRow(t('move.stop'), '', STOP_BUTTONS.map(([c, note]) => `<div class="run-stop">${runButton('btn-' + c, c, 'secondary')}<span class="run-note">${note()}</span></div>`).join(''))}
         <p class="run-note">${t('move.dirNote')}</p>
       </section>
+      ${valuesHtml()}
     </div>
   </div>
   <section id="testrun-log" aria-label="${t('log.title')}"></section>`;
@@ -96,7 +100,9 @@ function buildTestrun() {
     showStopResult(stopped);
   });
   on('btn-clear-alarms', () => Monitor.clearAlarms(runTarget));
-  byId('run-refused').querySelector('button').addEventListener('click', clearRefusal);
+  byId('run-refused').querySelector('.cds--inline-notification__close-button').addEventListener('click', clearRefusal);
+  on('btn-refused-brake', () => { const ids = [...refusal?.ids ?? []]; clearRefusal(); releaseBrake(ids); });
+  on('btn-brake', () => releaseBrake([runTarget]));
   on('btn-run', () => { const v = speedOf('run-speed'); if (v !== null) startMotion('/run', 'if', byId('run-dir').value === '1' ? v : -v); });
   on('btn-run-stop', () => stopCommand('/softStop', runTarget));
   on('btn-move-minus', () => moveBy(-1));
@@ -108,8 +114,11 @@ function buildTestrun() {
     if (input.id.startsWith('lim-')) limitsEdited = true;
     if (input.id === 'move-steps') moveEdited = true;
     checkFields();
+    drawCurve();
   });
   for (const b of document.querySelectorAll('.jog')) Jog.wire(b);
+  wireValues();
+  wireCurve();
 }
 const byId = id => document.getElementById(id);
 
@@ -144,6 +153,7 @@ function selectMotor(id) {
   byId('jog-note').hidden = id !== ALL;
   clearRefusal();
   checkFields();
+  showValuesOf(id);
   updateTestrun();
 }
 
@@ -183,6 +193,9 @@ function updateTestrun() {
     setText(row.querySelector('.mot-pos'), known && m.position !== undefined ? num(m.position) : '—');
   }
   updateStatus();
+  updateLimitWhy();
+  updateValues();
+  drawCurve();
   setText(byId('run-session-text'), Session.active ? t('run.session') : Session.inUse ? t('stop.failedTitle') : t('run.sessionOff'));
   byId('btn-end-session').disabled = !Session.inUse;
 }
@@ -194,6 +207,7 @@ function updateStatus() {
     const k = el.dataset.status;
     el.hidden = (all && k !== 'state' && k !== 'alarms') || (k === 'limit' && !gate.hasLimit) || (k === 'brake' && !gate.hasBrake);
   }
+  byId('brake-box').hidden = !(known && gate.hasBrake && m.brake === 0);
   const show = (k, text) => setText(byId('st-' + k), text ?? '—');
   if (all) {
     const ms = Monitor.motors.filter((x, i) => Monitor.fresh(i + 1) && x.status);
@@ -271,6 +285,23 @@ function profileProblem() {
     if (profile.maxSpeed > max + MAX_SPEED_LSB) return t('move.tooFast', { n, v: Math.round(profile.maxSpeed), max });
   }
   return '';
+}
+
+// Why /move and /goTo are refused: said at the limit before one is tried.
+function updateLimitWhy() {
+  const max = limitOf('lim-speed'), over = [];
+  if (max !== null) for (const n of targets()) {
+    const v = Monitor.motors[n - 1]?.profile?.maxSpeed;
+    if (v > max + MAX_SPEED_LSB) over.push(t('run.overLimit', { n, v: Math.round(v) }));
+  }
+  setText(byId('lim-why'), over.length ? t('run.limitWhy', { which: over.join(', ') }) : '');
+  byId('lim-why').hidden = !over.length;
+}
+
+// Energizes the motors and releases their brakes. Nothing turns by itself, but a load can move them.
+async function releaseBrake(ids) {
+  for (const id of ids) await sendOsc('/activate', 'ii', [id, 1]).catch(e => slog('/activate: ' + e.message));
+  Monitor._n = 0;
 }
 
 function moveBy(sign) {
@@ -375,6 +406,7 @@ onOsc(({ address, args: [error, id] }) => {
   const el = byId('run-refused');
   setText(el.querySelector('.cds--inline-notification__title'), command ? t('refused.title', { command, motors }) : t('refused.report', { motors }));
   setText(el.querySelector('.cds--inline-notification__subtitle'), `${ERROR_TEXT[error]?.() ?? ''} (${error})`.trim());
+  byId('btn-refused-brake').hidden = error !== 'BrakeEngaged';
   el.hidden = false;
 });
 function clearRefusal() { refusal = null; byId('run-refused').hidden = true; }

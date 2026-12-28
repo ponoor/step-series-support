@@ -110,7 +110,12 @@ function renderGate(statusEl, bodyEl) {
 
 // ── Button wiring ─────────────────────────────────────────────────────────────
 document.getElementById('btn-connect').addEventListener('click', async () => {
-  if (port) { await disconnect(); setStatus('Disconnected'); }
+  if (port) {
+    const lost = appliedNote();
+    if (lost && !await confirmDialog(lost, { ok: t('val.disconnect'), danger: true })) return;
+    if (port) await disconnect();
+    setStatus('Disconnected');
+  }
   else await connectSerial();
 });
 document.getElementById('btn-read').addEventListener('click', async () => {
@@ -143,6 +148,7 @@ for (const [id, open] of [['btn-expand-all', true], ['btn-collapse-all', false]]
   renderCommands();
   renderStopBar();
   onGateChange(() => { renderStopBar(); renderTestrun(); renderCommands(); });
+  configFields.onChange(updateValues);
   Monitor.onChange(() => { renderRunning(); updateTestrun(); });
   window.addEventListener('hashchange', showRoute);
   showRoute();

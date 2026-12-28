@@ -5,6 +5,7 @@
 //   /getPositionList, /getSpeed n          only while the Test run tab is shown
 //   /getLimitSw n, /getBrakeStatus n       the same, every 5th poll, where the board has them
 //   /getSpeedProfile 255, /getMicrostepMode 255    the same, every 20th poll: for the limits of the test run
+//   /getMinSpeed n, /getFullstepSpeed n, /getLowSpeedOptimizeThreshold n, /getKval n, /getTval n    with them
 // Time between polls: 100 ms while the Test run tab is shown; 500 ms in another tab and 1000 ms with the page
 // in the background, both only while there are motors of the session, or motors that turn. No poll while the last one is
 // unanswered (for up to 1 s), while something waits to be written, and during a save.
@@ -28,7 +29,8 @@ const POLL_MS = 100, POLL_OTHER_TAB_MS = 500, POLL_HIDDEN_MS = 1000;
 const STALE_MS = 2500;                 // older values are not shown
 
 const Monitor = {
-  // One per motor: {statusAt, status (decoded), raw, position, positionAt, speed, limit, brake, profile, stepMode, ocd, stall}
+  // One per motor: {statusAt, status (decoded), raw, position, positionAt, speed, limit, brake, profile, stepMode, ocd, stall,
+  //   minSpeed, fullStepSpeed, lowSpeedOpt, kval, tval ([hold, run, acc, dec])}
   // ocd, stall: seen since the last motion command. The driver holds these flags only until the firmware reads them,
   // every 5 ms, so a poll can miss one: /overCurrent and /stall (if the settings enable them) count too.
   motors: [],
@@ -43,6 +45,10 @@ const Monitor = {
     this._waiting = this._n = 0;
     this.changed();
   },
+  // The drive mode of each motor of a STEP400: true = current mode. No command reads it, so it is that of the settings
+  // the board sent (they follow /setCurrentMode and /setVoltageMode, also of another host), then what was set here.
+  currentMode: [],
+  setDriveModes(list) { this.currentMode = Array.isArray(list) ? [...list] : []; this.changed(); },
   pause(ms) { this._pausedUntil = performance.now() + ms; },
   fresh(id) { return performance.now() - (this.motors[id - 1]?.statusAt ?? -Infinity) < STALE_MS; },
   clearAlarms(id) { const m = this.motors[id - 1]; if (m) m.ocd = m.stall = false; this.changed(); },
@@ -66,7 +72,11 @@ const Monitor = {
       if (n % 5 === 0 && gate.hasLimit) ask('/getLimitSw', id);
       if (n % 5 === 0 && gate.hasBrake) ask('/getBrakeStatus', id);
     }
-    if (n % 20 === 0) { ask('/getSpeedProfile', 255); ask('/getMicrostepMode', 255); }
+    if (n % 20 === 0) {
+      ask('/getSpeedProfile', 255);
+      ask('/getMicrostepMode', 255);
+      if (id) for (const a of ['/getMinSpeed', '/getFullstepSpeed', '/getLowSpeedOptimizeThreshold', '/getKval', ...(isL6470Board() ? [] : ['/getTval'])]) ask(a, id);
+    }
   },
 
   receive({ address, args }) {
@@ -92,6 +102,11 @@ const Monitor = {
       case '/limitSw': one('limit', args[1] === 1); break;
       case '/brakeStatus': one('brake', args[1]); break;
       case '/speedProfile': one('profile', { acc: args[1], dec: args[2], maxSpeed: args[3] }); break;
+      case '/minSpeed': one('minSpeed', args[1]); break;
+      case '/fullstepSpeed': one('fullStepSpeed', args[1]); break;
+      case '/lowSpeedOptimizeThreshold': one('lowSpeedOpt', args[2] === 1 || args[2] === true); break;
+      case '/kval': one('kval', args.slice(1)); break;
+      case '/tval': one('tval', args.slice(1)); break;
       case '/microstepMode': one('stepMode', args[1]); break;
       case '/overCurrent': one('ocd', true); break;
       case '/stall': one('stall', true); break;

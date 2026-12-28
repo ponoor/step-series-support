@@ -44,6 +44,14 @@ def test_commands_json_arguments():
     assert acc["default"] == spec.setting("speedProfile.acc")["default"]
 
 
+def test_commands_json_names_the_setting_of_an_argument():
+    """The key of the configuration file that an argument changes: the Test run tab writes its values there."""
+    by = {c["address"]: {a["name"]: a.get("setting") for a in c.get("args", [])} for c in DATA["commands"]}
+    assert by["/setSpeedProfile"] == {"motorID": None, "acc": "speedProfile.acc", "dec": "speedProfile.dec", "maxSpeed": "speedProfile.maxSpeed"}
+    assert by["/setMinSpeed"]["minSpeed"] == "speedProfile.minSpeed"
+    assert by["/setRunKval"]["runKVAL"] == "voltageMode.KVAL_RUN" and by["/setRunTval"]["runTVAL"] == "currentMode.TVAL_RUN"
+
+
 def test_ja_can_be_added(monkeypatch):
     monkeypatch.setattr(gen_commands, "LANGS", ("en", "ja"))
     d = json.loads(gen_commands.generate(Spec.load()))

@@ -17,13 +17,16 @@ A single-file browser-based configuration tool for STEP100/200/400/800 stepper m
 |------|----------|
 | `index.template.html` | The HTML; the CSS and the scripts are put in at `/*{{CSS}}*/` and `/*{{JS}}*/` |
 | `css/ponoor-carbon.subset.css` | IBM Carbon with the ponoor colours, only the parts used; made by `tools/gen_carbon_css.sh` |
-| `css/base.css`, `css/tabs.css`, `css/testrun.css` | Styles of the page and the Config tab; of the tabs and the dialog; of the stop buttons, the Test run tab and the log |
+| `css/base.css`, `css/tabs.css`, `css/testrun.css`, `css/values.css` | Styles of the page and the Config tab; of the tabs and the dialog; of the stop buttons, the Test run tab and the log; of the speed profile, the motor drive and the curve |
 | `js/serial-link.js` | Port, bytes to and from the board, the gate for OSC frames, heartbeat, test-run session, stop |
 | `js/motor-monitor.js` | Polling of the motors, the STATUS register |
 | `js/stop-bar.js` | Emergency stop, the other stop buttons of the header, the Space key |
 | `js/osc.js` | OSC messages, SLIP, splitting what is received into text and frames |
 | `js/app.js` | Versions, status line, tabs (`#config`, `#testrun`, `#commands`, `#commands/run`), toolbar, start |
 | `js/tab-config.js`, `js/tab-testrun.js`, `js/tab-commands.js` | One file per tab |
+| `js/run-values.js` | Test run tab: fields of the speed profile and the motor drive, sending them, the way into the Config tab |
+| `js/profile-curve.js` | Rounding of the driver registers, speed over time (calculation only, with the sources) |
+| `js/curve-view.js` | The drawing of the curve |
 | `js/i18n.js` | Texts of the Test run and Commands tabs |
 | `js/components/` | `dirty.js` changed fields, `msg-log.js` record of messages, `log-view.js` the log on the page and its copy formats, `dialog.js` questions |
 | `commands.json` | Commands of `spec/osc-commands.yaml`, made by `tools/gen_commands.py` |
@@ -90,12 +93,15 @@ Needs firmware v2.4.0 or later (`board.oscSerial`); with an older one the tab is
 - **Emergency stop** is in the header of every tab: `/hardStop` to each motor that turns or is energized, also those that another host moves. Motors in HiZ stay off, so that a mechanism moved by hand does not lock. When the last status is older than 0.3 s (always so in the other tabs while nothing is polled), `/hardStop 255` goes to all, which also switches on the current of motors that were in HiZ. **HiZ all** switches all of them off.
 - **Space** does the same as the button, except while typing in a field. In the Test run tab it never presses a button (Enter does), except that it jogs on a Jog button. In the other tabs it stops only while "Motors running" is shown; otherwise it scrolls or presses a button as usual.
 - **Jog** turns while the button is held. **Run** turns until it is stopped; press it again to change the speed. **Move** and **GoTo** use the speed profile of the motor.
+- **Speed profile** and **Motor drive** (KVAL, and TVAL and the drive mode on STEP400) of the selected motor: a value is sent with Enter or when the field is left. The field shows what the driver makes of it, which is rounded: 650 step/s is 656.12. **Edited** is typed but not sent. **Applied** runs on the board but is not saved: a restart takes it back. "Saved" is the value in the Config tab. **→ Config** writes the value into the Config tab, where Save to SD saves it. Acc, dec and min speed can be changed only while the motor stands, the drive mode only in HiZ. A raise of KVAL by more than 16, or of TVAL by more than 4, asks first.
+- **Curve**: the speed over time of a Run, Move or GoTo with these values, calculated from the formulas of the driver data sheets. The load is not part of it: a motor that loses steps does not follow it.
+- **Release brake** is shown when the brake of the motor is engaged (`/activate`): the motor is energized first, then the brake is released.
 - **Limits**: the highest speed and the longest move that the tab sends, 650 step/s and one turn of a motor with 200 steps at first. They can be changed until the next connection. A value above them is not sent.
 - **Test run on**: the first motion command starts a session. If the page stops answering (closed, crashed, cable pulled), the board stops the motors of the session after about 1 second. Save to SD, Reboot and Disconnect stop them first, and wait until the board confirms it; without that, a save or a reboot is not done. They wait for 3 seconds, or longer when the speed and the deceleration of the motors need it, up to 15 seconds.
 - A command that the board refuses is shown with the reason, if `reportError` is on in the settings (default); otherwise the board refuses silently.
 - **Log**: what was sent and received, without the polling and the heartbeat. Copy it as text, as messages for Max, or as a Python script (python-osc). The address in the script, 10.0.0.101, is the default of the board.
 
-Polling: every 100 ms `/getStatusList` and `/getPositionList` (one message each for all motors) and `/getSpeed` of the selected motor; the switches and the brake every 0.5 s, the speed profile and the step mode every 2 s. In another tab only the status, every 0.5 s and only while motors of the session may turn, or a motor was seen to turn; every 1 s in the background.
+Polling: every 100 ms `/getStatusList` and `/getPositionList` (one message each for all motors) and `/getSpeed` of the selected motor; the switches and the brake every 0.5 s, the speed profile, the step mode, KVAL and TVAL every 2 s. In another tab only the status, every 0.5 s and only while motors of the session may turn, or a motor was seen to turn; every 1 s in the background.
 
 ## Sections
 
@@ -145,7 +151,7 @@ Baud rate is specified as 9600 for Web Serial API compliance. The SAMD21 native 
 - **goUntilTimeout**: older config files may contain the misspelling `goUnitlTimeout`. The tool reads both; the firmware uses `goUntilTimeout`.
 - **MAC addresses**: stored as decimal integers in JSON. Use the "Show Hex" toggle for hex display.
 - **slewRate**: the stored value is an index (0–5) mapping to actual slew rates (114–980 V/µs), not the raw V/µs value.
-- Config changes require a reboot to take effect. Firmware v2.3.0 keeps the values that were set over OSC and not saved (`/saveConfig`) out of **Read from Board**: it sends the saved settings.
+- Config changes require a reboot to take effect. **Read from Board** gets the settings in the memory of the board: values that were set over OSC are in them even if they were not saved (`/saveConfig`). The tool marks those it sent itself as edited, until the page is loaded again; it cannot know those of another host.
 
 ## Changelog
 
@@ -155,6 +161,7 @@ The version of the tool (`TOOL_VERSION` in `src/js/app.js`) is separate from the
 
 - Tabs: Config (as before), Test run, and Commands (empty so far; it shows whether the board can be used with it).
 - Test run (firmware v2.4.0 or later): state of the motors, jog, run, move, go to, stop, with limits; emergency stop in every tab and with the Space key; a log that can be copied for Max or Python.
+- Test run: speed profile, KVAL, TVAL and drive mode can be changed while testing and written into the Config tab; the curve of the speed is drawn; the brake can be released.
 - Save to SD, Reboot and Disconnect stop the motors of a test run first.
 - New look: IBM Carbon in the ponoor colours. The dark theme is gone; the tool is always light.
 - Changed fields are marked, counted and can be undone one by one; the tool asks before unsaved changes are replaced or the page is closed.

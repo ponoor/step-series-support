@@ -130,6 +130,7 @@
     {
      "name": "enable",
      "type": "bool",
+     "setting": "network.reportError",
      "values": [
       {
        "value": 1,
@@ -157,6 +158,7 @@
     {
      "name": "configName",
      "type": "string",
+     "setting": "information.configName",
      "default": "Default",
      "description": {
       "en": "Configuration name string"
@@ -240,6 +242,7 @@
       0,
       7
      ],
+     "setting": "driverSettings.stepMode",
      "values": [
       {
        "value": 0,
@@ -349,6 +352,7 @@
     {
      "name": "enable",
      "type": "bool",
+     "setting": "voltageMode.lowSpeedOptimizeEnable",
      "values": [
       {
        "value": 1,
@@ -402,6 +406,7 @@
       976.3
      ],
      "unit": "step/s",
+     "setting": "voltageMode.lowSpeedOptimize",
      "default": 20,
      "description": {
       "en": "Low speed optimization threshold"
@@ -481,6 +486,7 @@
     {
      "name": "enable",
      "type": "bool",
+     "setting": "alarmAndReport.reportBUSY",
      "values": [
       {
        "value": 1,
@@ -560,6 +566,7 @@
     {
      "name": "enable",
      "type": "bool",
+     "setting": "alarmAndReport.reportHiZ",
      "values": [
       {
        "value": 1,
@@ -639,6 +646,7 @@
     {
      "name": "enable",
      "type": "bool",
+     "setting": "alarmAndReport.reportDir",
      "values": [
       {
        "value": 1,
@@ -718,6 +726,7 @@
     {
      "name": "enable",
      "type": "bool",
+     "setting": "alarmAndReport.reportMotorStatus",
      "values": [
       {
        "value": 1,
@@ -802,6 +811,7 @@
       65535
      ],
      "unit": "ms",
+     "setting": "alarmAndReport.reportPositionInterval",
      "default": 0,
      "description": {
       "en": "transmit interval"
@@ -830,6 +840,7 @@
       65535
      ],
      "unit": "ms",
+     "setting": "alarmAndReport.reportPositionListInterval",
      "default": 0,
      "description": {
       "en": "transmit interval"
@@ -1025,6 +1036,7 @@
     {
      "name": "enable",
      "type": "bool",
+     "setting": "alarmAndReport.reportUVLO",
      "values": [
       {
        "value": 1,
@@ -1106,6 +1118,7 @@
     {
      "name": "enable",
      "type": "bool",
+     "setting": "alarmAndReport.reportThermalStatus",
      "values": [
       {
        "value": 1,
@@ -1187,6 +1200,7 @@
     {
      "name": "enable",
      "type": "bool",
+     "setting": "alarmAndReport.reportOCD",
      "values": [
       {
        "value": 1,
@@ -1242,6 +1256,7 @@
        15
       ]
      },
+     "setting": "alarmAndReport.OCThreshold",
      "default": {
       "STEP400": 15,
       "STEP800": 7
@@ -1324,6 +1339,7 @@
     {
      "name": "enable",
      "type": "bool",
+     "setting": "alarmAndReport.reportStall",
      "values": [
       {
        "value": 1,
@@ -1379,6 +1395,7 @@
        127
       ]
      },
+     "setting": "voltageMode.STALL_TH",
      "default": {
       "STEP400": 31,
       "STEP800": 127
@@ -1461,6 +1478,7 @@
     {
      "name": "enable",
      "type": "bool",
+     "setting": "driverSettings.prohibitMotionOnHomeSw",
      "values": [
       {
        "value": 1,
@@ -1546,6 +1564,7 @@
     {
      "name": "enable",
      "type": "bool",
+     "setting": "driverSettings.prohibitMotionOnLimitSw",
      "values": [
       {
        "value": 1,
@@ -1670,6 +1689,7 @@
       0,
       255
      ],
+     "setting": "voltageMode.KVAL_HOLD",
      "default": 0,
      "description": {
       "en": "KVAL when stopped"
@@ -1682,6 +1702,7 @@
       0,
       255
      ],
+     "setting": "voltageMode.KVAL_RUN",
      "default": 16,
      "description": {
       "en": "KVAL in constant speed operation"
@@ -1694,6 +1715,7 @@
       0,
       255
      ],
+     "setting": "voltageMode.KVAL_ACC",
      "default": 16,
      "description": {
       "en": "KVAL during acceleration"
@@ -1706,6 +1728,7 @@
       0,
       255
      ],
+     "setting": "voltageMode.KVAL_DEC",
      "default": 16,
      "description": {
       "en": "KVAL during deceleration"
@@ -1788,6 +1811,7 @@
       0,
       16383
      ],
+     "setting": "voltageMode.INT_SPEED",
      "default": 1032,
      "description": {
       "en": "INT_SPEED register value"
@@ -1800,6 +1824,7 @@
       0,
       255
      ],
+     "setting": "voltageMode.ST_SLP",
      "default": 25,
      "description": {
       "en": "ST_SLP register value"
@@ -1812,6 +1837,7 @@
       0,
       255
      ],
+     "setting": "voltageMode.FN_SLP_ACC",
      "default": 41,
      "description": {
       "en": "FN_SLP_ACC register value"
@@ -1824,6 +1850,7 @@
       0,
       255
      ],
+     "setting": "voltageMode.FN_SLP_DEC",
      "default": 41,
      "description": {
       "en": "FN_SLP_DEC register value"
@@ -1902,6 +1929,7 @@
       0,
       255
      ],
+     "setting": "voltageMode.KVAL_HOLD",
      "default": 0,
      "description": {
       "en": "KVAL when stopped"
@@ -1946,6 +1974,7 @@
       0,
       255
      ],
+     "setting": "voltageMode.KVAL_RUN",
      "default": 16,
      "description": {
       "en": "KVAL in constant speed operation"
@@ -1990,6 +2019,7 @@
       0,
       255
      ],
+     "setting": "voltageMode.KVAL_ACC",
      "default": 16,
      "description": {
       "en": "KVAL during acceleration"
@@ -2034,6 +2064,7 @@
       0,
       255
      ],
+     "setting": "voltageMode.KVAL_DEC",
      "default": 16,
      "description": {
       "en": "KVAL during deceleration"
@@ -2117,6 +2148,7 @@
       0,
       64
      ],
+     "setting": "currentMode.TVAL_HOLD",
      "default": 0,
      "description": {
       "en": "TVAL when stopped"
@@ -2129,6 +2161,7 @@
       0,
       64
      ],
+     "setting": "currentMode.TVAL_RUN",
      "default": 16,
      "description": {
       "en": "TVAL in constant speed operation"
@@ -2141,6 +2174,7 @@
       0,
       64
      ],
+     "setting": "currentMode.TVAL_ACC",
      "default": 16,
      "description": {
       "en": "TVAL during acceleration"
@@ -2153,6 +2187,7 @@
       0,
       64
      ],
+     "setting": "currentMode.TVAL_DEC",
      "default": 16,
      "description": {
       "en": "TVAL during deceleration"
@@ -2283,6 +2318,7 @@
       0,
       255
      ],
+     "setting": "currentMode.T_FAST",
      "default": 25,
      "description": {
       "en": "T_FAST register value"
@@ -2295,6 +2331,7 @@
       0,
       127
      ],
+     "setting": "currentMode.TON_MIN",
      "default": 41,
      "description": {
       "en": "TON_MIN register value"
@@ -2307,6 +2344,7 @@
       0,
       127
      ],
+     "setting": "currentMode.TOFF_MIN",
      "default": 41,
      "description": {
       "en": "TOFF_MIN register value"
@@ -2391,6 +2429,7 @@
       0,
       64
      ],
+     "setting": "currentMode.TVAL_HOLD",
      "default": 0,
      "description": {
       "en": "TVAL when stopped"
@@ -2438,6 +2477,7 @@
       0,
       64
      ],
+     "setting": "currentMode.TVAL_RUN",
      "default": 16,
      "description": {
       "en": "TVAL in constant speed operation"
@@ -2485,6 +2525,7 @@
       0,
       64
      ],
+     "setting": "currentMode.TVAL_ACC",
      "default": 16,
      "description": {
       "en": "TVAL during acceleration"
@@ -2532,6 +2573,7 @@
       0,
       64
      ],
+     "setting": "currentMode.TVAL_DEC",
      "default": 16,
      "description": {
       "en": "TVAL during deceleration"
@@ -2577,6 +2619,7 @@
       59575
      ],
      "unit": "step/s/s",
+     "setting": "speedProfile.acc",
      "default": 1000,
      "description": {
       "en": "acceleration"
@@ -2596,6 +2639,7 @@
       ]
      },
      "unit": "step/s/s",
+     "setting": "speedProfile.dec",
      "default": 1000,
      "description": {
       "en": "deceleration"
@@ -2609,6 +2653,7 @@
       15610
      ],
      "unit": "step/s",
+     "setting": "speedProfile.maxSpeed",
      "default": 650,
      "description": {
       "en": "maximum speed"
@@ -2691,6 +2736,7 @@
       15625
      ],
      "unit": "step/s",
+     "setting": "speedProfile.fullStepSpeed",
      "default": 15610,
      "description": {
       "en": "threshold"
@@ -2770,6 +2816,7 @@
       15610
      ],
      "unit": "step/s",
+     "setting": "speedProfile.maxSpeed",
      "default": 650,
      "description": {
       "en": "maximum speed"
@@ -2815,6 +2862,7 @@
       59575
      ],
      "unit": "step/s/s",
+     "setting": "speedProfile.acc",
      "default": 1000,
      "description": {
       "en": "acceleration"
@@ -2866,6 +2914,7 @@
       ]
      },
      "unit": "step/s/s",
+     "setting": "speedProfile.dec",
      "default": 1000,
      "description": {
       "en": "deceleration"
@@ -2911,6 +2960,7 @@
       976.3
      ],
      "unit": "step/s",
+     "setting": "speedProfile.minSpeed",
      "default": 0,
      "description": {
       "en": "Minimum speed"
@@ -3400,6 +3450,7 @@
     {
      "name": "direction",
      "type": "bool",
+     "setting": "driverSettings.homingDirection",
      "values": [
       {
        "value": 1,
@@ -3486,6 +3537,7 @@
       15610.0
      ],
      "unit": "step/s",
+     "setting": "driverSettings.homingSpeed",
      "default": 50,
      "description": {
       "en": "homing speed"
@@ -3622,6 +3674,7 @@
       2147483647
      ],
      "unit": "ms",
+     "setting": "driverSettings.goUntilTimeout",
      "default": 10000,
      "description": {
       "en": "Time-out duration"
@@ -3762,6 +3815,7 @@
       2147483647
      ],
      "unit": "ms",
+     "setting": "driverSettings.releaseSwTimeout",
      "default": 10000,
      "description": {
       "en": "Time-out duration"
@@ -3836,6 +3890,7 @@
     {
      "name": "enable",
      "type": "bool",
+     "setting": "alarmAndReport.reportHomeSwStatus",
      "values": [
       {
        "value": 1,
@@ -3881,6 +3936,7 @@
     {
      "name": "enable",
      "type": "bool",
+     "setting": "alarmAndReport.reportSwEvn",
      "values": [
       {
        "value": 1,
@@ -3963,6 +4019,7 @@
     {
      "name": "enable",
      "type": "bool",
+     "setting": "alarmAndReport.reportLimitSwStatus",
      "values": [
       {
        "value": 1,
@@ -4045,6 +4102,7 @@
     {
      "name": "SW_MODE",
      "type": "bool",
+     "setting": "driverSettings.homeSwMode",
      "values": [
       {
        "value": 0,
@@ -4134,6 +4192,7 @@
     {
      "name": "SW_MODE",
      "type": "bool",
+     "setting": "driverSettings.limitSwMode",
      "values": [
       {
        "value": 0,
@@ -5578,6 +5637,7 @@
     {
      "name": "enable",
      "type": "bool",
+     "setting": "driverSettings.electromagnetBrakeEnable",
      "values": [
       {
        "value": 1,
@@ -5729,6 +5789,7 @@
       65535
      ],
      "unit": "ms",
+     "setting": "driverSettings.brakeTransitionDuration",
      "default": 100,
      "description": {
       "en": "Transition duration"
@@ -5895,6 +5956,7 @@
     {
      "name": "kP",
      "type": "float",
+     "setting": "servoMode.kP",
      "default": 0.06,
      "description": {
       "en": "Proportional control gain"
@@ -5903,6 +5965,7 @@
     {
      "name": "kI",
      "type": "float",
+     "setting": "servoMode.kI",
      "default": 0,
      "description": {
       "en": "Integral control gain"
@@ -5911,6 +5974,7 @@
     {
      "name": "kD",
      "type": "float",
+     "setting": "servoMode.kD",
      "default": 0,
      "description": {
       "en": "Differential control gain"

@@ -36,18 +36,20 @@ async function cmdReadConfig({ connecting = false } = {}) {
   try {
     lineQ = []; // drain any stale lines
     lastFw = null;
+    if (connecting) Monitor.setDriveModes(null);
     await send('G');
     const line = await nextLine(8000);
     const cfg = JSON.parse(line);
+    Monitor.setDriveModes(cfg.driverSettings?.isCurrentMode);
     if (connecting && configDirty.count().total) {
       setStatus('Connected — the form still has your unsaved changes');
       mayDropChanges().then(yes => {
         if (!yes) return;
-        applyConfig(cfg);
+        applyConfig(cfg, true);
         setStatus('Config loaded from board');
       });
     } else {
-      applyConfig(cfg);
+      applyConfig(cfg, true);
       setStatus('Config loaded from board');
     }
     const note = firmwareNotice(cfg.board?.firmwareVersion);
@@ -175,6 +177,8 @@ async function cmdSaveConfig() {
     const res = JSON.parse(line);
     if (res.result === 'ok') {
       configDirty.savedAs(saved);
+      configFields.sent.clear();
+      configFields.changed();
       // v2.3.0 answers with the values it changed or ignored (diagnosis.cpp printWarningList(): at most
       // 24, then "and N more"; no `warnings` key when there are none).
       const warnings = Array.isArray(res.warnings) ? res.warnings.map(String) : [];
@@ -217,6 +221,8 @@ async function cmdSaveConfig() {
 
 // The page goes on behind the dialog, so the connection may be gone when it is answered.
 async function askReboot(text) {
+  const lost = appliedNote();
+  if (lost) text = lost + '\n\n' + text;
   if (!await confirmDialog(text, { ok: 'Reboot', danger: true })) return;
   if (writer) await cmdReboot();
   else showErr('The connection was lost: the board was not told to reboot.');
@@ -236,6 +242,7 @@ async function cmdReboot() {
   intentionalClose = true;
   try {
     await send('R');
+    forgetApplied();
     await nextLine(3000).catch(() => {});
   } catch(e) {}
   await closeConn();
@@ -615,7 +622,7 @@ function toggleMacHex() {
 }
 
 // ── Config apply ──────────────────────────────────────────────────────────────
-function applyConfig(cfg) {
+function applyConfig(cfg, fromBoard = false) {
   loadedCfg = cfg;
   numAxes = detectAxes(cfg);
 
@@ -652,7 +659,7 @@ function applyConfig(cfg) {
 
   renderAllTables();
   fillNetwork(cfg.network);
-  trackFields();
+  trackFields(false, fromBoard);
 }
 
 function populateForm(cfg) {
@@ -902,11 +909,15 @@ function fieldValue(el) {
 }
 
 // Start tracking with what the form shows as the loaded values. keep (the number of axes was changed):
-// the fields that were there before keep the values they are compared with.
-function trackFields(keep = false) {
+// the fields that were there before keep the values they are compared with. fromBoard: see configFields.sent.
+function trackFields(keep = false, fromBoard = false) {
   if (!loadedCfg) { validateFields(); return; }
   const now = Object.fromEntries(fieldEls().map(el => [el.dataset.fld, fieldValue(el)]));
   const base = Object.fromEntries(Object.keys(now).map(k => [k, keep && configDirty.has(k) ? configDirty.base(k) : now[k]]));
+  if (fromBoard) for (const [k, { saved, value }] of configFields.sent) {
+    if (k in base && Math.abs(now[k] - value) <= 1e-3 * Math.abs(value)) base[k] = saved;
+    else configFields.sent.delete(k);      // the board has started again, or somebody else has changed it
+  }
   dirtyHold = true;
   configDirty.load(base);
   dirtyHold = false;
@@ -967,7 +978,58 @@ function renderDirty() {
   const total = configDirty.count().total;
   document.getElementById('btn-save').textContent = '↑ Save to SD' + (total ? ` (${total})` : '');
   document.getElementById('tab-config').innerHTML = 'Config' + (total ? '<span class="tab-dot" title="Unsaved changes"></span><span class="vh"> (unsaved changes)</span>' : '');
+  configFields.changed();
 }
+
+// ── The form for the other tabs ───────────────────────────────────────────────
+// The only way in which another tab reads or changes the form. A field is named by the key of the configuration file, as
+// `setting` in the commands (speedProfile.maxSpeed), and the number of the motor (1 …).
+const CONFIG_SECTIONS = { alarmAndReport: 'alarm', driverSettings: 'driver', speedProfile: 'speed', voltageMode: 'voltage', currentMode: 'current', servoMode: 'servo' };
+const configFields = {
+  _key(setting, motor) {
+    const [section, name] = setting.split('.');
+    return `f-${CONFIG_SECTIONS[section]}-${name}-${motor - 1}`;
+  },
+  _get(setting, motor, which) {
+    const key = this._key(setting, motor);
+    if (!configDirty.has(key)) return undefined;
+    const v = configDirty[which](key);
+    return v === '' || Number.isNaN(v) ? undefined : v;
+  },
+  // What the form shows, and what is saved (on the SD card, or in the file that was loaded). undefined: nothing was
+  // loaded, the board has no such setting, or the field is empty.
+  value(setting, motor) { return this._get(setting, motor, 'value'); },
+  saved(setting, motor) { return this._get(setting, motor, 'base'); },
+  // Writes a value into the form, where it becomes Edited like one that was typed. Returns what is wrong with it, or
+  // ''. A value the form would refuse is not written.
+  set(setting, motor, v) {
+    const key = this._key(setting, motor);
+    if (!configDirty.has(key)) return t('val.noField');
+    const input = fieldInputs(fieldEl(key))[0];
+    if (input.type === 'checkbox') input.checked = v;
+    else {
+      const old = input.value;
+      setInputValue(input, v);
+      const problem = input.tagName === 'SELECT' ? (input.selectedIndex < 0 ? t('val.noOption', { v }) : '') : inputProblem(input);
+      if (problem) { input.value = old; return problem; }
+    }
+    syncFields([key]);
+    return '';
+  },
+
+  // Values that were sent to the board over OSC and are not saved: key -> {saved, value}. The firmware puts such a value
+  // into the settings that `G` sends, so Read from Board could not tell it from a saved one. With this list the field
+  // stays Edited, with the saved value to go back to. (After the page is loaded again the list is gone.)
+  sent: new Map(),
+  noteSent(setting, motor, value) {
+    const key = this._key(setting, motor);
+    if (configDirty.has(key)) this.sent.set(key, { saved: configDirty.base(key), value });
+  },
+
+  _listeners: new Set(),
+  onChange(f) { this._listeners.add(f); },
+  changed() { for (const f of this._listeners) f(); },
+};
 
 // The message under a field. It says what assembleConfig() would refuse; it changes no value.
 function inputProblem(input) {
@@ -1005,7 +1067,7 @@ document.getElementById('pane-config').addEventListener('click', e => {
   if (undo) undoField(undo.closest('[data-fld]').dataset.fld);
 });
 window.addEventListener('beforeunload', e => {
-  if (configDirty.count().total) { e.preventDefault(); e.returnValue = ''; }     // the browser's own question
+  if (configDirty.count().total || appliedNote()) { e.preventDefault(); e.returnValue = ''; }     // the browser's own question
 });
 
 // ── File operations ───────────────────────────────────────────────────────────

@@ -13,7 +13,8 @@ Contents:
   commands   address, group, timing, description, args, response [{message, when}], see_also, boards
   messages   {address: {args}} of every message a board can send (to label the values of a reply)
   An argument: name, type, range, unit, values, default, all (the ID that means all motors), repeat,
-  description. `use:` of the spec is expanded; a default comes from the setting of the argument. A value that
+  setting (the key of the configuration file, e.g. speedProfile.maxSpeed), description. `use:` of the spec is
+  expanded; a default comes from the setting of the argument. A value that
   differs between the boards is {STEP400: ..., STEP800: ...}, as in the spec.
 
 Every text is {en: ...}. To add Japanese, add "ja" to LANGS. The change history is left out (size).
@@ -38,7 +39,7 @@ def text(node: dict) -> dict:
 
 
 def argument(spec: Spec, arg: dict) -> dict:
-    out = {k: arg[k] for k in ("name", "type", "range", "unit", "all", "repeat") if k in arg}
+    out = {k: arg[k] for k in ("name", "type", "range", "unit", "all", "repeat", "setting") if k in arg}
     if "values" in arg:
         out["values"] = [{"value": v["value"], **text(v)} for v in arg["values"]]
     if "value" in arg:                      # a message argument that is always the same

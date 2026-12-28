@@ -113,7 +113,9 @@ def test_emergency_stop_with_an_old_status_goes_to_all(run, why):
         time.sleep(0.8)
         turn_by_another_host(env, 3)
     else:
-        env.page.evaluate("Monitor.pause(1e9); Monitor.motors[1].status = undefined")
+        env.page.evaluate("Monitor.pause(1e9)")
+        time.sleep(0.2)                                                      # an answer may still be on its way
+        env.page.evaluate("Monitor.motors.forEach(m => { m.statusAt = performance.now(); }); Monitor.motors[1].status = undefined")
     env.page.click('#btn-estop')
     env.wait_status('All motors have stopped')
     assert cmds(env) == [('/hardStop', [255])] and not turning(env, 3)
@@ -450,6 +452,7 @@ def test_limits_can_be_changed_for_the_connection(run1):
 def test_the_move_limit_follows_the_step_mode(make_env):
     env = make_env('STEP400', **FW24)
     env.board.cfg['driverSettings']['stepMode'] = [7, 4, 7, 7]
+    env.board.load_running()
     opened(env)
     env.page.wait_for_function("document.getElementById('lim-move').value === '3200'")      # 200 steps x 16
     assert env.val('#move-steps') == '400'
@@ -458,10 +461,11 @@ def test_the_move_limit_follows_the_step_mode(make_env):
 def test_moves_look_at_the_speed_profile(make_env):
     env = make_env('STEP400', **FW24)
     env.board.cfg['speedProfile']['maxSpeed'][1] = 5000
+    env.board.load_running()
     opened(env)
     select(env, 255)
     env.page.click('#btn-move-plus')
-    assert 'Motor 2 moves at the max speed of its speed profile (5000 step/s), above the limit (650)' in env.page.inner_text('#move-steps-err')
+    assert 'Motor 2 moves at the max speed of its speed profile (5005 step/s), above the limit (650)' in env.page.inner_text('#move-steps-err')
     assert cmds(env) == []
 
 

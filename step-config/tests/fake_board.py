@@ -29,7 +29,9 @@ With `fw` (2, 4, 0) or later the board has the entry for OSC over USB serial (th
 feature/serial-osc at 1f94e9e: serialOsc.cpp, serialLink.cpp, oscListeners.cpp, brakeControl.cpp):
 `board.oscSerial` in `G` and `T`, SLIP frames, the commands of the Test run tab, and the stop of the motors
 that frames moved when no valid frame arrives for `link_timeout` s, also while `{` or `F` waits for its bytes.
-The motors follow the speed profile in time (acc, dec, maxSpeed; no minimum speed). Older versions run every
+The motors follow the speed profile in time (acc, dec, maxSpeed, minSpeed), with the values that fit into the
+registers of the driver (`Registers`: the conversions of the driver libraries). `running` holds the values the board
+runs with; the OSC commands change them and, like the firmware, `cfg` too, which is what `G` sends. Older versions run every
 byte of a frame as a one-letter command, as the real ones do; `commands` lists what was run (`t` =
 testMotion(): moves all motors).
 
@@ -43,6 +45,7 @@ import json
 import math
 import os
 import random
+import struct
 
 from pythonosc.osc_message import OscMessage, ParseError
 from pythonosc.osc_message_builder import OscMessageBuilder
@@ -315,6 +318,37 @@ def filename_allowed(raw):
     return path[1:2] != b'.' and dot >= 0 and low[dot:] == b'.json'
 
 
+def f32(x):
+    """The nearest 32-bit float: the firmware calculates with those."""
+    return struct.unpack('<f', struct.pack('<f', x))[0]
+
+
+class Registers:
+    """Speed profile values in the registers of the driver and back: accCalc(), accParse(), … of
+    Ponoor_PowerSTEP01LibrarySupport.cpp and Ponoor_L6470Support.cpp."""
+
+    @staticmethod
+    def code(key, v, l6470=False):
+        v = f32(v)
+        if key in ('acc', 'dec'):
+            t = f32(v * f32(0.068719477))
+            top = 4094 if key == 'acc' or l6470 else 4095
+            return top if t >= top + 0.5 else max(1, int(f32(t + 0.5)) if t > 0 else 0)
+        if key == 'maxSpeed':
+            return min(max(math.ceil(f32(v * f32(0.065536))), 0 if l6470 else 1), 1023)
+        if key == 'minSpeed':
+            return min(int(f32(v * f32(4.194304))), 4095)
+        return min(max(int(f32(f32(v * f32(0.065536)) - 0.5)), 0), 1023)            # fullStepSpeed
+
+    @staticmethod
+    def value(key, n):
+        if key in ('acc', 'dec'):
+            return f32(n * f32(14.551915))
+        if key == 'minSpeed':
+            return f32(n * f32(0.23841858))
+        return f32((n + 0.5 if key == 'fullStepSpeed' else n) * f32(15.258789))
+
+
 def default_config(product):
     """Default configuration: the template of configGenerator/, adjusted to what the board
     reports in `G` (correct spelling of goUntilTimeout, slewRate present, key set of the product)."""
@@ -461,6 +495,9 @@ class FakeBoard:
         self.link_stops = []            # (loop time, [motor IDs], why) of the stops by a lost link
         self.stop_time = None           # s from /softStop to standing; None: by the speed profile
         self.brake_state = [-1] * self.n    # /getBrakeStatus: -1 not enabled, 0 engaged, 2 released, ...
+        self.motor_power = True         # False: the driver stays HiZ, so /activate 1 cannot release the brake
+        self.takes_drive_mode = True    # False: the driver does not take /setCurrentMode or /setVoltageMode
+        self._brake_due = {}            # motor index -> loop time at which the brake is released
         self.report_errors = True
         self.osc_serial = 1             # the value of board.oscSerial
         self.held = False               # the loop stands still (SD card, G): no time-out is judged
@@ -532,6 +569,7 @@ class FakeBoard:
             read_sections(self.cfg, self.product, doc, self.boot_warnings)
         elif isinstance(doc, dict):
             self._apply_sections(doc, boot=True)      # v2.2.0
+        self.load_running()
         # running values: myIp / outPort / mac are the config values plus the board ID
         net = self.cfg['network']
         ip = list(net['myIp'])
@@ -543,6 +581,11 @@ class FakeBoard:
             self.running_out_port = net['outPort'] + self.my_id
         self.rx.clear()
         self._boot_lines_pending = self.emit_boot_lines
+
+    def load_running(self):
+        """loadConfig(): the board runs with the values of cfg. For a test that has changed `cfg`."""
+        self.running = {sec: copy.deepcopy(self.cfg[sec])
+                        for sec in ('driverSettings', 'speedProfile', 'voltageMode', 'currentMode') if sec in self.cfg}
 
     def _first_valid_json(self):
         """loadConfig.cpp findFirstValidJson(): the alphabetically first *.json in the root
@@ -841,8 +884,12 @@ class FakeBoard:
             await self.send_osc('/statusList', 'i' * self.n, *[self.status_register(i + 1) for i in range(self.n)])
         elif address == '/getPositionList':
             await self.send_osc('/positionList', 'i' * self.n, *[m['position'] for m in self.motors])
-        elif address in ('/getStatus', '/getSpeed', '/getSpeedProfile', '/getMicrostepMode', '/getBrakeStatus',
-                         '/setMicrostepMode', *self.MOTION, *self.STOPS) or (address == '/getLimitSw' and self.spec['limit']):
+        elif address in ('/getStatus', '/getSpeed', '/getSpeedProfile', '/getMicrostepMode', '/getBrakeStatus', '/activate',
+                         '/getMinSpeed', '/getFullstepSpeed', '/getKval', '/getLowSpeedOptimizeThreshold', '/setSpeedProfile',
+                         '/setKval', *self.SET_ONE, '/setMicrostepMode', *self.MOTION, *self.STOPS) or (
+                address == '/getLimitSw' and self.spec['limit']) or (
+                address in ('/getTval', '/getTval_mA', '/setTval', '/setVoltageMode', '/setCurrentMode', *self.SET_TVAL)
+                and self.spec['current']):
             for i in range(1, self.n + 1) if args[0] == 255 else [args[0]]:
                 if not 1 <= i <= self.n:
                     await self.command_error('MotorIdNotMatch', i)
@@ -851,29 +898,118 @@ class FakeBoard:
         else:
             await self.send_osc('/error/osc', 's', 'MessageNotMatch')
 
+    PARTS = ('Hold', 'Run', 'Acc', 'Dec')
+    SET_ONE = {'/setAcc': ('speedProfile', 'acc'), '/setDec': ('speedProfile', 'dec'), '/setMaxSpeed': ('speedProfile', 'maxSpeed'),
+               '/setMinSpeed': ('speedProfile', 'minSpeed'), '/setFullstepSpeed': ('speedProfile', 'fullStepSpeed'),
+               **{f'/set{p}Kval': ('voltageMode', 'KVAL_' + p.upper()) for p in PARTS}}
+    SET_TVAL = {f'/set{p}Tval': ('currentMode', 'TVAL_' + p.upper()) for p in PARTS}
+    TOP = {'acc': CFG_MAX_ACC, 'dec': CFG_MAX_DEC, 'maxSpeed': CFG_MAX_SPEED, 'minSpeed': CFG_MAX_MIN_SPEED, 'fullStepSpeed': CFG_MAX_FS_SPEED}
+
+    def _set(self, sec, key, i, v):
+        """The running value and cfg (`x[i] = cfg.x[i] = v` in oscListeners.cpp), limited to the range of the item."""
+        v = max(0, min(v, self.TOP.get(key, 255 if sec == 'voltageMode' else 64)))
+        self.running[sec][key][i - 1] = v
+        self.cfg[sec][key][i - 1] = v
+
+    def register(self, key, i):
+        """What the driver holds of a value of the speed profile."""
+        if key == 'minSpeed' and self.running['voltageMode']['lowSpeedOptimizeEnable'][i - 1]:
+            return 0.0
+        return Registers.value(key, Registers.code(key, self.running['speedProfile'][key][i - 1], self.spec['driver'] == 'L6470'))
+
+    async def _setting_command(self, address, i, args):
+        m, run = self.motors[i - 1], self.running
+        four = lambda sec, name: [run[sec][f'{name}_{p.upper()}'][i - 1] for p in self.PARTS]
+        if address == '/getMinSpeed':
+            return await self.send_osc('/minSpeed', 'if', i, self.register('minSpeed', i))
+        if address == '/getFullstepSpeed':
+            return await self.send_osc('/fullstepSpeed', 'if', i, self.register('fullStepSpeed', i))
+        if address == '/getLowSpeedOptimizeThreshold':
+            return await self.send_osc('/lowSpeedOptimizeThreshold', 'ifi', i, float(run['voltageMode']['lowSpeedOptimize'][i - 1]),
+                                       int(run['voltageMode']['lowSpeedOptimizeEnable'][i - 1]))
+        if address == '/getKval':
+            return await self.send_osc('/kval', 'iiiii', i, *four('voltageMode', 'KVAL'))
+        if address == '/getTval':
+            return await self.send_osc('/tval', 'iiiii', i, *four('currentMode', 'TVAL'))
+        if address == '/getTval_mA':
+            return await self.send_osc('/tval_mA', 'iffff', i, *[(v + 1) * 78.125 for v in four('currentMode', 'TVAL')])
+        if address in ('/setKval', '/setTval'):
+            sec, name = ('voltageMode', 'KVAL') if address == '/setKval' else ('currentMode', 'TVAL')
+            for p, v in zip(self.PARTS, args):
+                self._set(sec, f'{name}_{p.upper()}', i, v)
+            return
+        if address in ('/setVoltageMode', '/setCurrentMode'):
+            if not m['HiZ']:
+                return await self.command_error('MotorNotHiZ', i)
+            if not self.takes_drive_mode:
+                return await self.command_error('CommandIgnored', i)
+            now = address == '/setCurrentMode'
+            run['driverSettings']['isCurrentMode'][i - 1] = self.cfg['driverSettings']['isCurrentMode'][i - 1] = now
+            if now:                                                       # the finest of the current mode is 1/16; not saved
+                run['driverSettings']['stepMode'][i - 1] = min(run['driverSettings']['stepMode'][i - 1], 4)
+            return
+        values = dict(zip(('acc', 'dec', 'maxSpeed'), args)) if address == '/setSpeedProfile' else None
+        sec, key = ('speedProfile', None) if values else {**self.SET_ONE, **self.SET_TVAL}[address]
+        values = values or {key: args[0]}
+        if min(values.get('maxSpeed', 0), values.get('minSpeed', 0), values.get('fullStepSpeed', 0)) < 0:
+            return await self.command_error('ArgumentOutOfRange', i)
+        needs_stop = 'acc' in values or 'dec' in values or (
+            'minSpeed' in values and not run['voltageMode']['lowSpeedOptimizeEnable'][i - 1])
+        if needs_stop and m['motorStatus']:
+            return await self.command_error('MotorNotStopped', i)
+        for k, v in values.items():
+            self._set(sec, k, i, v)
+
+    async def _activate(self, i, state):
+        """brakeControl.cpp: energize, wait brakeTransitionDuration, release."""
+        now, b = asyncio.get_running_loop().time(), self.brake_state[i - 1]
+        if b == -1:
+            return await self.command_error('CommandIgnored', i)
+        if not state:
+            self._brake_due.pop(i, None)
+            self.brake_state[i - 1] = 0
+            return self.motors[i - 1].update(goal=None, vel=0.0, HiZ=True, motorStatus=0, busy=False)
+        if b in (1, 2):
+            return
+        if not self.motor_power:
+            return await self.command_error('BrakeReleaseFailed', i)
+        self.motors[i - 1]['HiZ'] = False
+        sec, name = ('currentMode', 'TVAL') if self.running['driverSettings'].get('isCurrentMode', [False] * self.n)[i - 1] else ('voltageMode', 'KVAL')
+        hold = self.running[sec][name + '_HOLD']                             # raised in the running board only
+        hold[i - 1] = max(hold[i - 1], self.running[sec][name + '_RUN'][i - 1] // 2)
+        if b == 5:
+            self.brake_state[i - 1] = 2
+        else:
+            self.brake_state[i - 1] = 1
+            self._brake_due[i] = now + self.running['driverSettings']['brakeTransitionDuration'][i - 1] / 1000
+
     async def command_error(self, text, i):
         if self.report_errors:
             await self.send_osc('/error/command', 'si', text, i)
 
     async def _motor_command(self, address, i, args):
-        m, sp = self.motors[i - 1], self.cfg['speedProfile']
+        m = self.motors[i - 1]
         if address == '/getStatus':
             await self.send_osc('/status', 'ii', i, self.status_register(i))
         elif address == '/getSpeed':
             await self.send_osc('/speed', 'if', i, float(m['vel']))
         elif address == '/getSpeedProfile':
-            await self.send_osc('/speedProfile', 'ifff', i, *[float(sp[k][i - 1]) for k in ('acc', 'dec', 'maxSpeed')])
+            await self.send_osc('/speedProfile', 'ifff', i, *[self.register(k, i) for k in ('acc', 'dec', 'maxSpeed')])
         elif address == '/getMicrostepMode':
-            await self.send_osc('/microstepMode', 'ii', i, self.cfg['driverSettings']['stepMode'][i - 1])
+            await self.send_osc('/microstepMode', 'ii', i, self.running['driverSettings']['stepMode'][i - 1])
         elif address == '/getLimitSw':
             await self.send_osc('/limitSw', 'iii', i, int(m['limitSwState']), int(m['dir']))
         elif address == '/getBrakeStatus':
             await self.send_osc('/brakeStatus', 'ii', i, self.brake_state[i - 1])
         elif address == '/setMicrostepMode':
             if m['HiZ']:
-                self.cfg['driverSettings']['stepMode'][i - 1] = args[0]
+                self.running['driverSettings']['stepMode'][i - 1] = self.cfg['driverSettings']['stepMode'][i - 1] = args[0]
             else:
                 await self.command_error('MotorNotHiZ', i)
+        elif address == '/activate':
+            await self._activate(i, args[0])
+        elif address not in self.MOTION and address not in self.STOPS:
+            await self._setting_command(address, i, args)
         elif address in self.STOPS:
             self._stop_command(address, i)
         else:
@@ -924,26 +1060,31 @@ class FakeBoard:
 
     def _step(self, i, dt):
         """The motion of one motor over dt s. Position in steps of the step mode, speed in full steps."""
-        m, sp = self.motors[i - 1], self.cfg['speedProfile']
-        acc, dec, top = (float(sp[k][i - 1]) for k in ('acc', 'dec', 'maxSpeed'))
-        micro = 1 << self.cfg['driverSettings']['stepMode'][i - 1]
+        m = self.motors[i - 1]
+        acc, dec, top, low = (self.register(k, i) for k in ('acc', 'dec', 'maxSpeed', 'minSpeed'))
+        low = min(low, top)
+        micro = 1 << self.running['driverSettings']['stepMode'][i - 1]
         old = m['vel']
         kind, value = m['goal'] or ('speed', 0.0)
         if m['goal'] is None:
             want = 0.0
         elif kind == 'speed':
-            want = math.copysign(min(abs(value), top), value)
+            want = math.copysign(max(low, min(abs(value), top)), value) if value else 0.0
         elif kind == 'stop at':
             want = old if asyncio.get_running_loop().time() < value else 0.0
         else:                                    # as fast as the way that is left allows
             left = (value - m['pos']) / micro
-            want = math.copysign(min(top, math.sqrt(2 * dec * abs(left))), left)
+            want = math.copysign(min(top, math.sqrt(low * low + 2 * dec * abs(left))), left)
         slower = abs(want) < abs(old) or want * old < 0
         change = (dec if slower else acc) * dt
         if kind == 'stop at' and want == 0.0:
             new = 0.0
         else:
+            if abs(old) < low and want:
+                old = math.copysign(low, want)                            # a motion starts at the minimum speed
             new = old + max(-change, min(change, want - old))
+            if not want and abs(new) <= low:
+                new = 0.0                                                 # and ends there
         if kind == 'position':
             way = new * dt * micro
             left = value - m['pos']
@@ -996,6 +1137,9 @@ class FakeBoard:
                 if self.motors[i - 1]['goal'] is not None or self.motors[i - 1]['vel']:
                     self._step(i, now - last)
             last = now
+            for i in [i for i, t in self._brake_due.items() if now >= t]:
+                del self._brake_due[i]
+                self.brake_state[i - 1] = 2
             if self._last_frame is not None and not self.held and now - self._last_frame > self.link_timeout:
                 self._link_lost('timeout')
 
@@ -1252,8 +1396,8 @@ GUESSES = [
     "`s` (printCurrentState) is not imitated: the tool does not use it. Neither are `m`, `c`, "
     "`t`, `p`; they are only noted in `commands`.",
     "OSC over USB serial (v2.4.0) follows the source of the firmware branch feature/serial-osc; it was not compared "
-    "with a board. The motion is a trapezoid without load, minimum speed or register rounding. The brake has "
-    "only the state the test sets: no release, no transition. A /goTo to a turning motor starts at once. The latched "
+    "with a board. The motion is a trapezoid without load, from and to the minimum speed. The brake is released by "
+    "/activate 1 and engaged by /activate 0 at once; a stop or HiZ command does not engage it. A /goTo to a turning motor starts at once. The latched "
     "flags (OCD, stall) stay as the test sets them; in a board the firmware clears them every 5 ms.",
     "The write/rename of the SD save is modelled as: not initialised -> 'No SD card'; "
     "card gone / put back / full / folder missing -> 'SD open failed'. The temporary file "

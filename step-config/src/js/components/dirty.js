@@ -18,6 +18,13 @@ class DirtyTracker {
     this._changed();
   }
   set(key, value) { this._get(key).current = value; this._changed(); }
+  // All three at once, for a field whose values come from elsewhere (the Test run tab). A new field is added.
+  put(key, base, board, current) {
+    const f = this.fields.get(key);
+    if (f && f.base === base && f.board === board && f.current === current) return;
+    this.fields.set(key, { base, board, current });
+    this._changed();
+  }
   // The board took the values (all fields, or the keys given).
   applied(keys = this.fields.keys()) {
     for (const k of keys) { const f = this._get(k); f.board = f.current; }

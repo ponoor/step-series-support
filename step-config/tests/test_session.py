@@ -70,6 +70,7 @@ def test_the_wait_follows_the_deceleration(make_env, dec, hard, stopped, low, hi
     env = make_env('STEP400', **FW24)
     sp = env.board.cfg['speedProfile']
     sp['dec'][2], sp['acc'][2], sp['maxSpeed'][2] = dec, 5000, 650
+    env.board.load_running()
     env.open().connect()
     env.page.evaluate("Session.start(); Session.willMove(3); void sendOsc('/run', 'if', [3, 650])")
     assert poll_until(lambda: env.board.motors[2]['vel'] == 650)
