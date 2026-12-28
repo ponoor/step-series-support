@@ -27,7 +27,8 @@ firmware: the places where it guesses are listed in `GUESSES` at the end of this
 
 With `fw` (2, 4, 0) or later the board has the entry for OSC over USB serial (the firmware's branch
 feature/serial-osc at 1f94e9e: serialOsc.cpp, serialLink.cpp, oscListeners.cpp, brakeControl.cpp):
-`board.oscSerial` in `G` and `T`, SLIP frames, the commands of the Test run tab, and the stop of the motors
+`board.oscSerial` in `G` and `T`, SLIP frames, all commands (those of the Test run tab as in the firmware,
+the others only in outline, from src/commands.json), and the stop of the motors
 that frames moved when no valid frame arrives for `link_timeout` s, also while `{` or `F` waits for its bytes.
 The motors follow the speed profile in time (acc, dec, maxSpeed, minSpeed), with the values that fit into the
 registers of the driver (`Registers`: the conversions of the driver libraries). `running` holds the values the board
@@ -57,6 +58,8 @@ CONFIG_WARNING_MAX = 24           # configItems.h
 BUF_SIZE = 4096                   # receiveConfigJson()
 HERE = os.path.dirname(os.path.abspath(__file__))
 import pathlib
+_SPEC = json.loads((pathlib.Path(HERE).parent / 'src' / 'commands.json').read_text(encoding='utf-8'))
+SPEC, MESSAGES = {c['address']: c for c in _SPEC['commands']}, _SPEC['messages']
 REAL_DIR = pathlib.Path(HERE) / 'fixtures' / 'real'
 TEMPLATE_DIR = os.path.normpath(os.path.join(HERE, '..', '..', 'configGenerator'))
 
@@ -584,6 +587,7 @@ class FakeBoard:
 
     def load_running(self):
         """loadConfig(): the board runs with the values of cfg. For a test that has changed `cfg`."""
+        self.store = {}                                      # what has no place in cfg (MARK, …): (reply, motor) -> values
         self.running = {sec: copy.deepcopy(self.cfg[sec])
                         for sec in ('driverSettings', 'speedProfile', 'voltageMode', 'currentMode') if sec in self.cfg}
 
@@ -896,7 +900,123 @@ class FakeBoard:
                 else:
                     await self._motor_command(address, i, args[1:])
         else:
-            await self.send_osc('/error/osc', 's', 'MessageNotMatch')
+            await self._other_command(address, args)
+
+    # ---- the commands without a handler of their own: from the specification (src/commands.json)
+    async def _other_command(self, address, args):
+        cmd = SPEC.get(address)
+        if cmd is None or self.product not in cmd.get('boards', [self.product]):
+            return await self.send_osc('/error/osc', 's', 'MessageNotMatch')
+        want = [a['type'] for a in cmd['args'] for _ in range(self.n if a.get('repeat') else 1)]
+        if len(args) < len(want):
+            return await self.send_osc('/error/osc', 's', 'MissingArgument')
+        if any(isinstance(v, str) != (t == 'string') for v, t in zip(args, want)):
+            return await self.send_osc('/error/osc', 's', 'WrongDataType')
+        name = address.replace('/combine', '')
+        if address.startswith('/combine/'):                              # the command for the one, then for the other
+            for i in args[:2]:
+                await self._dispatch(name, [i, *args[2:]])
+        elif address == '/setDestIp':
+            await self.command_error('CommandIgnored', 255)               # not over the serial port
+        elif address == '/saveConfig':
+            self.held = True
+            try:
+                await asyncio.sleep(self.delay_save)
+            finally:
+                self._release()
+            err = self._sd_save()
+            self.log('save', err or 'ok', self.config_filename)
+            await self.send_osc('/error/saveConfig' if err else '/saveConfig', 's', err or 'Saved to SD. Reboot to apply.')
+        elif address == '/resetDevice':
+            await asyncio.sleep(self.reboot_min_wait + self.reboot_brake_wait)
+            await self.reboot()
+        elif address == '/getConfigName':
+            await self.send_osc('/configName', 'siiis', self.config_name, int(self.sd_initialized), int(self.config_file_open),
+                                int(self.config_file_parse), self.config_filename)
+        elif address == '/setConfigName':
+            self.config_name = args[0]
+        elif address == '/reportError':
+            self.report_errors = bool(args[0])
+        elif address == '/setPositionListReportInterval':
+            self.cfg['alarmAndReport']['reportPositionListInterval'] = args[0]
+        elif address == '/setTargetPositionList':
+            for i, v in enumerate(args, 1):
+                self._target(i, v)
+        else:
+            for i in range(1, self.n + 1) if args[0] == 255 else [args[0]]:
+                if not 1 <= i <= self.n:
+                    await self.command_error('MotorIdNotMatch', i)
+                elif address.startswith('/get'):
+                    await self._query(cmd, i)
+                else:
+                    await self._simple_command(cmd, i, args[1:])
+
+    def _target(self, i, position):
+        if self.motors[i - 1]['isServoMode']:
+            self.motors[i - 1].update(goal=('position', float(position)), HiZ=False)
+
+    async def _simple_command(self, cmd, i, args):
+        address, m = cmd['address'], self.motors[i - 1]
+        raw = 2 ** -28 / 250e-9
+        run = {'/runRaw': lambda: args[0] * raw, '/goUntil': lambda: args[1], '/goUntilRaw': lambda: args[1] * raw,
+               '/releaseSw': lambda: 5.0 if args[1] else -5.0, '/homing': lambda: -self.setting('driverSettings.homingSpeed', i, 50.0)}
+        if address in run:
+            await self._motion_command('/run', i, [run[address]()])
+            if address == '/homing' and m['goal']:
+                await self.send_osc('/homingStatus', 'ii', i, 1)
+        elif address in ('/goHome', '/goMark'):
+            await self._motion_command('/goTo', i, [0 if address == '/goHome' else self.store.get(('/mark', i), [0])[0]])
+        elif address == '/enableServoMode':
+            if args[0]:
+                self._serial_motors.add(i)
+                m.update(isServoMode=True, HiZ=False, goal=None, vel=0.0)
+            elif m['isServoMode']:
+                self._stop_command('/softStop', i)
+        elif address == '/setTargetPosition':
+            self._target(i, args[0])
+        elif address == '/free':
+            self.brake_state[i - 1] = 2 if self.brake_state[i - 1] != -1 else -1
+            self._stop_command('/hardHiZ', i)
+        elif address in ('/setPosition', '/resetPos'):
+            m['position'] = int(args[0]) if args else 0
+            m['pos'] = float(m['position'])
+        elif address == '/resetMotorDriver':
+            self._stop_command('/hardHiZ', i)
+        else:
+            settings = [(a.get('setting'), v) for a, v in zip(cmd['args'][1:], args)]
+            for setting, v in settings:
+                if setting:
+                    section, name = setting.split('.')
+                    for values in (self.cfg, self.running):
+                        old = values.get(section, {}).get(name)
+                        if old is not None:
+                            old[i - 1] = bool(v) if isinstance(old[i - 1], bool) else v
+            if not all(s for s, _ in settings):
+                self.store['/' + address[4].lower() + address[5:], i] = args
+            for r in cmd['response']:
+                await self.send_osc(r['message'], 'if', i, 1000.0)
+
+    def setting(self, name, i, default=0):
+        section, key = name.split('.')
+        values = self.cfg.get(section, {}).get(key)
+        return default if values is None else values[i - 1]
+
+    async def _query(self, cmd, i):
+        m, reply = self.motors[i - 1], cmd['response'][0]['message']
+        out = MESSAGES[reply]['args'][1:]
+        now = {'/position': ['position'], '/busy': ['busy'], '/HiZ': ['HiZ'], '/dir': ['dir'], '/motorStatus': ['motorStatus'],
+               '/homeSw': ['homeSwState', 'dir'], '/thermalStatus': ['thermalStatus'], '/uvlo': ['uvlo']}.get(reply)
+        setter = SPEC.get(cmd['address'].replace('/get', '/set'), {'args': []})['args'][1:]
+        if now:
+            values = [m[k] for k in now]
+        elif (reply, i) in self.store:
+            values = self.store[reply, i]
+        elif len(setter) == len(out) and all('setting' in a for a in setter):
+            values = [self.setting(a['setting'], i) for a in setter]
+        else:
+            values = [0] * len(out)
+        types = ''.join('f' if a['type'] == 'float' else 'i' for a in out)
+        await self.send_osc(reply, 'i' + types, i, *[float(v) if t == 'f' else int(v) for t, v in zip(types, values)])
 
     PARTS = ('Hold', 'Run', 'Acc', 'Dec')
     SET_ONE = {'/setAcc': ('speedProfile', 'acc'), '/setDec': ('speedProfile', 'dec'), '/setMaxSpeed': ('speedProfile', 'maxSpeed'),

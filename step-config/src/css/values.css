@@ -17,12 +17,12 @@
 #mode-now{font-weight:600}
 .run-limits p{flex-basis:100%;padding:0}
 
-#curve{margin-top:.5rem;padding:1rem;background:var(--cds-layer)}
+.curve{margin-top:.5rem;padding:1rem;background:var(--cds-layer)}
 .curve-kind{display:flex;flex-wrap:wrap;align-items:center;gap:.25rem 1.25rem;padding:0;border:0}
 .curve-kind label{display:flex;align-items:center;gap:.375rem;min-height:1.5rem;cursor:pointer}
 .curve-kind input{accent-color:var(--cds-button-primary);width:1rem;height:1rem;margin:0}
-#curve svg{display:block;width:100%;max-width:52rem;height:auto;margin:.5rem 0}
-#curve text{fill:var(--cds-text-secondary);font-size:11px}
+.curve svg{display:block;width:100%;max-width:52rem;height:auto;margin:.5rem 0}
+.curve text{fill:var(--cds-text-secondary);font-size:11px}
 .cv-grid{stroke:var(--cds-border-subtle)}
 .cv-tick{stroke:var(--cds-border-strong)}
 .cv-area{fill:var(--ponoor-orange);opacity:.15}

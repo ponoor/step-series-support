@@ -11,11 +11,12 @@ function logFloat(v, whole) {
   return /^-?\d+$/.test(s) ? s + whole : s;
 }
 
+const oscText = e => [e.address, ...e.args.map((a, i) => e.types[i] === 's' ? JSON.stringify(a) : e.types[i] === 'f' ? logFloat(a, '.0') : a)].join(' ');
+
 // The texts for Copy. OSC text: all given messages, one per line, with time and direction.
 // Max and Python: only what was sent, as messages for [udpsend] and as a python-osc script with the same pauses.
 const LOG_FORMATS = {
-  osc: entries => entries.map(e => `${logTime(e.time)} ${e.dir === 'tx' ? '>' : '<'} ` + [e.address, ...e.args.map((a, i) =>
-    e.types[i] === 's' ? JSON.stringify(a) : e.types[i] === 'f' ? logFloat(a, '.0') : a)].join(' ')).join('\n'),
+  osc: entries => entries.map(e => `${logTime(e.time)} ${e.dir === 'tx' ? '>' : '<'} ` + oscText(e)).join('\n'),
   max: entries => sentEntries(entries).map(e => [e.address, ...e.args.map((a, i) =>
     e.types[i] === 's' ? '"' + a.replace(/(["\\])/g, '\\$1') + '"' : e.types[i] === 'f' ? logFloat(a, '.') : a)].join(' ')).join('\n'),
   python: entries => {

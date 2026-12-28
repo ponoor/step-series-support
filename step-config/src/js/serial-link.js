@@ -175,7 +175,7 @@ function checkGate(line) {
 // ── OSC frames: sending and receiving ────────────────────────────────────────
 const msgLog = new MsgLog();
 const oscListeners = new Set();
-function onOsc(f) { oscListeners.add(f); return () => oscListeners.delete(f); }      // f({address, types, args})
+function onOsc(f) { oscListeners.add(f); return () => oscListeners.delete(f); }      // f({address, types, args}, kind of replyKind())
 
 // For developers: what was received and thrown away. The board may give up a frame in the middle when the
 // computer does not read (it then has no END), so a broken message is nothing to report to the user.
@@ -186,7 +186,7 @@ const rxDiag = { badMessages: 0, notFrames: 0 };
 // requests, so remember for each request whether it was quiet. A message nobody asked for is a report.
 const awaited = new Map();             // address of the reply -> [{t, quiet, left}]
 const REPLY_MS = 2000;                 // an older request got no reply
-const REPLY_OF = new Map(OSC_COMMANDS.commands.filter(c => c.address.startsWith('/get') && c.response.length)
+const REPLY_OF = new Map(OSC_COMMANDS.commands.filter(c => c.response.length && !c.response[0].when)        // the commands that are always answered
   .map(c => [c.address, c.response[0].message]));
 function awaitReply(address, args, quiet) {
   const reply = REPLY_OF.get(address);
@@ -194,6 +194,8 @@ function awaitReply(address, args, quiet) {
   if (!awaited.has(reply)) awaited.set(reply, []);
   awaited.get(reply).push({ t: performance.now(), quiet, left: args[0] === 255 ? gate.numMotors : 1 });
 }
+// How many replies to this address are still to come, for requests that were sent already.
+const pendingReplies = reply => (awaited.get(reply) ?? []).reduce((sum, r) => sum + (performance.now() - r.t < REPLY_MS ? r.left : 0), 0);
 function replyKind(address) {          // 'quiet', 'asked' or 'report'
   const list = awaited.get(address) ?? [];
   while (list.length && performance.now() - list[0].t > REPLY_MS) list.shift();
@@ -207,7 +209,7 @@ function deliverOsc(msg) {
   const error = msg.address.startsWith('/error/') ? String(msg.args[0] ?? '') : null;
   const kind = error === null ? replyKind(msg.address) : 'asked';
   if (kind !== 'quiet') msgLog.add({ dir: 'rx', ...msg, error, report: kind === 'report' });
-  for (const f of oscListeners) f(msg);
+  for (const f of oscListeners) f(msg, kind);
 }
 
 // The only function that writes a frame. sendOsc('/run', 'if', [2, 1000]): true when the frame was
@@ -226,17 +228,17 @@ async function sendOsc(address, types = '', args = [], { heartbeat = false, quie
   catch (e) { msgLog.add({ dir: 'tx', address, types, args, error: 'not sent: ' + e.message }); throw e; }
   awaitReply(address, args, quiet);
   if (!quiet) msgLog.add({ dir: 'tx', address, types, args });
-  if (STOP_COMMANDS.includes(address)) Session.stopSent(args[0]);
+  if (STOP_COMMANDS.includes(address.replace('/combine', ''))) for (const id of address.startsWith('/combine') ? args : [args[0]]) Session.stopSent(id);
   await sendBytes(frame);
   return true;
 }
 
-// The only way for the page to start a motor (args[0]: its ID, 255 = all). It starts the session if there
-// is none. false: nothing was sent, because the gate is closed, the last session is still ending, or the
+// The only way for the page to start a motor. motors: those that the command starts (255 = all), if it is not only
+// args[0]. It starts the session if there is none. false: nothing was sent, because the gate is closed, the last session is still ending, or the
 // board is about to save or reboot (it cannot take a stop while it receives and writes the settings).
-async function sendMotion(address, types, args) {
+async function sendMotion(address, types, args, motors = [args[0]]) {
   if (isSaving || intentionalClose || !Session.start()) return false;
-  Session.willMove(args[0]);
+  for (const id of motors) Session.willMove(id);
   return sendOsc(address, types, args);
 }
 

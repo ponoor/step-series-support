@@ -488,7 +488,11 @@
     }
    ],
    "response": [],
-   "see_also": []
+   "see_also": [],
+   "notifies": [
+    "/error/command",
+    "/error/osc"
+   ]
   },
   {
    "address": "/setConfigName",
@@ -862,7 +866,10 @@
     }
    ],
    "response": [],
-   "see_also": []
+   "see_also": [],
+   "notifies": [
+    "/busy"
+   ]
   },
   {
    "address": "/getBusy",
@@ -946,7 +953,10 @@
     }
    ],
    "response": [],
-   "see_also": []
+   "see_also": [],
+   "notifies": [
+    "/HiZ"
+   ]
   },
   {
    "address": "/getHiZ",
@@ -1030,7 +1040,10 @@
     }
    ],
    "response": [],
-   "see_also": []
+   "see_also": [],
+   "notifies": [
+    "/dir"
+   ]
   },
   {
    "address": "/getDir",
@@ -1114,7 +1127,10 @@
     }
    ],
    "response": [],
-   "see_also": []
+   "see_also": [],
+   "notifies": [
+    "/motorStatus"
+   ]
   },
   {
    "address": "/getMotorStatus",
@@ -1199,6 +1215,9 @@
    "see_also": [
     "/getPosition",
     "/setPositionListReportInterval"
+   ],
+   "notifies": [
+    "/position"
    ]
   },
   {
@@ -1230,6 +1249,9 @@
    "see_also": [
     "/getPositionList",
     "/setPositionReportInterval"
+   ],
+   "notifies": [
+    "/positionList"
    ]
   },
   {
@@ -1444,6 +1466,9 @@
    "response": [],
    "see_also": [
     "/getUvlo"
+   ],
+   "notifies": [
+    "/uvlo"
    ]
   },
   {
@@ -1530,6 +1555,9 @@
    "response": [],
    "see_also": [
     "/getThermalStatus"
+   ],
+   "notifies": [
+    "/thermalStatus"
    ]
   },
   {
@@ -1614,7 +1642,10 @@
     }
    ],
    "response": [],
-   "see_also": []
+   "see_also": [],
+   "notifies": [
+    "/overCurrent"
+   ]
   },
   {
    "address": "/setOverCurrentThreshold",
@@ -1759,7 +1790,10 @@
     }
    ],
    "response": [],
-   "see_also": []
+   "see_also": [],
+   "notifies": [
+    "/stall"
+   ]
   },
   {
    "address": "/setStallThreshold",
@@ -3876,6 +3910,9 @@
    "response": [],
    "see_also": [
     "/getHomingStatus"
+   ],
+   "notifies": [
+    "/homingStatus"
    ]
   },
   {
@@ -4420,7 +4457,10 @@
     }
    ],
    "response": [],
-   "see_also": []
+   "see_also": [],
+   "notifies": [
+    "/homeSw"
+   ]
   },
   {
    "address": "/enableSwEventReport",
@@ -4468,7 +4508,10 @@
     }
    ],
    "response": [],
-   "see_also": []
+   "see_also": [],
+   "notifies": [
+    "/swEvent"
+   ]
   },
   {
    "address": "/getHomeSw",
@@ -4555,7 +4598,10 @@
     }
    ],
    "response": [],
-   "see_also": []
+   "see_also": [],
+   "notifies": [
+    "/limitSw"
+   ]
   },
   {
    "address": "/getLimitSw",

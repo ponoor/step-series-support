@@ -471,7 +471,7 @@ def test_a_refused_command_is_shown(run):
     note = env.page.locator('#run-refused')
     expect(note).to_be_visible()
     assert '/run was refused (Motor 1)' in note.inner_text() and 'The brake is engaged' in note.inner_text()
-    expect(env.page.locator('.log-error .log-address')).to_have_text('/error/command')
+    expect(env.page.locator('#pane-testrun .log-error .log-address')).to_have_text('/error/command')
     assert env.page.evaluate("Session.motors.size") == 0                     # nothing to stop
     select(env, 255)
     expect(note).to_be_hidden()
@@ -618,8 +618,8 @@ def test_reports_are_logged_in_every_tab(run):
     env.page.wait_for_function("msgLog.entries.length === 2")
     assert env.page.evaluate("msgLog.entries.map(e => [e.address, e.report])") == [['/swEvent', True], ['/overCurrent', True]]
     env.page.click('#tab-testrun')                                           # "Hide reports" is on: only the alarm is shown
-    expect(env.page.locator('.log-row')).to_have_count(1)
-    expect(env.page.locator('.log-row')).to_contain_text('/overCurrent')
+    expect(env.page.locator('#pane-testrun .log-row')).to_have_count(1)
+    expect(env.page.locator('#pane-testrun .log-row')).to_contain_text('/overCurrent')
 
 
 def test_polling_waits_for_the_answer(run1):
@@ -754,7 +754,7 @@ REPORT = "deliverOsc({ address: '%s', types: '%s', args: %s })"
 
 
 def rows(env):
-    return [r.split() for r in env.page.locator('.log-row').all_inner_texts()]
+    return [r.split() for r in env.page.locator('#pane-testrun .log-row').all_inner_texts()]
 
 
 def test_log_filter_and_clear(run):
@@ -763,13 +763,13 @@ def test_log_filter_and_clear(run):
     env.page.evaluate(REPORT % ('/overCurrent', 'i', '[2]'))
     env.page.click('#btn-run')
     env.page.click('#btn-softStop')
-    expect(env.page.locator('.log-row')).to_have_count(3)
+    expect(env.page.locator('#pane-testrun .log-row')).to_have_count(3)
     assert [r[1:] for r in rows(env)] == [['←', '/overCurrent', '2'], ['→', '/run', '1', '200.0'], ['→', '/softStop', '1']]
     env.page.uncheck('#testrun-log input[type=checkbox]', force=True)
-    expect(env.page.locator('.log-row')).to_have_count(4)
+    expect(env.page.locator('#pane-testrun .log-row')).to_have_count(4)
     assert rows(env)[0][1:] == ['←', '/position', '1', '5']
-    env.page.click('.log-clear')
-    expect(env.page.locator('.log-row')).to_have_count(0)
+    env.page.click('#pane-testrun .log-clear')
+    expect(env.page.locator('#pane-testrun .log-row')).to_have_count(0)
 
 
 def test_copy_formats(run1):
@@ -804,8 +804,8 @@ def test_copy_button(make_env):
     opened(env)
     env.page.click('#btn-softStop')
     env.page.select_option('#testrun-log select', 'max')
-    env.page.click('.log-copy')
-    expect(env.page.locator('.log-copy')).to_have_text('Copied')
+    env.page.click('#pane-testrun .log-copy')
+    expect(env.page.locator('#pane-testrun .log-copy')).to_have_text('Copied')
     assert env.page.evaluate('navigator.clipboard.readText()') == '/softStop 1'
 
 

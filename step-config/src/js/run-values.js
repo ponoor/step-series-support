@@ -253,7 +253,7 @@ function updateMode(n, mode) {
 const APPLY_MS = 1500;
 async function sendSetting(n, address, types, args, ask) {
   const reply = REPLY_OF.get(ask);
-  let skip = (awaited.get(reply) ?? []).reduce((sum, r) => sum + (performance.now() - r.t < REPLY_MS ? r.left : 0), 0);
+  let skip = pendingReplies(reply);
   let error = '', off, timer;
   const answered = new Promise(done => {
     timer = setTimeout(() => done(false), APPLY_MS);

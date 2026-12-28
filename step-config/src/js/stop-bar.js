@@ -81,6 +81,7 @@ function hideStopFailed() { document.getElementById('stop-failed').hidden = true
 
 // Space = emergency stop, except
 //   - while typing (a field, a list) has the focus;
+//     (but never does it press Send for a motion in the Commands tab, for the reason below);
 //   - on a Jog button, where holding Space jogs (but not while the mouse holds the button);
 //   - while no motor is running, in the other tabs (there it scrolls, or presses the button that has the focus),
 //     and on a control outside the pane of the Test run tab.
@@ -93,7 +94,7 @@ function isSpaceForStop(e) {
   if (el.closest('input, select, textarea, [contenteditable]')) return false;
   if (el.closest('.jog') && Jog.by !== 'pointer') return false;
   if (performance.now() - spaceStopped < 1000) return true;
-  if (motorsRunning()) return true;
+  if (motorsRunning() || el.closest('[data-starts-motor]')) return true;
   if (document.getElementById('pane-testrun').hidden) return false;
   return !el.closest('button, a, summary') || !!el.closest('#pane-testrun, #stop-bar') || Session.motors.size > 0;
 }

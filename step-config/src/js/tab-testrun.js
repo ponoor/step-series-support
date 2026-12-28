@@ -174,14 +174,17 @@ function rowState(m) {                 // [text, colour of the tag]
   return m.status.hiz ? [t('state.hiz'), 'cds--tag--gray'] : [t('state.stopped'), 'cds--tag--green'];
 }
 
+// The limit of a move follows the step mode of the board until it is changed.
+function followStepMode() {
+  const turn = defaultLimitMove();
+  if (limitsEdited || byId('lim-move').value === String(turn)) return;
+  byId('lim-move').value = turn;
+  if (!moveEdited) byId('move-steps').value = turn / 8;
+  checkFields();
+}
 function updateTestrun() {
   if (gate.state !== 'ready' || byId('pane-testrun').hidden) return;
-  const turn = defaultLimitMove();
-  if (!limitsEdited && byId('lim-move').value !== String(turn)) {
-    byId('lim-move').value = turn;
-    if (!moveEdited) byId('move-steps').value = turn / 8;
-    checkFields();
-  }
+  followStepMode();
   for (const row of document.querySelectorAll('.mot-row')) {
     const id = +row.dataset.id, m = Monitor.motors[id - 1];
     if (id === ALL) continue;
@@ -276,10 +279,10 @@ function startMotion(address, types, ...args) {
 }
 
 // /move and /goTo turn at the maximum speed of the speed profile of the motor.
-function profileProblem() {
+function profileProblem(ids = targets()) {
   const max = limitOf('lim-speed');
   if (max === null) return t('move.badLimit');
-  for (const n of targets()) {
+  for (const n of ids) {
     const profile = Monitor.motors[n - 1]?.profile;
     if (!profile) return t('move.unknown');
     if (profile.maxSpeed > max + MAX_SPEED_LSB) return t('move.tooFast', { n, v: Math.round(profile.maxSpeed), max });
@@ -314,18 +317,23 @@ function distance(from, to, dir) {
   const up = ((to - from) % POSITIONS + POSITIONS) % POSITIONS, down = (POSITIONS - up) % POSITIONS;
   return dir === '1' ? up : dir === '0' ? down : Math.min(up, down);
 }
+// Why a motion to a position is not sent, or ''. way(position of the motor now, its ID) -> the number of steps.
+function wayProblem(ids, way) {
+  const max = limitOf('lim-move'), wrong = max === null ? t('move.badLimit') : profileProblem(ids);
+  if (wrong) return wrong;
+  for (const n of ids) {
+    const m = Monitor.motors[n - 1];
+    if (!Monitor.fresh(n) || m.position === undefined) return t('move.unknown');
+    const d = way(m.position, n);
+    if (d > max) return t('move.tooFar', { n, d: num(d), max: num(max) });
+  }
+  return '';
+}
 function goTo() {
   const position = readField('goto-pos');
   if (position === null) return;
-  const dir = byId('goto-dir').value, max = limitOf('lim-move');
-  let problem = max === null ? t('move.badLimit') : profileProblem();
-  for (const n of problem ? [] : targets()) {
-    const m = Monitor.motors[n - 1];
-    if (!Monitor.fresh(n) || m.position === undefined) { problem = t('move.unknown'); break; }
-    const d = distance(m.position, position, dir);
-    if (d > max) { problem = t('move.tooFar', { n, d: num(d), max: num(max) }); break; }
-  }
-  if (!setProblem('goto-pos', problem)) return;
+  const dir = byId('goto-dir').value;
+  if (!setProblem('goto-pos', wayProblem(targets(), from => distance(from, position, dir)))) return;
   if (dir === 'auto') startMotion('/goTo', 'ii', position); else startMotion('/goToDir', 'iii', +dir, position);
 }
 

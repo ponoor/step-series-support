@@ -123,6 +123,17 @@ const SAVE_ERROR_HINTS = {
   'SD open failed': 'The card was removed after start-up, the card is full, or the folder of the file name does not exist.',
 };
 
+// Before the board writes to its card, when it can take no stop: the motors of the test run have to stand. false: they
+// may still turn, so nothing may be saved. (isSaving has to be set before, so that no motion starts in the meantime.)
+async function stopToSave() {
+  if (!Session.inUse) return true;
+  setStatus(t('stop.waiting'));
+  if ((await Session.end()).stopped) return true;
+  if (gate.state === 'ready') showStopFailed();
+  setStatus('Save failed');
+  return false;
+}
+
 async function cmdSaveConfig() {
   if (!writer || isSaving) return;
   let jsonSent = false, saving = false;
@@ -148,15 +159,7 @@ async function cmdSaveConfig() {
     if (sessionMoves() && !await confirmDialog(t('save.running'), { ok: t('save.stop') })) return;
     if (isSaving) return;
     isSaving = saving = true;
-    if (Session.inUse) {
-      setStatus(t('stop.waiting'));
-      const { stopped } = await Session.end();
-      if (!stopped) {
-        if (gate.state === 'ready') showStopFailed();
-        setStatus('Save failed');
-        return;
-      }
-    }
+    if (!await stopToSave()) return;
     lineQ = []; // discard stale responses (e.g. {"result":"ok"} from a prior rebootBoard())
     setStatus('Saving…');
     const saved = configDirty.values();     // the form may be changed while the board saves
@@ -220,15 +223,16 @@ async function cmdSaveConfig() {
 }
 
 // The page goes on behind the dialog, so the connection may be gone when it is answered.
-async function askReboot(text) {
+async function askReboot(text, sendIt) {
   const lost = appliedNote();
   if (lost) text = lost + '\n\n' + text;
   if (!await confirmDialog(text, { ok: 'Reboot', danger: true })) return;
-  if (writer) await cmdReboot();
+  if (writer) await cmdReboot(sendIt);
   else showErr('The connection was lost: the board was not told to reboot.');
 }
 
-async function cmdReboot() {
+// sendIt: sends the command that restarts the board, if it is not to be the letter R.
+async function cmdReboot(sendIt = () => send('R')) {
   // Set the flag before closing so handleDisconnect() (fired by the reader cancel inside
   // closeConn) knows not to show the unexpected-disconnect banner.
   if (Session.inUse) {
@@ -241,7 +245,7 @@ async function cmdReboot() {
   }
   intentionalClose = true;
   try {
-    await send('R');
+    await sendIt();
     forgetApplied();
     await nextLine(3000).catch(() => {});
   } catch(e) {}
@@ -915,7 +919,7 @@ function trackFields(keep = false, fromBoard = false) {
   const now = Object.fromEntries(fieldEls().map(el => [el.dataset.fld, fieldValue(el)]));
   const base = Object.fromEntries(Object.keys(now).map(k => [k, keep && configDirty.has(k) ? configDirty.base(k) : now[k]]));
   if (fromBoard) for (const [k, { saved, value }] of configFields.sent) {
-    if (k in base && Math.abs(now[k] - value) <= 1e-3 * Math.abs(value)) base[k] = saved;
+    if (k in base && (now[k] === value || Math.abs(now[k] - value) <= 1e-3 * Math.abs(value))) base[k] = saved;
     else configFields.sent.delete(k);      // the board has started again, or somebody else has changed it
   }
   dirtyHold = true;
@@ -988,6 +992,9 @@ const CONFIG_SECTIONS = { alarmAndReport: 'alarm', driverSettings: 'driver', spe
 const configFields = {
   _key(setting, motor) {
     const [section, name] = setting.split('.');
+    if (section === 'network') return 'net-' + name;            // these three belong to no motor
+    if (setting === 'information.configName') return 'bi-cfgname';
+    if (name === 'reportPositionListInterval') return 'f-rpl-interval';
     return `f-${CONFIG_SECTIONS[section]}-${name}-${motor - 1}`;
   },
   _get(setting, motor, which) {
@@ -1021,9 +1028,25 @@ const configFields = {
   // into the settings that `G` sends, so Read from Board could not tell it from a saved one. With this list the field
   // stays Edited, with the saved value to go back to. (After the page is loaded again the list is gone.)
   sent: new Map(),
+  // -> a function that takes the note back, for a value that the board then refused.
   noteSent(setting, motor, value) {
-    const key = this._key(setting, motor);
-    if (configDirty.has(key)) this.sent.set(key, { saved: configDirty.base(key), value });
+    const key = this._key(setting, motor), old = this.sent.get(key);
+    if (!configDirty.has(key)) return () => {};
+    if (typeof configDirty.base(key) === 'boolean') value = !!value;
+    this.sent.set(key, { saved: configDirty.base(key), value });
+    return () => { if (old) this.sent.set(key, old); else this.sent.delete(key); };
+  },
+  // The board has written its settings to the card (/saveConfig): what was sent is saved now. A field that was not
+  // changed in the form shows it; one that was stays Edited.
+  sentIsSaved() {
+    for (const [key, { value }] of this.sent) {
+      if (!configDirty.has(key)) continue;
+      const untouched = configDirty.state(key) === 'clean';
+      configDirty.savedAs({ [key]: value });
+      if (untouched) { setInputValue(fieldInputs(fieldEl(key))[0], value); syncFields([key]); }
+    }
+    this.sent.clear();
+    this.changed();
   },
 
   _listeners: new Set(),

@@ -3,24 +3,27 @@
 
 const CURVES = [['run', () => t('move.run')], ['move', () => t('move.rel')], ['goto', () => t('move.goto')]];
 const CURVE_PARTS = ['acc', 'flat', 'dec', 'total', 'peak'];
+// The drawing and its numbers; `id` starts their IDs. renderCurve() fills them.
+const curveBox = id => `<div id="${id}-svg" class="curve-svg"></div><dl class="curve-numbers">${CURVE_PARTS.map(p => `<div><dt>${t('curve.' + p)}</dt><dd id="${id}-${p}"></dd></div>`).join('')}</dl>`;
 
 function curveHtml() {
-  return `<div id="curve"><fieldset class="curve-kind"><legend class="vh">${t('curve.kind')}</legend>${
+  return `<div id="curve" class="curve"><fieldset class="curve-kind"><legend class="vh">${t('curve.kind')}</legend>${
     CURVES.map(([v, label], i) => `<label><input type="radio" name="curve" value="${v}"${i ? '' : ' checked'}>${label()}</label>`).join('')}
     <span class="run-note" id="curve-from"></span></fieldset>
-  <div id="curve-svg"></div><dl class="curve-numbers">${CURVE_PARTS.map(p => `<div><dt>${t('curve.' + p)}</dt><dd id="cv-${p}"></dd></div>`).join('')}</dl></div>`;
+  ${curveBox('cv')}</div>`;
 }
 function wireCurve() {
   byId('curve').addEventListener('change', drawCurve);
   for (const id of ['goto-dir', 'run-dir']) byId(id).addEventListener('change', drawCurve);
 }
 
-// {profile, micro} of the motor on the screen, or null while it is not known or an entry is wrong.
-function curveProfile(n) {
+// {profile, micro} of a motor, or null while it is not known or an entry is wrong. entries: what is typed in the Test
+// run tab counts, not only what the board has.
+function curveProfile(n, entries = true) {
   const m = Monitor.motors[n - 1], p = {};
   if (!m || !Number.isInteger(m.stepMode)) return null;
   for (const key of ['acc', 'dec', 'maxSpeed', 'minSpeed']) {
-    const f = valueField(key), raw = typed.get(`${n}/${key}`);
+    const f = valueField(key), raw = entries ? typed.get(`${n}/${key}`) : undefined;
     if (raw !== undefined ? entryProblem(f, raw) : f.of(m) === undefined) return null;
     p[key] = raw !== undefined ? Number(raw) : f.of(m);
   }
@@ -32,17 +35,20 @@ function chosenCurve(n) {
   const kind = document.querySelector('input[name=curve]:checked').value;
   const known = curveProfile(n);
   if (!known) return { why: t('curve.noProfile') };
-  const { profile, micro } = known;
   const id = { run: 'run-speed', move: 'move-steps', goto: 'goto-pos' }[kind], raw = byId(id).value;
   // The limits of the test run do not count here: the curve shows also what would be refused.
   const problem = kind === 'run' ? numberProblem(raw, 0, SPEED_MAX, false) : kind === 'move' ? numberProblem(raw, 0, MOVE_MAX, true) : FIELD_PROBLEM[id](raw);
   if (problem) return { why: t('curve.noInput') };
-  if (kind === 'run') return { kind, micro, target: Number(raw), curve: runCurve(profile, Number(raw)), from: t('curve.fromRun', { v: num(Number(raw)) }) };
-  let steps = Number(raw);
+  return curveOf(kind, n, known, Number(raw), byId('goto-dir').value);
+}
+// value: the speed of a Run, the steps of a Move, or the position of a GoTo (dir: see distance()).
+function curveOf(kind, n, { profile, micro }, value, dir) {
+  if (kind === 'run') return { kind, micro, target: value, curve: runCurve(profile, value), from: t('curve.fromRun', { v: num(value) }) };
+  let steps = value;
   if (kind === 'goto') {
     const { position } = Monitor.motors[n - 1];
     if (position === undefined) return { why: t('curve.noProfile') };
-    steps = distance(position, steps, byId('goto-dir').value);
+    steps = distance(position, steps, dir);
   }
   return { kind, micro, target: profile.maxSpeed, curve: moveCurve(profile, steps / micro), from: t('curve.fromMove', { v: num(steps) }) };
 }
@@ -62,6 +68,9 @@ function drawCurve() {
   if (key === drawnCurve) return;
   drawnCurve = key;
   setText(byId('curve-from'), c.from ?? '');
+  renderCurve('cv', c);
+}
+function renderCurve(id, c) {
   const steps = way => t('curve.steps', { v: num(Math.round(way * c.micro)) });
   const part = r => `${seconds(r.time)}, ${steps(r.way)}`;
   const show = c.why ? {} : {
@@ -69,8 +78,8 @@ function drawCurve() {
     total: c.kind === 'run' ? '—' : part({ time: c.curve.acc.time + c.curve.flat.time + c.curve.dec.time, way: c.curve.acc.way + c.curve.flat.way + c.curve.dec.way }),
     peak: c.curve.peak.toFixed(1) + ' step/s',
   };
-  for (const p of CURVE_PARTS) setText(byId('cv-' + p), show[p] ?? '—');
-  byId('curve-svg').innerHTML = c.why ? `<p class="run-note">${c.why}</p>` : curveSvg(c);
+  for (const p of CURVE_PARTS) setText(byId(`${id}-${p}`), show[p] ?? '—');
+  byId(id + '-svg').innerHTML = c.why ? `<p class="run-note">${c.why}</p>` : curveSvg(c);
 }
 
 function curveSvg({ kind, curve, target }) {

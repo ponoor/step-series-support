@@ -469,7 +469,7 @@ def test_the_curve_follows_the_fields(run):
     expect(number(env, 'peak')).to_have_text('200.0 step/s')
     expect(number(env, 'flat')).to_have_text('until it is stopped')
     expect(number(env, 'acc')).to_have_text('0.199 s, 2,550 steps')          # 200 / 1004.08; 19.92 full steps x 128
-    assert env.page.locator('#curve-svg path.cv-stop').count() == 1
+    assert env.page.locator('#cv-svg path.cv-stop').count() == 1
     env.page.fill('#run-speed', '400')
     expect(number(env, 'peak')).to_have_text('400.0 step/s')
     env.page.fill('#rv-acc', '100')                                          # not sent
@@ -479,14 +479,14 @@ def test_the_curve_follows_the_fields(run):
     expect(number(env, 'flat')).to_have_text('0.000 s, 0 steps')
     expect(number(env, 'peak')).to_have_text('136.0 step/s')
     expect(number(env, 'total')).to_have_text('1.47 s, 12,800 steps')
-    assert env.page.locator('#curve-svg path.cv-stop').count() == 0
+    assert env.page.locator('#cv-svg path.cv-stop').count() == 0
     env.page.check('input[name=curve][value=goto]')
     env.page.fill('#goto-pos', '-12800')
     expect(number(env, 'peak')).to_have_text('136.0 step/s')
     env.page.select_option('#goto-dir', '1')                                 # the long way round
     expect(number(env, 'peak')).to_have_text('656.1 step/s')
     env.page.fill('#rv-acc', '0')
-    expect(env.page.locator('#curve-svg')).to_contain_text('a value above is not valid')
+    expect(env.page.locator('#cv-svg')).to_contain_text('a value above is not valid')
     assert cmds(env) == [('/setSpeedProfile', [1, 100.0, 1000.0, 650.0])]    # when that field was left
 
 

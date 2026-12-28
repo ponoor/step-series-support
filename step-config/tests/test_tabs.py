@@ -46,11 +46,15 @@ def test_an_unknown_command_is_none(env400):
 
 
 @pytest.mark.parametrize('pane', ['testrun', 'commands'])
-def test_gate_is_shown_and_the_body_is_inert_unless_ready(make_env, pane):
+def test_gate_is_shown_and_nothing_can_be_sent_unless_ready(make_env, pane):
     def state(env):
-        return env.page.inner_text(f'#{pane}-gate'), env.page.evaluate(f"document.getElementById('{pane}-body').inert")
+        off = "document.getElementById('testrun-body').inert" if pane == 'testrun' else "document.getElementById('cmd-send').disabled"
+        return env.page.inner_text(f'#{pane}-gate'), env.page.evaluate(off)
     env = make_env('STEP400', fw=(2, 4, 0)).open()
     env.page.click(f'#tab-{pane}')
+    if pane == 'commands':                                               # this one can be read without a board
+        env.page.evaluate("location.hash = '#commands/getVersion'")
+        env.page.wait_for_selector('#cmd-send')
     assert state(env) == ('Connect a board', True)
     env.connect()                                                      # the toolbar is there in every tab
     assert state(env) == ('Ready', False)

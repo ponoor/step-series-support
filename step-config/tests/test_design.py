@@ -225,6 +225,8 @@ def test_tooltip_with_the_keyboard(env):
     tip = env.page.locator('#voltage-tbl .tip').first
     title = tip.get_attribute('title')
     tip.focus()
+    # the focus scrolls it into view, and a scroll closes the tooltip: the event comes with the next frame
+    env.page.evaluate('new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))')
     env.page.keyboard.press('Enter')
     box = env.page.locator('#tip-box')
     assert box.inner_text() == title and tip.get_attribute('aria-expanded') == 'true'

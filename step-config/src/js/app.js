@@ -149,7 +149,7 @@ for (const [id, open] of [['btn-expand-all', true], ['btn-collapse-all', false]]
   renderStopBar();
   onGateChange(() => { renderStopBar(); renderTestrun(); renderCommands(); });
   configFields.onChange(updateValues);
-  Monitor.onChange(() => { renderRunning(); updateTestrun(); });
+  Monitor.onChange(() => { renderRunning(); updateTestrun(); updateCommands(); });
   window.addEventListener('hashchange', showRoute);
   showRoute();
 })();
