@@ -11,7 +11,7 @@ const TEXTS = {
 
     'stop.running': 'Motors running',
     'stop.estop': 'Emergency stop (Space)',
-    'stop.estopTip': 'Stops all motors of the board at once (/hardStop). The motors are energized afterwards, also those that were not.',
+    'stop.estopTip': 'Stops all motors of the board at once (/hardStop). They hold afterwards. Motors in HiZ stay off, unless their state is not known at this moment.',
     'stop.softAll': 'Soft stop all',
     'stop.softTip': 'All motors slow down and stop (/softStop). They are energized afterwards, also those that were not.',
     'stop.hizAll': 'HiZ all',
@@ -20,7 +20,7 @@ const TEXTS = {
     'stop.done': 'All motors have stopped',
     'stop.notDone': 'Stop sent, but not confirmed',
     'stop.failedTitle': 'It is not certain that the motors have stopped.',
-    'stop.failed': 'The board did not confirm it within 3 seconds. Look at the motors. Press Emergency stop, or switch off the motor power.',
+    'stop.failed': 'The board did not confirm it in time. Look at the motors. Press Emergency stop, or switch off the motor power.',
     'save.running': 'Motors are running. Stop them and save?',
     'save.stop': 'Stop and save',
 

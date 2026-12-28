@@ -315,7 +315,7 @@ function failWaiters() {
 }
 
 // The Disconnect button. With a session, the motors it started are stopped first, and the port is closed
-// when the board has said that they stand (or after STOP_CONFIRM_MS: then the board, which gets no more
+// when the board has said that they stand (or when that takes too long, see stopMotors(): then the board, which gets no more
 // heartbeats, stops them itself).
 async function disconnect() {
   if (Session.inUse && !(await Session.end()).stopped && gate.state === 'ready') showStopFailed();
@@ -432,7 +432,8 @@ if (navigator.serial) {
 // wake-up per second, but not those of its workers. The Worker comes from a Blob, so it also works
 // from file://.
 const HEARTBEAT_MS = 250;
-const STOP_CONFIRM_MS = 3000;          // how long end() waits for the motors to stand
+const STOP_CONFIRM_MS = 3000;          // how long end() waits for the motors to stand, at least
+const STOP_CONFIRM_MAX_MS = 15000;     // and at most, when they need longer to slow down
 const STOP_POLL_MS = 100;
 const BOARD_TIMEOUT_MS = 1000;         // the board stops the motors after this time without a frame
 const REFUSED_MS = 1000;               // an /error/command this long after a command still belongs to it
@@ -493,15 +494,16 @@ const Session = {
 
   // Stops the motors of the session, waits until the board says that they stand (and `others`, which are
   // not sent a stop), then ends the heartbeat. The heartbeat goes on during the wait.
+  // `hard`: /hardStop was sent, so there is no slowing down to wait for.
   // -> {stopped}: false when that was not confirmed. The motors then stay in the list, so that the next
   // save or reboot asks again, and the page is silent for a moment, so that the board stops them itself.
-  end({ others = [] } = {}) {
+  end({ others = [], hard = false } = {}) {
     this._ending ??= (async () => {
       const was = new Map([...this.motors].map(([id, m]) => [id, { ...m }]));
       let stopped = false;
       try {
         stopped = await stopMotors([...new Set([...was.keys(), ...others])],
-          { send: [...was].filter(([, m]) => !m.stopSent).map(([id]) => id) });
+          { send: [...was].filter(([, m]) => !m.stopSent).map(([id]) => id), hard });
       } catch (e) { slog('session: stop failed: ' + e.message); }
       finally {
         this.drop();
@@ -539,25 +541,40 @@ function isStandingStatus(status) { return ((status >> 5) & 3) === 0; }
 // Sends /softStop to the motors (only to those in `send`) and waits for the board to say that they stand. A write that finished
 // proves nothing (it may still be in the browser), so ask with /getStatus until each motor has answered
 // "stopped" twice in a row: the first answer can be the one to a request from before the stop.
-// true: all stand. false: not confirmed in `timeout` ms, or the connection was lost.
-async function stopMotors(ids, { timeout = STOP_CONFIRM_MS, send = ids } = {}) {
+// The time for that follows from the speed and the deceleration of the motors, which are asked right after
+// the stop: speed / dec x 1.5 + 1 s, between STOP_CONFIRM_MS and STOP_CONFIRM_MAX_MS. `hard`: STOP_CONFIRM_MS.
+// true: all stand. false: not confirmed in that time, or the connection was lost.
+async function stopMotors(ids, { send = ids, hard = false } = {}) {
   const left = new Map(ids.map(id => [id, 0]));
   if (!left.size) return true;
-  const off = onOsc(({ address, args: [id, status] }) => {
-    if (address !== '/status' || !left.has(id)) return;
-    const n = isStandingStatus(status) ? left.get(id) + 1 : 0;
+  const t0 = performance.now();
+  const timed = new Set();
+  let end = t0 + STOP_CONFIRM_MS;
+  const off = onOsc(({ address, args: [id, value] }) => {
+    if (!left.has(id)) return;
+    if (address === '/speed' && !hard && !timed.has(id)) {     // only the first: the polling asks again and again
+      const ms = Math.abs(value) / Monitor.motors[id - 1]?.profile?.dec * 1500 + 1000;     // the profile was asked before
+      if (!(ms > 0)) return;
+      timed.add(id);
+      end = Math.max(end, t0 + Math.min(ms, STOP_CONFIRM_MAX_MS));
+    }
+    if (address !== '/status') return;
+    const n = isStandingStatus(value) ? left.get(id) + 1 : 0;
     n >= 2 ? left.delete(id) : left.set(id, n);
   });
   const work = (async () => {
     for (const id of send) if (!await sendOsc('/softStop', 'i', [id])) return;
-    const end = performance.now() + timeout;
+    for (const a of hard ? [] : ['/getSpeedProfile', '/getSpeed']) for (const id of ids) if (!await sendOsc(a, 'i', [id], { quiet: true })) return;
     while (left.size && performance.now() < end) {
       for (const id of [...left.keys()]) if (!await sendOsc('/getStatus', 'i', [id], { quiet: true })) return;
       await new Promise(res => setTimeout(res, STOP_POLL_MS));
     }
   })();
-  try { await withTimeout(work, timeout, 'Stopping the motors'); }
+  // A write can hang longer than that: do not wait for it.
+  let tid;
+  const late = new Promise(res => { (function check() { const ms = end - performance.now(); ms > 0 ? tid = setTimeout(check, ms) : res(); })(); });
+  try { await Promise.race([work, late]); }
   catch (e) { if (!e?.timeout && !e?.closed) throw e; }
-  finally { off(); }
+  finally { clearTimeout(tid); off(); }
   return left.size === 0;
 }

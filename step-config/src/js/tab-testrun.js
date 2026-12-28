@@ -93,8 +93,7 @@ function buildTestrun() {
   on('btn-end-session', async () => {
     setStatus(t('stop.waiting'));
     const { stopped } = await Session.end();
-    if (stopped) { hideStopFailed(); setStatus(t('stop.done')); }
-    else if (gate.state === 'ready') { showStopFailed(); setStatus(t('stop.notDone')); }
+    showStopResult(stopped);
   });
   on('btn-clear-alarms', () => Monitor.clearAlarms(runTarget));
   byId('run-refused').querySelector('button').addEventListener('click', clearRefusal);

@@ -87,14 +87,15 @@ Click **▶ Start Status** to poll motor status at 1 Hz. Status appears in the *
 
 Needs firmware v2.4.0 or later (`board.oscSerial`); with an older one the tab is disabled and nothing is sent.
 
-- **Emergency stop** is in the header of every tab: `/hardStop` to all motors, also those that another host moves. The Space key does the same, except while typing in a field. In the Test run tab, Space never presses a button (Enter does), except that it jogs on a Jog button. A hard stop also switches on the current of motors that were in HiZ; **HiZ all** switches all of them off.
+- **Emergency stop** is in the header of every tab: `/hardStop` to each motor that turns or is energized, also those that another host moves. Motors in HiZ stay off, so that a mechanism moved by hand does not lock. When the last status is older than 0.3 s (always so in the other tabs while nothing is polled), `/hardStop 255` goes to all, which also switches on the current of motors that were in HiZ. **HiZ all** switches all of them off.
+- **Space** does the same as the button, except while typing in a field. In the Test run tab it never presses a button (Enter does), except that it jogs on a Jog button. In the other tabs it stops only while "Motors running" is shown; otherwise it scrolls or presses a button as usual.
 - **Jog** turns while the button is held. **Run** turns until it is stopped; press it again to change the speed. **Move** and **GoTo** use the speed profile of the motor.
 - **Limits**: the highest speed and the longest move that the tab sends, 650 step/s and one turn of a motor with 200 steps at first. They can be changed until the next connection. A value above them is not sent.
-- **Test run on**: the first motion command starts a session. If the page stops answering (closed, crashed, cable pulled), the board stops the motors of the session after about 1 second. Save to SD, Reboot and Disconnect stop them first, and wait until the board confirms it; without that, a save or a reboot is not done.
+- **Test run on**: the first motion command starts a session. If the page stops answering (closed, crashed, cable pulled), the board stops the motors of the session after about 1 second. Save to SD, Reboot and Disconnect stop them first, and wait until the board confirms it; without that, a save or a reboot is not done. They wait for 3 seconds, or longer when the speed and the deceleration of the motors need it, up to 15 seconds.
 - A command that the board refuses is shown with the reason, if `reportError` is on in the settings (default); otherwise the board refuses silently.
 - **Log**: what was sent and received, without the polling and the heartbeat. Copy it as text, as messages for Max, or as a Python script (python-osc). The address in the script, 10.0.0.101, is the default of the board.
 
-Polling: every 100 ms `/getStatusList` and `/getPositionList` (one message each for all motors) and `/getSpeed` of the selected motor; the switches and the brake every 0.5 s, the speed profile and the step mode every 2 s. In another tab only the status, every 0.5 s and only while motors of the session may turn; every 1 s in the background.
+Polling: every 100 ms `/getStatusList` and `/getPositionList` (one message each for all motors) and `/getSpeed` of the selected motor; the switches and the brake every 0.5 s, the speed profile and the step mode every 2 s. In another tab only the status, every 0.5 s and only while motors of the session may turn, or a motor was seen to turn; every 1 s in the background.
 
 ## Sections
 

@@ -61,10 +61,81 @@ def test_emergency_stop(run, how):
     else:
         env.page.keyboard.press('Space')                                     # the focus is still on Run
     env.wait_status('All motors have stopped')
-    assert cmds(env) == [('/run', [1, 200.0]), ('/hardStop', [255])]         # no /softStop after it, and no second /run
+    assert cmds(env) == [('/run', [1, 200.0]), ('/hardStop', [1])]           # no /softStop after it, and no second /run
+    assert [m['HiZ'] for m in env.board.motors] == [False, True, True, True]
     assert not turning(env, 1)
     assert env.page.evaluate("Session.inUse") is False
     expect(env.page.locator('#running-tag')).to_be_hidden()
+
+
+def stops(env):
+    return [args for a, args in cmds(env) if a == '/hardStop']
+
+
+def turn_by_another_host(env, *ids, speed=200.0):
+    for n in ids:
+        env.board.motors[n - 1].update(HiZ=False, goal=('speed', speed))
+
+
+@pytest.mark.parametrize('product', ['STEP400', 'STEP800'])
+def test_emergency_stop_leaves_resting_motors_off(run, product):
+    """To those that turn (also by another host) and those that hold; not to those in HiZ."""
+    env = run(product)
+    n = env.board.n
+    turn_by_another_host(env, n)
+    env.board.motors[1]['HiZ'] = False                                       # stands, energized
+    env.page.wait_for_function("n => Monitor.motors[n - 1].status.motion && !Monitor.motors[1].status.hiz", arg=n)
+    env.page.click('#btn-estop')
+    env.wait_status('All motors have stopped')
+    assert cmds(env) == [('/hardStop', [2]), ('/hardStop', [n])]
+    assert not turning(env, n)
+    assert [m['HiZ'] for m in env.board.motors] == [i not in (2, n) for i in range(1, n + 1)]
+
+
+def test_emergency_stop_with_all_motors_off_sends_nothing(run1):
+    env = run1()
+    env.page.click('#btn-estop')
+    env.wait_status('All motors have stopped')
+    assert cmds(env) == []
+
+
+@pytest.mark.parametrize('why', ['no answer', 'no polling', 'one motor unknown'])
+def test_emergency_stop_with_an_old_status_goes_to_all(run, why):
+    env = run()
+    turn_by_another_host(env, 3)
+    if why == 'no answer':
+        env.page.evaluate("Monitor.pause(1e9)")
+        time.sleep(0.4)
+    elif why == 'no polling':                                                # Config, and nothing seen to turn
+        env.board.motors[2].update(goal=None, vel=0.0, motorStatus=0)
+        env.page.wait_for_function("!motorsRunning()")
+        env.page.click('#tab-config')
+        time.sleep(0.8)
+        turn_by_another_host(env, 3)
+    else:
+        env.page.evaluate("Monitor.pause(1e9); Monitor.motors[1].status = undefined")
+    env.page.click('#btn-estop')
+    env.wait_status('All motors have stopped')
+    assert cmds(env) == [('/hardStop', [255])] and not turning(env, 3)
+
+
+def test_emergency_stop_of_a_motor_that_was_just_started(run1):
+    """The last status is from before the start."""
+    env = run1()
+    env.page.evaluate("Monitor.pause(1e9); Monitor.motors.forEach(m => { m.statusAt = performance.now(); });"
+                      "sendMotion('/run', 'if', [2, 200]); emergencyStop()")
+    env.wait_status('All motors have stopped')
+    assert cmds(env) == [('/run', [2, 200.0]), ('/hardStop', [2])] and not turning(env, 2)
+
+
+def test_emergency_stop_of_a_motor_another_host_has_just_started(run1):
+    env = run1()
+    env.page.evaluate("Monitor.pause(1e9)")
+    time.sleep(0.2)
+    turn_by_another_host(env, 3)
+    env.page.evaluate("Monitor.motors.forEach(m => { m.statusAt = performance.now(); }); void emergencyStop()")
+    env.wait_status('All motors have stopped')
+    assert cmds(env) == [('/hardStop', [3])] and not turning(env, 3)
 
 
 def test_space_twice_does_not_start_the_motor_again(run):
@@ -91,7 +162,7 @@ def test_space_in_a_field_is_typed_and_in_other_tabs_it_stops(run):
     assert [c[0] for c in cmds(env)] == ['/run'] and env.val('#bi-cfgname').endswith(' ')
     env.page.evaluate("document.activeElement.blur()")
     env.page.keyboard.press('Space')
-    assert poll_until(lambda: ('/hardStop', [255]) in cmds(env))
+    assert poll_until(lambda: stops(env) and not turning(env, 1))
 
 
 def test_space_stops_while_a_question_is_open(run):
@@ -103,7 +174,7 @@ def test_space_stops_while_a_question_is_open(run):
     dlg = env.page.locator('dialog.dlg')
     expect(dlg).to_be_visible()
     env.page.keyboard.press('Space')
-    assert poll_until(lambda: ('/hardStop', [255]) in cmds(env) and not turning(env, 1))
+    assert poll_until(lambda: stops(env) and not turning(env, 1))
     expect(dlg).to_be_visible()                                              # and it answered nothing
     dlg.evaluate("d => { d.dataset.answered = 1; }")
     dlg.locator('button').first.click()
@@ -118,6 +189,31 @@ def test_space_works_as_usual_on_a_button_of_config_while_nothing_runs(run):
     env.page.keyboard.press('Space')
     env.page.wait_for_function('isPolling')
     assert cmds(env) == []
+
+
+@pytest.mark.parametrize('name', ['config', 'commands'])
+def test_space_elsewhere_is_not_a_stop_while_nothing_runs(run, name):
+    env = run()
+    env.page.click(f'#tab-{name}')
+    expect(env.page.locator(f'#pane-{name}')).to_be_visible()
+    env.page.evaluate("document.activeElement.blur(); window.__p = []; addEventListener('keydown', e => __p.push(e.defaultPrevented))")
+    env.page.keyboard.press('Space')
+    time.sleep(0.3)
+    assert cmds(env) == [] and env.page.evaluate('__p') == [False]           # the browser may scroll
+
+
+def test_space_in_config_stops_a_motor_of_another_host(run):
+    env = run()
+    turn_by_another_host(env, 3)
+    expect(env.page.locator('#running-tag')).to_be_visible()
+    env.page.click('#tab-config')
+    time.sleep(3)                                                            # still asked for, though not of the session
+    expect(env.page.locator('#running-tag')).to_be_visible()
+    env.page.focus('#btn-poll')
+    env.page.keyboard.press('Space')
+    assert poll_until(lambda: stops(env) and not turning(env, 3))
+    assert env.page.evaluate('isPolling') is False                           # the button was not pressed
+    expect(env.page.locator('#running-tag')).to_be_hidden()
 
 
 @pytest.mark.parametrize('button,address,hiz', [('#btn-soft-stop-all', '/softStop', False), ('#btn-hard-hiz-all', '/hardHiZ', True)])
@@ -221,7 +317,7 @@ def test_space_while_the_mouse_jogs_is_the_emergency_stop(run):
     env.wait_status('All motors have stopped')
     env.page.mouse.up()
     time.sleep(0.2)
-    assert cmds(env) == [('/run', [1, 200.0]), ('/hardStop', [255])]
+    assert cmds(env) == [('/run', [1, 200.0]), ('/hardStop', [1])]
 
 
 def test_no_jog_for_all(run1):
@@ -666,9 +762,11 @@ def test_screenshots(make_env, product, width):
 
 def test_the_stop_buttons_stay_while_the_page_scrolls(run1):
     env = run1()
+    env.board.motors[0]['HiZ'] = False
+    env.page.wait_for_function("!Monitor.motors[0].status.hiz")
     env.page.set_viewport_size(dict(width=1000, height=500))
     env.page.evaluate("scrollTo(0, 1e6)")
     box = env.page.locator('#btn-estop').bounding_box()
     assert 0 <= box['y'] < 100
     env.page.click('#btn-estop')                                             # nothing covers it
-    assert poll_until(lambda: cmds(env) == [('/hardStop', [255])])
+    assert poll_until(lambda: cmds(env) == [('/hardStop', [1])])

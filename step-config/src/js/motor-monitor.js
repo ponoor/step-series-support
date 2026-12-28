@@ -6,7 +6,7 @@
 //   /getLimitSw n, /getBrakeStatus n       the same, every 5th poll, where the board has them
 //   /getSpeedProfile 255, /getMicrostepMode 255    the same, every 20th poll: for the limits of the test run
 // Time between polls: 100 ms while the Test run tab is shown; 500 ms in another tab and 1000 ms with the page
-// in the background, both only while there are motors of the session. No poll while the last one is
+// in the background, both only while there are motors of the session, or motors that turn. No poll while the last one is
 // unanswered (for up to 1 s), while something waits to be written, and during a save.
 
 const isL6470Board = () => /^STEP[82]00/.test(gate.product);
@@ -51,7 +51,7 @@ const Monitor = {
     const now = performance.now();
     if (gate.state !== 'ready' || (isSaving && !Session.ending) || intentionalClose || now < this._pausedUntil) return;
     const shown = !document.hidden && !document.getElementById('pane-testrun').hidden;
-    if (!shown && !Session.motors.size) return;
+    if (!shown && !Session.motors.size && !motorsRunning()) return;
     if (now - this._last < (shown ? POLL_MS : document.hidden ? POLL_HIDDEN_MS : POLL_OTHER_TAB_MS) - 20) return;
     if (this._waiting && now - this._waiting < 1000) return;
     if (!writer || writer.desiredSize <= 0) return;
@@ -112,6 +112,11 @@ function sessionMoves() {
     if (!m?.status || m.statusAt < at + 50 || !isStandingStatus(m.raw)) return true;
   }
   return false;
+}
+
+// The same, or a motor that another host turns, as far as the polling saw it.
+function motorsRunning() {
+  return sessionMoves() || Monitor.motors.some((m, i) => Monitor.fresh(i + 1) && m.status?.motion);
 }
 
 onOsc(m => Monitor.receive(m));

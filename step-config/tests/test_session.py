@@ -37,7 +37,7 @@ def test_a_session_keeps_the_motor_running_and_a_lost_heartbeat_stops_it(make_en
     env.page.click('#btn-read')
     time.sleep(1.8)
     assert env.board.link_stops == [] and env.board.motors[1]['motorStatus'] == 3
-    env.page.evaluate("Session.drop()")                                      # no more heartbeats
+    env.page.evaluate("Session.drop(); Monitor.pause(1e9)")                  # no more heartbeats, nor polling of the motor that turns
     assert poll_until(lambda: env.board.link_stops, 2)
     assert env.board.link_stops[0][1:] == ([2], 'timeout')
 
@@ -60,12 +60,31 @@ def test_end_reports_motors_that_do_not_stop(make_env):
     assert env.page.evaluate("Session.end()") == {'stopped': False}
 
 
+END = "(async () => { const t = performance.now(); const r = await Session.end(%s); return [performance.now() - t, r.stopped]; })()"
+
+
+@pytest.mark.parametrize('dec,hard,stopped,low,high', [(150, False, True, 3500, 6500),        # slows down for 4.3 s: 3 s would not do
+                                                       (20, False, False, 14500, 16000),      # 32 s: given up after 15 s
+                                                       (20, True, False, 2800, 4000)])
+def test_the_wait_follows_the_deceleration(make_env, dec, hard, stopped, low, high):
+    env = make_env('STEP400', **FW24)
+    sp = env.board.cfg['speedProfile']
+    sp['dec'][2], sp['acc'][2], sp['maxSpeed'][2] = dec, 5000, 650
+    env.open().connect()
+    env.page.evaluate("Session.start(); Session.willMove(3); void sendOsc('/run', 'if', [3, 650])")
+    assert poll_until(lambda: env.board.motors[2]['vel'] == 650)
+    ms, ok = env.page.evaluate(END % ('{ hard: true }' if hard else ''))
+    print(f'{ms:.0f} ms')
+    assert ok is stopped and low <= ms <= high
+    assert env.board.link_stops == []                                        # the heartbeat went on
+
+
 def test_a_first_answer_from_before_the_stop_is_not_enough(env400):
     env = env400.open()
     res = env.page.evaluate("""(async () => {
         gate.state = 'ready'; writer = { desiredSize: 1 }; let asked = 0;
         const say = s => deliverOsc({ address: '/status', types: 'ii', args: [1, s] });
-        window.sendBytes = async () => { if (++asked === 1) say(0b0000010); else say(asked < 5 ? 0b1100010 : 0b0000010); };
+        window.sendBytes = async b => { if (new TextDecoder().decode(b).includes('/getSpeed')) return; if (++asked === 1) say(0b0000010); else say(asked < 5 ? 0b1100010 : 0b0000010); };
         const ok = await stopMotors([1]); writer = null; gate.state = 'none'; return [ok, asked]; })()""")
     assert res == [True, 6]                  # the old answer, running x 3 , stopped x 2
 

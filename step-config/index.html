@@ -488,7 +488,7 @@ const TEXTS = {
 
     'stop.running': 'Motors running',
     'stop.estop': 'Emergency stop (Space)',
-    'stop.estopTip': 'Stops all motors of the board at once (/hardStop). The motors are energized afterwards, also those that were not.',
+    'stop.estopTip': 'Stops all motors of the board at once (/hardStop). They hold afterwards. Motors in HiZ stay off, unless their state is not known at this moment.',
     'stop.softAll': 'Soft stop all',
     'stop.softTip': 'All motors slow down and stop (/softStop). They are energized afterwards, also those that were not.',
     'stop.hizAll': 'HiZ all',
@@ -497,7 +497,7 @@ const TEXTS = {
     'stop.done': 'All motors have stopped',
     'stop.notDone': 'Stop sent, but not confirmed',
     'stop.failedTitle': 'It is not certain that the motors have stopped.',
-    'stop.failed': 'The board did not confirm it within 3 seconds. Look at the motors. Press Emergency stop, or switch off the motor power.',
+    'stop.failed': 'The board did not confirm it in time. Look at the motors. Press Emergency stop, or switch off the motor power.',
     'save.running': 'Motors are running. Stop them and save?',
     'save.stop': 'Stop and save',
 
@@ -1345,7 +1345,7 @@ function failWaiters() {
 }
 
 // The Disconnect button. With a session, the motors it started are stopped first, and the port is closed
-// when the board has said that they stand (or after STOP_CONFIRM_MS: then the board, which gets no more
+// when the board has said that they stand (or when that takes too long, see stopMotors(): then the board, which gets no more
 // heartbeats, stops them itself).
 async function disconnect() {
   if (Session.inUse && !(await Session.end()).stopped && gate.state === 'ready') showStopFailed();
@@ -1462,7 +1462,8 @@ if (navigator.serial) {
 // wake-up per second, but not those of its workers. The Worker comes from a Blob, so it also works
 // from file://.
 const HEARTBEAT_MS = 250;
-const STOP_CONFIRM_MS = 3000;          // how long end() waits for the motors to stand
+const STOP_CONFIRM_MS = 3000;          // how long end() waits for the motors to stand, at least
+const STOP_CONFIRM_MAX_MS = 15000;     // and at most, when they need longer to slow down
 const STOP_POLL_MS = 100;
 const BOARD_TIMEOUT_MS = 1000;         // the board stops the motors after this time without a frame
 const REFUSED_MS = 1000;               // an /error/command this long after a command still belongs to it
@@ -1523,15 +1524,16 @@ const Session = {
 
   // Stops the motors of the session, waits until the board says that they stand (and `others`, which are
   // not sent a stop), then ends the heartbeat. The heartbeat goes on during the wait.
+  // `hard`: /hardStop was sent, so there is no slowing down to wait for.
   // -> {stopped}: false when that was not confirmed. The motors then stay in the list, so that the next
   // save or reboot asks again, and the page is silent for a moment, so that the board stops them itself.
-  end({ others = [] } = {}) {
+  end({ others = [], hard = false } = {}) {
     this._ending ??= (async () => {
       const was = new Map([...this.motors].map(([id, m]) => [id, { ...m }]));
       let stopped = false;
       try {
         stopped = await stopMotors([...new Set([...was.keys(), ...others])],
-          { send: [...was].filter(([, m]) => !m.stopSent).map(([id]) => id) });
+          { send: [...was].filter(([, m]) => !m.stopSent).map(([id]) => id), hard });
       } catch (e) { slog('session: stop failed: ' + e.message); }
       finally {
         this.drop();
@@ -1569,26 +1571,41 @@ function isStandingStatus(status) { return ((status >> 5) & 3) === 0; }
 // Sends /softStop to the motors (only to those in `send`) and waits for the board to say that they stand. A write that finished
 // proves nothing (it may still be in the browser), so ask with /getStatus until each motor has answered
 // "stopped" twice in a row: the first answer can be the one to a request from before the stop.
-// true: all stand. false: not confirmed in `timeout` ms, or the connection was lost.
-async function stopMotors(ids, { timeout = STOP_CONFIRM_MS, send = ids } = {}) {
+// The time for that follows from the speed and the deceleration of the motors, which are asked right after
+// the stop: speed / dec x 1.5 + 1 s, between STOP_CONFIRM_MS and STOP_CONFIRM_MAX_MS. `hard`: STOP_CONFIRM_MS.
+// true: all stand. false: not confirmed in that time, or the connection was lost.
+async function stopMotors(ids, { send = ids, hard = false } = {}) {
   const left = new Map(ids.map(id => [id, 0]));
   if (!left.size) return true;
-  const off = onOsc(({ address, args: [id, status] }) => {
-    if (address !== '/status' || !left.has(id)) return;
-    const n = isStandingStatus(status) ? left.get(id) + 1 : 0;
+  const t0 = performance.now();
+  const timed = new Set();
+  let end = t0 + STOP_CONFIRM_MS;
+  const off = onOsc(({ address, args: [id, value] }) => {
+    if (!left.has(id)) return;
+    if (address === '/speed' && !hard && !timed.has(id)) {     // only the first: the polling asks again and again
+      const ms = Math.abs(value) / Monitor.motors[id - 1]?.profile?.dec * 1500 + 1000;     // the profile was asked before
+      if (!(ms > 0)) return;
+      timed.add(id);
+      end = Math.max(end, t0 + Math.min(ms, STOP_CONFIRM_MAX_MS));
+    }
+    if (address !== '/status') return;
+    const n = isStandingStatus(value) ? left.get(id) + 1 : 0;
     n >= 2 ? left.delete(id) : left.set(id, n);
   });
   const work = (async () => {
     for (const id of send) if (!await sendOsc('/softStop', 'i', [id])) return;
-    const end = performance.now() + timeout;
+    for (const a of hard ? [] : ['/getSpeedProfile', '/getSpeed']) for (const id of ids) if (!await sendOsc(a, 'i', [id], { quiet: true })) return;
     while (left.size && performance.now() < end) {
       for (const id of [...left.keys()]) if (!await sendOsc('/getStatus', 'i', [id], { quiet: true })) return;
       await new Promise(res => setTimeout(res, STOP_POLL_MS));
     }
   })();
-  try { await withTimeout(work, timeout, 'Stopping the motors'); }
+  // A write can hang longer than that: do not wait for it.
+  let tid;
+  const late = new Promise(res => { (function check() { const ms = end - performance.now(); ms > 0 ? tid = setTimeout(check, ms) : res(); })(); });
+  try { await Promise.race([work, late]); }
   catch (e) { if (!e?.timeout && !e?.closed) throw e; }
-  finally { off(); }
+  finally { clearTimeout(tid); off(); }
   return left.size === 0;
 }
 
@@ -1601,7 +1618,7 @@ async function stopMotors(ids, { timeout = STOP_CONFIRM_MS, send = ids } = {}) {
 //   /getLimitSw n, /getBrakeStatus n       the same, every 5th poll, where the board has them
 //   /getSpeedProfile 255, /getMicrostepMode 255    the same, every 20th poll: for the limits of the test run
 // Time between polls: 100 ms while the Test run tab is shown; 500 ms in another tab and 1000 ms with the page
-// in the background, both only while there are motors of the session. No poll while the last one is
+// in the background, both only while there are motors of the session, or motors that turn. No poll while the last one is
 // unanswered (for up to 1 s), while something waits to be written, and during a save.
 
 const isL6470Board = () => /^STEP[82]00/.test(gate.product);
@@ -1646,7 +1663,7 @@ const Monitor = {
     const now = performance.now();
     if (gate.state !== 'ready' || (isSaving && !Session.ending) || intentionalClose || now < this._pausedUntil) return;
     const shown = !document.hidden && !document.getElementById('pane-testrun').hidden;
-    if (!shown && !Session.motors.size) return;
+    if (!shown && !Session.motors.size && !motorsRunning()) return;
     if (now - this._last < (shown ? POLL_MS : document.hidden ? POLL_HIDDEN_MS : POLL_OTHER_TAB_MS) - 20) return;
     if (this._waiting && now - this._waiting < 1000) return;
     if (!writer || writer.desiredSize <= 0) return;
@@ -1707,6 +1724,11 @@ function sessionMoves() {
     if (!m?.status || m.statusAt < at + 50 || !isStandingStatus(m.raw)) return true;
   }
   return false;
+}
+
+// The same, or a motor that another host turns, as far as the polling saw it.
+function motorsRunning() {
+  return sessionMoves() || Monitor.motors.some((m, i) => Monitor.fresh(i + 1) && m.status?.motion);
 }
 
 onOsc(m => Monitor.receive(m));
@@ -2856,7 +2878,7 @@ function renderStopBar() {
 }
 function renderRunning() {
   const tag = document.getElementById('running-tag');
-  if (tag) tag.hidden = !sessionMoves();
+  if (tag) tag.hidden = !motorsRunning();
 }
 
 function stopCommand(address, motorID) {
@@ -2864,13 +2886,41 @@ function stopCommand(address, motorID) {
   return sendOsc(address, 'i', [motorID]).catch(e => slog(address + ': ' + e.message));
 }
 
-// /hardStop to all motors, also those of other hosts, before anything else; then ask until all of them stand.
-// Ends the session.
+// The motors that need /hardStop: all that are not in HiZ, also those of other hosts. /hardStop would energize a
+// motor in HiZ, and a mechanism that is moved by hand would lock. null: the status of some motor is not known
+// or too old, so all have to be stopped.
+const ESTOP_FRESH_MS = 300;
+function motorsToHardStop() {
+  const now = performance.now(), ids = [];
+  for (const id of allMotors()) {
+    const m = Monitor.motors[id - 1], mine = Session.motors.get(id);
+    if (!m?.status || now - m.statusAt > ESTOP_FRESH_MS) return null;
+    // "HiZ" can be older than the command that has just started the motor.
+    if (!m.status.hiz || m.status.motion || (mine && m.statusAt <= mine.at + ESTOP_FRESH_MS)) ids.push(id);
+  }
+  return ids;
+}
+
+// /hardStop before anything else; then ask until all motors stand. Ends the session.
 async function emergencyStop() {
-  const sent = stopCommand('/hardStop', ALL);
-  if (!await sent) return;
-  setStatus(t('stop.waiting'));
-  const { stopped } = await Session.end({ others: allMotors() });
+  Jog.forget(ALL);
+  const ids = motorsToHardStop() ?? [ALL];
+  const sent = Promise.all(ids.map(id => stopCommand('/hardStop', id)));
+  // A motor that another host started after the last status shows itself in the answers: stop it too.
+  const done = new Set(ids);
+  const off = onOsc(({ address, args: [id, status] }) => {
+    if (address !== '/status' || done.has(ALL) || done.has(id) || isStandingStatus(status)) return;
+    done.add(id);
+    stopCommand('/hardStop', id);
+  });
+  try {
+    if ((await sent).includes(undefined) || gate.state !== 'ready') return;
+    setStatus(t('stop.waiting'));
+    const { stopped } = await Session.end({ others: allMotors(), hard: true });
+    showStopResult(stopped);
+  } finally { off(); }
+}
+function showStopResult(stopped) {
   if (stopped) { hideStopFailed(); setStatus(t('stop.done')); }
   else if (gate.state === 'ready') { showStopFailed(); setStatus(t('stop.notDone')); }
 }
@@ -2887,7 +2937,8 @@ function hideStopFailed() { document.getElementById('stop-failed').hidden = true
 // Space = emergency stop, except
 //   - while typing (a field, a list) has the focus;
 //   - on a Jog button, where holding Space jogs (but not while the mouse holds the button);
-//   - on a control outside the Test run tab while no motor of this page is running: there it works as usual.
+//   - while no motor is running, in the other tabs (there it scrolls, or presses the button that has the focus),
+//     and on a control outside the pane of the Test run tab.
 // In the Test run tab Space never presses a button: after a click on Run the focus is on Run, and a second
 // Space after an emergency stop would start the motor again. Enter presses it.
 let spaceStopped = -Infinity;          // time of the last stop by Space; for 1 s Space does nothing else than stop
@@ -2897,6 +2948,8 @@ function isSpaceForStop(e) {
   if (el.closest('input, select, textarea, [contenteditable]')) return false;
   if (el.closest('.jog') && Jog.by !== 'pointer') return false;
   if (performance.now() - spaceStopped < 1000) return true;
+  if (motorsRunning()) return true;
+  if (document.getElementById('pane-testrun').hidden) return false;
   return !el.closest('button, a, summary') || !!el.closest('#pane-testrun, #stop-bar') || Session.motors.size > 0;
 }
 document.addEventListener('keydown', e => {
@@ -3006,8 +3059,7 @@ function buildTestrun() {
   on('btn-end-session', async () => {
     setStatus(t('stop.waiting'));
     const { stopped } = await Session.end();
-    if (stopped) { hideStopFailed(); setStatus(t('stop.done')); }
-    else if (gate.state === 'ready') { showStopFailed(); setStatus(t('stop.notDone')); }
+    showStopResult(stopped);
   });
   on('btn-clear-alarms', () => Monitor.clearAlarms(runTarget));
   byId('run-refused').querySelector('button').addEventListener('click', clearRefusal);
