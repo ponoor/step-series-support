@@ -209,6 +209,17 @@ def test_the_latest_message_stays_its_full_time(env400):
     assert env.err() == ''
 
 
+def test_a_row_is_low_and_grows_only_for_a_mark_or_a_message(env):
+    height = lambda: env.page.eval_on_selector(KVAL, "e => e.closest('tr').offsetHeight")
+    low = height()
+    assert low <= 40
+    old = env.val(KVAL)
+    env.set(KVAL, 99)
+    assert height() > low
+    env.set(KVAL, old)
+    assert height() == low
+
+
 # ------------------------------------------------------------------ keyboard
 def test_tooltip_with_the_keyboard(env):
     tip = env.page.locator('#voltage-tbl .tip').first

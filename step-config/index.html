@@ -66,7 +66,7 @@ details[open] > .cds--accordion__heading .cds--accordion__arrow{transform:rotate
 
 /* ── Table of a panel: Carbon's data table in its small form ── */
 .ax-tbl{border-collapse:separate;border-spacing:0;min-width:100%}
-.ax-tbl th,.ax-tbl td{padding:.25rem .5rem;border-bottom:1px solid var(--cds-border-subtle);vertical-align:middle;text-align:left}
+.ax-tbl th,.ax-tbl td{padding:.125rem .5rem;border-bottom:1px solid var(--cds-border-subtle);vertical-align:middle;text-align:left}
 .ax-tbl thead th{background:var(--cds-layer-accent);font-weight:600;white-space:nowrap;padding-block:.5rem}
 .ax-tbl th:first-child,.ax-tbl td:first-child{position:sticky;left:0;z-index:1;min-width:min(17rem,40vw);padding-left:1rem;padding-right:1rem;white-space:nowrap}
 .ax-tbl:has(.fld) td{vertical-align:top}
@@ -94,8 +94,8 @@ details[open] > .cds--accordion__heading .cds--accordion__arrow{transform:rotate
 .fld-undo svg{display:block;fill:var(--cds-link-primary)}
 .fld-undo:hover{background:var(--cds-layer-hover)}
 .fld-undo:focus-visible,.tip:focus-visible{outline:2px solid var(--cds-focus);outline-offset:-1px}
-/* The line under a field is always there in the tables, so that nothing moves while typing */
-.fld-note{grid-column:1/-1;min-height:1rem;font-size:.75rem;line-height:1rem;display:flex;flex-wrap:wrap;gap:0 .375rem;padding-left:3px}
+/* The line under a field takes room only when it says something: the rows are low, and grow while typing */
+.fld-note{grid-column:1/-1;font-size:.75rem;line-height:1rem;display:flex;flex-wrap:wrap;gap:0 .375rem;padding-left:3px}
 .fld-edited{display:none;padding:0 .25rem;background:var(--ponoor-yellow);color:var(--ponoor-black)}
 .fld-err{color:var(--cds-text-error);}
 .fld-err:empty{display:none}
@@ -127,7 +127,6 @@ details[open] > .cds--accordion__heading .cds--accordion__arrow{transform:rotate
 .bi-grid .val{font-family:var(--mono)}
 .bi-grid .cds--text-input{width:16rem}
 :is(.bi-grid,.net-grid,.scalar-row) .fld{display:flex;flex-wrap:wrap}
-:is(.bi-grid,.net-grid,.scalar-row) .fld-note{min-height:0}
 :is(.bi-grid,.net-grid,.scalar-row) .fld:not(.is-edited) .fld-undo{display:none}
 
 /* ── Network ── */
