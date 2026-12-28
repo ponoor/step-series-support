@@ -17,7 +17,7 @@ import sys
 HERE = pathlib.Path(__file__).resolve().parent
 SRC = HERE / 'src'
 OUT = HERE / 'index.html'
-CSS = ['css/ponoor-carbon.subset.css', 'css/base.css', 'css/tabs.css']     # the first is made by tools/gen_carbon_css.sh
+CSS = ['css/ponoor-carbon.subset.css', 'css/base.css', 'css/tabs.css', 'css/testrun.css']     # the first is made by tools/gen_carbon_css.sh
 # A file may use the functions of any other file, but while the page loads only what is above it.
 JS = [
     'js/i18n.js',
@@ -25,8 +25,11 @@ JS = [
     'js/components/msg-log.js',
     'js/components/dirty.js',
     'js/components/dialog.js',
+    'js/components/log-view.js',
     'js/serial-link.js',
+    'js/motor-monitor.js',
     'js/tab-config.js',
+    'js/stop-bar.js',
     'js/tab-testrun.js',
     'js/tab-commands.js',
     'js/app.js',

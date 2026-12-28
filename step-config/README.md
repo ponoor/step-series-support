@@ -17,13 +17,15 @@ A single-file browser-based configuration tool for STEP100/200/400/800 stepper m
 |------|----------|
 | `index.template.html` | The HTML; the CSS and the scripts are put in at `/*{{CSS}}*/` and `/*{{JS}}*/` |
 | `css/ponoor-carbon.subset.css` | IBM Carbon with the ponoor colours, only the parts used; made by `tools/gen_carbon_css.sh` |
-| `css/base.css`, `css/tabs.css` | Styles of the page and the Config tab; of the tabs and the dialog |
+| `css/base.css`, `css/tabs.css`, `css/testrun.css` | Styles of the page and the Config tab; of the tabs and the dialog; of the stop buttons, the Test run tab and the log |
 | `js/serial-link.js` | Port, bytes to and from the board, the gate for OSC frames, heartbeat, test-run session, stop |
+| `js/motor-monitor.js` | Polling of the motors, the STATUS register |
+| `js/stop-bar.js` | Emergency stop, the other stop buttons of the header, the Space key |
 | `js/osc.js` | OSC messages, SLIP, splitting what is received into text and frames |
 | `js/app.js` | Versions, status line, tabs (`#config`, `#testrun`, `#commands`, `#commands/run`), toolbar, start |
 | `js/tab-config.js`, `js/tab-testrun.js`, `js/tab-commands.js` | One file per tab |
 | `js/i18n.js` | Texts of the Test run and Commands tabs |
-| `js/components/` | `dirty.js` changed fields, `msg-log.js` record of messages, `dialog.js` questions |
+| `js/components/` | `dirty.js` changed fields, `msg-log.js` record of messages, `log-view.js` the log on the page and its copy formats, `dialog.js` questions |
 | `commands.json` | Commands of `spec/osc-commands.yaml`, made by `tools/gen_commands.py` |
 
 ```bash
@@ -48,7 +50,7 @@ Run the `--check` after a change in `vendor/`. The size of a part has to be sent
 
 `gen_commands.py` and `build.py` have `--check`, which CI and `tools/hooks/pre-commit` run. The scripts are plain scripts that share one scope: no `import` / `export` (Chrome does not load modules from `file://`; the build refuses them). A new file must be added to the list in `build.py`.
 
-**Never write an OSC frame except with `sendOsc()`.** Firmware up to v2.3.0 runs each byte of a frame as a one-letter command (`t` moves all motors). `sendOsc()` sends nothing until the board has said, in its `G` or `T` reply, that it has firmware v2.4.0 or later and `board.oscSerial` 1.
+**Never write an OSC frame except with `sendOsc()`.** Firmware up to v2.3.0 runs each byte of a frame as a one-letter command (`t` moves all motors). `sendOsc()` sends nothing until the board has said, in its `G` or `T` reply, that it has firmware v2.4.0 or later and an integer `board.oscSerial` of 1 or more. **Start a motor only with `sendMotion()`**: it starts the test-run session, whose heartbeat keeps the board from stopping the motor, and notes which motors have to be stopped before a save, a reboot or a disconnect.
 
 ## Requirements
 
@@ -80,6 +82,19 @@ A field that differs from the last **Read from Board** or **Load JSON** is yello
 ### Real-time status
 
 Click **▶ Start Status** to poll motor status at 1 Hz. Status appears in the **Real-time Status** panel.
+
+### Test run
+
+Needs firmware v2.4.0 or later (`board.oscSerial`); with an older one the tab is disabled and nothing is sent.
+
+- **Emergency stop** is in the header of every tab: `/hardStop` to all motors, also those that another host moves. The Space key does the same, except while typing in a field. In the Test run tab, Space never presses a button (Enter does), except that it jogs on a Jog button. A hard stop also switches on the current of motors that were in HiZ; **HiZ all** switches all of them off.
+- **Jog** turns while the button is held. **Run** turns until it is stopped; press it again to change the speed. **Move** and **GoTo** use the speed profile of the motor.
+- **Limits**: the highest speed and the longest move that the tab sends, 650 step/s and one turn of a motor with 200 steps at first. They can be changed until the next connection. A value above them is not sent.
+- **Test run on**: the first motion command starts a session. If the page stops answering (closed, crashed, cable pulled), the board stops the motors of the session after about 1 second. Save to SD, Reboot and Disconnect stop them first, and wait until the board confirms it; without that, a save or a reboot is not done.
+- A command that the board refuses is shown with the reason, if `reportError` is on in the settings (default); otherwise the board refuses silently.
+- **Log**: what was sent and received, without the polling and the heartbeat. Copy it as text, as messages for Max, or as a Python script (python-osc). The address in the script, 10.0.0.101, is the default of the board.
+
+Polling: every 100 ms `/getStatusList` and `/getPositionList` (one message each for all motors) and `/getSpeed` of the selected motor; the switches and the brake every 0.5 s, the speed profile and the step mode every 2 s. In another tab only the status, every 0.5 s and only while motors of the session may turn; every 1 s in the background.
 
 ## Sections
 
@@ -137,7 +152,9 @@ The version of the tool (`TOOL_VERSION` in `src/js/app.js`) is separate from the
 
 ### Unreleased
 
-- Tabs: Config (as before), Test run and Commands (both empty so far; they show whether the board can be used with them).
+- Tabs: Config (as before), Test run, and Commands (empty so far; it shows whether the board can be used with it).
+- Test run (firmware v2.4.0 or later): state of the motors, jog, run, move, go to, stop, with limits; emergency stop in every tab and with the Space key; a log that can be copied for Max or Python.
+- Save to SD, Reboot and Disconnect stop the motors of a test run first.
 - New look: IBM Carbon in the ponoor colours. The dark theme is gone; the tool is always light.
 - Changed fields are marked, counted and can be undone one by one; the tool asks before unsaved changes are replaced or the page is closed.
 - Values that would be refused are explained under the field while typing. The save and reboot questions are shown in the page instead of the browser's dialog.

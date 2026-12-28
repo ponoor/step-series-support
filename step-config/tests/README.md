@@ -40,8 +40,10 @@ index.html ── serial_shim.js ──WebSocket── serial_backend.py ─┬�
   (each function names its source in the firmware), with the table of the saved items of
   `configItems.cpp` (ranges, warnings). `fw=(2, 2, 0)` makes it behave as v2.2.0 did. It cuts lines
   at random places, can delay answers, and can change the firmware version, card state and contents.
-- With `fw=(2, 4, 0)` the fake board also takes OSC in SLIP frames (the plan for that firmware) and stops
-  its motors when no frame arrives for 1 s. With an older version it runs each byte of a frame as a
+- With `fw=(2, 4, 0)` the fake board also takes OSC in SLIP frames, as the firmware branch `feature/serial-osc`
+  does: the commands of the Test run tab, their errors, and the stop of the motors when no valid frame arrives for
+  1 s. Its motors follow the speed profile in time (`motors[n]['vel']`, `['position']`); `stop_time=60` makes a
+  `/softStop` take 60 s. `test_testrun.py` tests the tab, in Chromium and Firefox. With an older version it runs each byte of a frame as a
   command, as real boards do; `test_gate.py` checks that the tool never sends one.
 - `env.dialogs.answers` answers the questions of the tool (`<dialog>`) and of the browser; a question without an
   answer fails the test. `test_design.py` checks the changed fields, contrast, keyboard and layout.

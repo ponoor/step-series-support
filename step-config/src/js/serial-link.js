@@ -83,7 +83,7 @@ async function _openPort(statusMsg) {
   reader = port.readable.getReader();
   writer = port.writable.getWriter();
   writer.closed.catch(() => {});
-  sentVersions.length = 0;
+  awaited.clear();
   setGate('checking');                 // not known yet for this connection
 
   runReadLoop();
@@ -108,10 +108,10 @@ async function runReadLoop() {
     onFrame: bytes => {
       let msg;
       try { msg = OSC.decode(bytes); }
-      catch (e) { slog('frame dropped: ' + e.message); return; }
+      catch (_) { rxDiag.badMessages++; return; }
       deliverOsc(msg);
     },
-    onError: why => slog('not a frame: ' + why),
+    onError: () => { rxDiag.notFrames++; },
   });
   try {
     while (true) {
@@ -129,13 +129,14 @@ async function runReadLoop() {
 // Firmware up to v2.3.0 runs every byte it receives as a one-letter command: `/getVersion` holds
 // 't' (testMotion(): moves all motors) and an argument or address with an 'R' reboots the board. So
 // frames are written only by sendOsc(), and only while the gate is 'ready': a `G` or `T` reply of THIS
-// connection had a firmware version of 2.4.0 or later and board.oscSerial === 1.
+// connection had a firmware version of 2.4.0 or later and an integer board.oscSerial of 1 or more (the
+// stage of the entry: a later stage keeps what the earlier ones promise).
 //   none         no connection (also from the moment it starts to close)
 //   checking     connected, no reply with a version yet
 //   unsupported  the last reply does not say that the board takes frames
 // The state is separate from `lastFw`, which every Read from Board clears for a moment.
 const OSC_MIN_FW = [2, 4];
-const gate = { state: 'none', numMotors: 0 };
+const gate = { state: 'none', numMotors: 0, product: '', hasLimit: false, hasBrake: false };
 const gateListeners = new Set();
 function onGateChange(f) { gateListeners.add(f); return () => gateListeners.delete(f); }
 function setGate(state, numMotors = 0) {
@@ -151,7 +152,7 @@ function fwAtLeast(fw, major, minor) {
     (fw[0] > major || (fw[0] === major && fw[1] >= minor));
 }
 function hasOscEntry(board) {
-  return fwAtLeast(board.firmwareVersion, ...OSC_MIN_FW) && board.oscSerial === 1;
+  return fwAtLeast(board.firmwareVersion, ...OSC_MIN_FW) && Number.isInteger(board.oscSerial) && board.oscSerial >= 1;
 }
 
 // Every JSON line comes through here. The replies of `G` and `T` have a `board`; the others (`{`, `F`,
@@ -162,8 +163,13 @@ function checkGate(line) {
   try { reply = JSON.parse(line); } catch (_) { return; }
   const board = reply?.board;
   if (!board || typeof board !== 'object') return;
-  if (hasOscEntry(board)) setGate('ready', board.numMotors ?? reply.motors?.length ?? 0);
-  else setGate('unsupported');
+  if (!hasOscEntry(board)) { setGate('unsupported'); return; }
+  gate.product = String(board.product ?? '');
+  if (reply.driverSettings) {            // a `G` reply has only the keys of the parts the board has
+    gate.hasLimit = 'limitSwMode' in reply.driverSettings;
+    gate.hasBrake = 'electromagnetBrakeEnable' in reply.driverSettings;
+  }
+  setGate('ready', board.numMotors ?? reply.motors?.length ?? 0);
 }
 
 // ── OSC frames: sending and receiving ────────────────────────────────────────
@@ -171,19 +177,36 @@ const msgLog = new MsgLog();
 const oscListeners = new Set();
 function onOsc(f) { oscListeners.add(f); return () => oscListeners.delete(f); }      // f({address, types, args})
 
-// The heartbeat is a /getVersion every 250 ms; its replies would fill the log. The replies come in the
-// order of the requests, so remember for each request whether it was a heartbeat.
-const sentVersions = [];               // {t, heartbeat}
-const VERSION_REPLY_MS = 2000;         // an older request got no reply
-function isHeartbeatReply(msg) {
-  if (msg.address !== '/version') return false;
-  while (sentVersions.length && performance.now() - sentVersions[0].t > VERSION_REPLY_MS) sentVersions.shift();
-  return !!sentVersions.shift()?.heartbeat;
+// For developers: what was received and thrown away. The board may give up a frame in the middle when the
+// computer does not read (it then has no END), so a broken message is nothing to report to the user.
+const rxDiag = { badMessages: 0, notFrames: 0 };
+
+// The heartbeat and the polling (motor-monitor.js) would fill the log, so they are sent `quiet`: neither
+// the request nor its reply is logged. The replies to one kind of request come in the order of the
+// requests, so remember for each request whether it was quiet. A message nobody asked for is a report.
+const awaited = new Map();             // address of the reply -> [{t, quiet, left}]
+const REPLY_MS = 2000;                 // an older request got no reply
+const REPLY_OF = new Map(OSC_COMMANDS.commands.filter(c => c.address.startsWith('/get') && c.response.length)
+  .map(c => [c.address, c.response[0].message]));
+function awaitReply(address, args, quiet) {
+  const reply = REPLY_OF.get(address);
+  if (!reply) return;
+  if (!awaited.has(reply)) awaited.set(reply, []);
+  awaited.get(reply).push({ t: performance.now(), quiet, left: args[0] === 255 ? gate.numMotors : 1 });
+}
+function replyKind(address) {          // 'quiet', 'asked' or 'report'
+  const list = awaited.get(address) ?? [];
+  while (list.length && performance.now() - list[0].t > REPLY_MS) list.shift();
+  if (!list.length) return 'report';
+  const req = list[0];
+  if (--req.left <= 0) list.shift();
+  return req.quiet ? 'quiet' : 'asked';
 }
 
 function deliverOsc(msg) {
-  if (!isHeartbeatReply(msg))
-    msgLog.add({ dir: 'rx', ...msg, error: msg.address.startsWith('/error/') ? String(msg.args[0] ?? '') : null });
+  const error = msg.address.startsWith('/error/') ? String(msg.args[0] ?? '') : null;
+  const kind = error === null ? replyKind(msg.address) : 'asked';
+  if (kind !== 'quiet') msgLog.add({ dir: 'rx', ...msg, error, report: kind === 'report' });
   for (const f of oscListeners) f(msg);
 }
 
@@ -191,17 +214,30 @@ function deliverOsc(msg) {
 // handed to the port, false when nothing was sent. true does not mean that the board has it (the
 // browser takes about 255 bytes ahead): see stopMotors(). Throws when the arguments do not fit the
 // types, or when the connection is lost.
-// `heartbeat`: do not queue behind a write that has not finished (it would delay a stop), do not log.
-async function sendOsc(address, types = '', args = [], { heartbeat = false } = {}) {
+// `quiet`: do not log it, nor its reply. `heartbeat`: quiet, and do not queue behind a write that has not
+// finished (it would delay a stop).
+// To move a motor use sendMotion().
+const STOP_COMMANDS = ['/softStop', '/hardStop', '/softHiZ', '/hardHiZ'];
+async function sendOsc(address, types = '', args = [], { heartbeat = false, quiet = heartbeat } = {}) {
   if (!writer || gate.state !== 'ready') return false;
   if (heartbeat && writer.desiredSize <= 0) return false;
   let frame;
   try { frame = slipEncode(OSC.encode(address, types, ...args)); }
   catch (e) { msgLog.add({ dir: 'tx', address, types, args, error: 'not sent: ' + e.message }); throw e; }
-  if (address === '/getVersion') sentVersions.push({ t: performance.now(), heartbeat });
-  if (!heartbeat) msgLog.add({ dir: 'tx', address, types, args });
+  awaitReply(address, args, quiet);
+  if (!quiet) msgLog.add({ dir: 'tx', address, types, args });
+  if (STOP_COMMANDS.includes(address)) Session.stopSent(args[0]);
   await sendBytes(frame);
   return true;
+}
+
+// The only way for the page to start a motor (args[0]: its ID, 255 = all). It starts the session if there
+// is none. false: nothing was sent, because the gate is closed, the last session is still ending, or the
+// board is about to save or reboot (it cannot take a stop while it receives and writes the settings).
+async function sendMotion(address, types, args) {
+  if (isSaving || intentionalClose || !Session.start()) return false;
+  Session.willMove(args[0]);
+  return sendOsc(address, types, args);
 }
 
 function deliverLine(line) {
@@ -257,6 +293,7 @@ async function handleDisconnect() {
   if (!port) return;
   if (closing) return; // closeConn() (Disconnect, Reboot, a lost device) is already closing the port
   if (intentionalClose) { failWaiters(); return; } // cmdReboot() is managing the close; suppress banner, stop waiting for its reply
+  document.getElementById('dc-motors').hidden = !Session.motors.size;       // before the session is dropped
   await closeConn();
   document.getElementById('dc-banner').hidden = false;
 }
@@ -281,7 +318,7 @@ function failWaiters() {
 // when the board has said that they stand (or after STOP_CONFIRM_MS: then the board, which gets no more
 // heartbeats, stops them itself).
 async function disconnect() {
-  if (Session.active) await Session.end();
+  if (Session.inUse && !(await Session.end()).stopped && gate.state === 'ready') showStopFailed();
   await closeConn();
 }
 
@@ -397,10 +434,17 @@ if (navigator.serial) {
 const HEARTBEAT_MS = 250;
 const STOP_CONFIRM_MS = 3000;          // how long end() waits for the motors to stand
 const STOP_POLL_MS = 100;
+const BOARD_TIMEOUT_MS = 1000;         // the board stops the motors after this time without a frame
+const REFUSED_MS = 1000;               // an /error/command this long after a command still belongs to it
 
 const Session = {
   active: false,
-  motors: new Set(),                   // motor IDs this session started: what end() stops
+  // Motors this page started and that are not known to stand: ID -> {at, stopSent, before}
+  //   at        when the last motion command went out
+  //   stopSent  a stop or HiZ command followed, or the motor went HiZ: end() must not send /softStop, which
+  //             would energize a HiZ motor again
+  //   before    the entry that this motion command replaced, for refused()
+  motors: new Map(),
   sent: 0, skipped: 0,                 // heartbeats
   _worker: null,
   _ending: null,
@@ -410,7 +454,6 @@ const Session = {
     if (this._ending) return false;
     if (this.active) return true;
     if (gate.state !== 'ready') return false;
-    this.motors.clear();
     this.sent = this.skipped = 0;
     const url = URL.createObjectURL(new Blob([`setInterval(() => postMessage(0), ${HEARTBEAT_MS});`], { type: 'text/javascript' }));
     this._worker = new Worker(url);
@@ -418,20 +461,54 @@ const Session = {
     this._worker.onmessage = () => this._beat();
     this.active = true;
     this._beat();
+    Monitor.changed();
     return true;
   },
 
-  // To be called before a command that moves a motor is sent (255 = all).
-  willMove(motorID) { for (const id of motorIds(motorID)) this.motors.add(id); },
+  // There is something to end(): a heartbeat, or motors that the last end() could not confirm.
+  get inUse() { return this.active || this.motors.size > 0; },
 
-  // Stops the motors of the session, waits until the board says that they stand, then ends the
-  // heartbeat. The heartbeat goes on during the wait. -> {stopped}: false when that was not confirmed.
-  end() {
+  get ending() { return this._ending !== null; },
+
+  // To be called before a command that moves a motor is sent (255 = all). sendMotion() does it.
+  willMove(motorID) {
+    const at = performance.now();
+    for (const id of motorIds(motorID)) {
+      const old = this.motors.get(id);
+      if (old && at - old.at > REFUSED_MS) old.before = undefined;          // no endless chain
+      this.motors.set(id, { at, stopSent: false, before: old });
+    }
+    Monitor.changed();
+  },
+  stopSent(motorID) { for (const id of motorIds(motorID)) { const m = this.motors.get(id); if (m) m.stopSent = true; } },
+
+  // The board refused the last motion command to this motor: it is not ours if it was not before. (A
+  // motor in the servo mode belongs to another host, and a /softStop would end its servo mode.)
+  refused(id) {
+    const m = this.motors.get(id);
+    if (!m || performance.now() - m.at > REFUSED_MS) return;
+    if (m.before) this.motors.set(id, m.before); else this.motors.delete(id);
+    Monitor.changed();
+  },
+
+  // Stops the motors of the session, waits until the board says that they stand (and `others`, which are
+  // not sent a stop), then ends the heartbeat. The heartbeat goes on during the wait.
+  // -> {stopped}: false when that was not confirmed. The motors then stay in the list, so that the next
+  // save or reboot asks again, and the page is silent for a moment, so that the board stops them itself.
+  end({ others = [] } = {}) {
     this._ending ??= (async () => {
+      const was = new Map([...this.motors].map(([id, m]) => [id, { ...m }]));
       let stopped = false;
-      try { stopped = await stopMotors([...this.motors]); }
-      catch (e) { slog('session: stop failed: ' + e.message); }
-      finally { this.drop(); this._ending = null; }
+      try {
+        stopped = await stopMotors([...new Set([...was.keys(), ...others])],
+          { send: [...was].filter(([, m]) => !m.stopSent).map(([id]) => id) });
+      } catch (e) { slog('session: stop failed: ' + e.message); }
+      finally {
+        this.drop();
+        this._ending = null;
+        if (!stopped && gate.state === 'ready') { this.motors = was; Monitor.pause(BOARD_TIMEOUT_MS + 500); }
+        Monitor.changed();
+      }
       return { stopped };
     })();
     return this._ending;
@@ -443,6 +520,7 @@ const Session = {
     this._worker = null;
     this.active = false;
     this.motors.clear();
+    Monitor.changed();
   },
 
   async _beat() {
@@ -458,11 +536,11 @@ function motorIds(motorID) {
 // MOT_STATUS (bits 5-6) of the STATUS register, the same place in the L6470 and the PowerSTEP01: 0 = stopped.
 function isStandingStatus(status) { return ((status >> 5) & 3) === 0; }
 
-// Sends /softStop to the motors and waits for the board to say that they stand. A write that finished
+// Sends /softStop to the motors (only to those in `send`) and waits for the board to say that they stand. A write that finished
 // proves nothing (it may still be in the browser), so ask with /getStatus until each motor has answered
 // "stopped" twice in a row: the first answer can be the one to a request from before the stop.
 // true: all stand. false: not confirmed in `timeout` ms, or the connection was lost.
-async function stopMotors(ids, { timeout = STOP_CONFIRM_MS } = {}) {
+async function stopMotors(ids, { timeout = STOP_CONFIRM_MS, send = ids } = {}) {
   const left = new Map(ids.map(id => [id, 0]));
   if (!left.size) return true;
   const off = onOsc(({ address, args: [id, status] }) => {
@@ -471,10 +549,10 @@ async function stopMotors(ids, { timeout = STOP_CONFIRM_MS } = {}) {
     n >= 2 ? left.delete(id) : left.set(id, n);
   });
   const work = (async () => {
-    for (const id of ids) if (!await sendOsc('/softStop', 'i', [id])) return;
+    for (const id of send) if (!await sendOsc('/softStop', 'i', [id])) return;
     const end = performance.now() + timeout;
     while (left.size && performance.now() < end) {
-      for (const id of [...left.keys()]) if (!await sendOsc('/getStatus', 'i', [id])) return;
+      for (const id of [...left.keys()]) if (!await sendOsc('/getStatus', 'i', [id], { quiet: true })) return;
       await new Promise(res => setTimeout(res, STOP_POLL_MS));
     }
   })();

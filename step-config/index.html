@@ -165,6 +165,67 @@ details[open] > .cds--accordion__heading .cds--accordion__arrow{transform:rotate
 .dlg p{padding:1.5rem 1rem 2.5rem;white-space:pre-line;overflow-wrap:anywhere}
 .dlg-buttons{display:flex;position:sticky;bottom:0}
 .dlg-buttons .cds--btn{flex:1;width:auto}
+/* The stop buttons in the header, the Test run tab, and the log. */
+#app-header{background:var(--cds-background)}
+#app-header:has(#stop-bar:not([hidden])){position:sticky;top:0;z-index:5}
+html:has(#stop-bar:not([hidden])){scroll-padding-top:calc(var(--header-height,4rem) + .5rem)}
+#stop-bar{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem}
+#btn-estop{font-weight:600}
+
+.run-top{display:flex;flex-wrap:wrap;gap:1rem 2rem;align-items:flex-start;justify-content:space-between;margin:1rem 0;padding:1rem;border:1px solid var(--cds-border-subtle);border-left:3px solid var(--cds-support-warning)}
+.run-limits{display:flex;flex-wrap:wrap;gap:.5rem 1.5rem;align-items:flex-start}
+.run-limits h2{flex-basis:100%}
+.run-session{display:flex;align-items:center;gap:.5rem;max-width:26rem;color:var(--cds-text-secondary)}
+.run-main{display:grid;grid-template-columns:18rem minmax(0,1fr);gap:1.5rem;align-items:start}
+
+/* Carbon's fields and buttons, in a row whose boxes stand on one line */
+.run-fld{display:flex;flex-direction:column;width:min-content;min-width:8.5rem}
+.run-fld .cds--label{margin-block-end:.25rem;white-space:nowrap;font-size:.75rem;line-height:1rem;color:var(--cds-text-secondary)}
+.run-fld :is(.cds--text-input,.cds--select-input){width:100%;min-width:8.5rem}
+.run-fld .cds--select-input__wrapper{width:10.5rem}
+.run-fld .fld-err{font-size:.75rem;line-height:1rem;padding-top:.125rem}
+.run-fld [aria-invalid=true]{outline:2px solid var(--cds-support-error);outline-offset:-2px}
+
+.mot-row{display:grid;grid-template-columns:4.5rem 1fr auto;align-items:center;gap:.25rem;width:100%;min-height:2.75rem;padding:.25rem .75rem;border:0;border-bottom:1px solid var(--cds-border-subtle);border-left:3px solid transparent;background:none;color:var(--cds-text-primary);font:inherit;text-align:left;cursor:pointer}
+.mot-row:hover{background:var(--cds-layer-hover)}
+.mot-row[aria-pressed=true]{background:var(--cds-highlight);border-left-color:var(--cds-border-interactive);font-weight:600}
+.mot-row:focus-visible,.log-list:focus-visible{outline:2px solid var(--cds-focus);outline-offset:-2px}
+.mot-state{display:flex;flex-wrap:wrap}
+.mot-state .cds--tag{margin:0 .25rem 0 0}
+
+#run-refused{position:sticky;top:var(--header-height,4rem);z-index:4}
+#run-title{margin-bottom:.5rem}
+.run-status{display:grid;grid-template-columns:repeat(auto-fill,minmax(12rem,1fr));gap:.75rem 1.5rem;padding:1rem;background:var(--cds-layer)}
+.run-status dt{font-size:.75rem;line-height:1rem}
+.run-status dd{font-weight:600;font-variant-numeric:tabular-nums}
+.run-status .is-alarm{color:var(--cds-text-error)}
+.is-alarm::before{content:'⚠ '}
+#run-move-title{margin:1.5rem 0 0}
+.run-row{display:grid;grid-template-columns:6rem minmax(0,1fr);gap:.5rem 1rem;padding:.75rem 0;border-bottom:1px solid var(--cds-border-subtle)}
+.run-row h3{display:flex;align-items:center;height:2rem;margin-top:1.25rem}
+.run-ctl{display:flex;flex-wrap:wrap;align-items:flex-start;gap:.5rem}
+.run-ctl > .cds--btn,.run-ctl > .run-note{margin-top:1.25rem}
+.run-note{color:var(--cds-text-secondary);font-size:.75rem;line-height:1rem}
+.run-ctl > .run-note{align-self:center}
+p.run-note{padding:.75rem 0}
+.run-ctl > .run-stop{margin-top:.25rem}
+.run-row:has(.run-stop) h3{margin-top:.25rem}
+.run-stop{display:flex;flex-direction:column;gap:.25rem;margin-right:.5rem}
+.jog{touch-action:none;user-select:none;-webkit-user-select:none;min-width:8rem;justify-content:center}
+.jog.is-held{background:var(--cds-button-primary-active)}
+
+.log{margin-top:2rem}
+.log-bar{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem}
+.log-bar h2{margin-right:auto}
+.log-filter{display:flex;align-items:center}
+.log-as{margin-left:1rem;color:var(--cds-text-secondary)}
+.log-bar .cds--select-input__wrapper{width:auto}
+.log-bar .cds--select-input{width:auto}
+.log-list{height:14rem;margin-top:.5rem;overflow:auto;padding:.5rem 1rem;background:var(--cds-layer);font-size:.75rem;line-height:1.25rem}
+.log-row{display:flex;gap:1ch;white-space:pre}
+.log-dir{width:2ch;text-align:center}
+.log-error{color:var(--cds-text-error);font-weight:600}
+@media (max-width:900px){.run-main{grid-template-columns:minmax(0,1fr)}.run-row{grid-template-columns:minmax(0,1fr)}.run-row h3{margin-top:0}.run-ctl > .cds--btn{margin-top:1.25rem}}
 </style>
 </head>
 <body>
@@ -180,12 +241,13 @@ details[open] > .cds--accordion__heading .cds--accordion__arrow{transform:rotate
   <symbol id="i-reset" viewBox="0 0 32 32"><path d="M18,28A12,12,0,1,0,6,16v6.2L2.4,18.6,1,20l6,6,6-6-1.4-1.4L8,22.2V16H8A10,10,0,1,1,18,26Z"/></symbol>
 </svg>
 
-<div id="toolbar">
 <header id="app-header">
   <h1 class="cds--type-heading-03">STEP Series Config Tool</h1>
   <span id="tool-ver" class="cds--type-helper-text-01"></span>
   <span id="conn-dot" class="cds--tag"></span>
+  <div id="stop-bar" role="group" aria-label="Stop all motors" hidden></div>
 </header>
+<div id="toolbar">
 <div class="tb-row">
   <div class="tb-group" role="group" aria-label="Board">
     <button type="button" id="btn-connect"></button>
@@ -222,11 +284,21 @@ details[open] > .cds--accordion__heading .cds--accordion__arrow{transform:rotate
     <svg class="cds--inline-notification__icon" aria-hidden="true" width="20" height="20"><use href="#i-warning"/></svg>
     <div class="cds--inline-notification__text-wrapper">
       <div class="cds--inline-notification__title">Serial connection lost.</div>
-      <div class="cds--inline-notification__subtitle">You can unplug the USB cable, or reconnect to resume.</div>
+      <div class="cds--inline-notification__subtitle">You can unplug the USB cable, or reconnect to resume.<span id="dc-motors" hidden> The board stops the motors that this page started, about 1 second after the connection is lost. Check that they have stopped.</span></div>
     </div>
   </div>
   <button type="button" class="primary cds--btn cds--btn--primary cds--btn--sm cds--layout--size-sm" onclick="reconnect()">↺ Reconnect</button>
   <button type="button" class="cds--inline-notification__close-button" aria-label="Dismiss" title="Dismiss" onclick="dismissDisconnect()"><svg class="cds--inline-notification__close-icon" aria-hidden="true" width="16" height="16"><use href="#i-close"/></svg></button>
+</div>
+<div id="stop-failed" class="note cds--inline-notification cds--inline-notification--low-contrast cds--inline-notification--error" role="alert" hidden>
+  <div class="cds--inline-notification__details">
+    <svg class="cds--inline-notification__icon" aria-hidden="true" width="20" height="20"><use href="#i-error"/></svg>
+    <div class="cds--inline-notification__text-wrapper">
+      <div class="cds--inline-notification__title"></div>
+      <div class="cds--inline-notification__subtitle"></div>
+    </div>
+  </div>
+  <button type="button" class="cds--inline-notification__close-button" aria-label="Dismiss" title="Dismiss" onclick="hideStopFailed()"><svg class="cds--inline-notification__close-icon" aria-hidden="true" width="16" height="16"><use href="#i-close"/></svg></button>
 </div>
 <div id="err-banner" class="note cds--inline-notification cds--inline-notification--low-contrast cds--inline-notification--error" role="alert" hidden>
   <div class="cds--inline-notification__details">
@@ -413,6 +485,135 @@ const TEXTS = {
     'gate.ready': 'Ready',
     'dialog.ok': 'OK',
     'dialog.cancel': 'Cancel',
+
+    'stop.running': 'Motors running',
+    'stop.estop': 'Emergency stop (Space)',
+    'stop.estopTip': 'Stops all motors of the board at once (/hardStop). The motors are energized afterwards, also those that were not.',
+    'stop.softAll': 'Soft stop all',
+    'stop.softTip': 'All motors slow down and stop (/softStop). They are energized afterwards, also those that were not.',
+    'stop.hizAll': 'HiZ all',
+    'stop.hizTip': 'Switches all motors off at once (/hardHiZ). They do not hold their load any more; a load can fall if there is no brake.',
+    'stop.waiting': 'Stopping the motors…',
+    'stop.done': 'All motors have stopped',
+    'stop.notDone': 'Stop sent, but not confirmed',
+    'stop.failedTitle': 'It is not certain that the motors have stopped.',
+    'stop.failed': 'The board did not confirm it within 3 seconds. Look at the motors. Press Emergency stop, or switch off the motor power.',
+    'save.running': 'Motors are running. Stop them and save?',
+    'save.stop': 'Stop and save',
+
+    'run.motors': 'Motors',
+    'run.motor': 'Motor {n}',
+    'run.all': 'All',
+    'run.allMotors': 'All motors',
+    'run.alarm': 'Alarm',
+    'run.limits': 'Limits of this test run',
+    'run.limitSpeed': 'Max speed (step/s)',
+    'run.limitMove': 'Max distance of one move (steps)',
+    'run.limitTip': 'Nothing above these limits is sent. They are not saved, and go back to the defaults with the next connection.',
+    'run.session': 'Test run on: the board stops these motors by itself if this page stops answering.',
+    'run.sessionOff': 'Starts with the first motion command.',
+    'run.endSession': 'End session',
+    'run.status': 'Status',
+    'run.position': 'Position',
+    'run.speed': 'Speed',
+    'run.state': 'State',
+    'run.alarms': 'Alarms',
+    'run.home': 'HOME',
+    'run.limit': 'LIMIT',
+    'run.brake': 'Brake',
+    'run.profile': 'Speed profile',
+    'run.profileValue': 'max {max} step/s, acc {acc}, dec {dec} step/s²',
+    'run.none': 'None',
+    'run.on': 'On',
+    'run.off': 'Off',
+    'run.clear': 'Clear',
+    'run.summary': '{running} running, {stopped} stopped, {hiz} HiZ',
+    'state.stopped': 'Stopped',
+    'state.running': 'Running',
+    'state.hiz': 'HiZ',
+    'state.acc': 'Running (accelerating)',
+    'state.dec': 'Running (slowing down)',
+    'state.const': 'Running (constant speed)',
+    'alarm.ocd': 'Overcurrent',
+    'alarm.uvlo': 'Low motor voltage (UVLO)',
+    'alarm.thermal1': 'Temperature warning',
+    'alarm.thermal2': 'Too hot: bridge shut down',
+    'alarm.thermal3': 'Too hot: driver shut down',
+    'alarm.stall': 'Stall',
+    'brake.disabled': 'Not used',
+    'brake.engaged': 'Engaged',
+    'brake.releasing': 'Releasing',
+    'brake.released': 'Released',
+    'brake.stopping': 'Stopping, then engages',
+    'brake.engaging': 'Engaging',
+    'brake.free': 'Free',
+
+    'move.title': 'Move',
+    'move.jog': 'Jog',
+    'move.jogTip': 'Turns only while the button is held (mouse, touch, or Space / Enter), then slows down and stops.',
+    'move.jogCcw': '◀ Hold: CCW',
+    'move.jogCw': 'Hold: CW ▶',
+    'move.jogCcwName': 'Hold: CCW (jog in reverse)',
+    'move.jogCwName': 'Hold: CW (jog forward)',
+    'move.jogNotAll': 'Select one motor to jog.',
+    'move.run': 'Run',
+    'move.runTip': 'Turns at this speed until it is stopped. Press Run again to change the speed or the direction.',
+    'move.softStop': 'Soft stop',
+    'move.rel': 'Move',
+    'move.relTip': 'Turns by this number of steps from here (microsteps of the current step mode). Only a stopped motor takes it.',
+    'move.minus': '− CCW',
+    'move.plus': '+ CW',
+    'move.goto': 'GoTo',
+    'move.gotoTip': 'Goes to this position. Auto takes the shorter way.',
+    'move.go': 'Go',
+    'move.speedLabel': 'Speed (step/s)',
+    'move.dirLabel': 'Direction',
+    'move.stepsLabel': 'Steps',
+    'move.positionLabel': 'Position',
+    'move.auto': 'Auto',
+    'move.cw': 'CW (forward)',
+    'move.ccw': 'CCW (reverse)',
+    'move.dirNote': 'CW is the forward direction of the board (the position goes up). Which way the shaft really turns depends on the wiring.',
+    'move.stop': 'Stop',
+    'move.softStopNote': 'slows down, then holds',
+    'move.hardStopNote': 'stops at once, then holds',
+    'move.softHiZNote': 'slows down, then switches off',
+    'move.hardHiZNote': 'switches off at once',
+    'move.aboveLimit': '{v} is above the limit ({max})',
+    'move.badLimit': 'Set a valid limit first',
+    'move.unknown': 'Not read from the board yet',
+    'move.tooFar': 'Motor {n} would move {d} steps, above the limit ({max})',
+    'move.tooFast': 'Motor {n} moves at the max speed of its speed profile ({v} step/s), above the limit ({max})',
+    'move.busy': 'Not sent: the last test run is still ending, or the board is saving.',
+
+    'refused.title': '{command} was refused ({motors})',
+    'refused.report': 'The board reported an error ({motors})',
+    'err.BrakeEngaged': 'The brake is engaged. It has to be released first (/activate 1).',
+    'err.InServoMode': 'The motor is in the servo mode. A stop command ends the servo mode.',
+    'err.CommandIgnored': 'Not possible in the current state of the motor. /move works only while the motor stands.',
+    'err.HomeSwActivating': 'The HOME switch is on, and the settings prohibit moving further in this direction.',
+    'err.LimitSwActivating': 'The LIMIT switch is on, and the settings prohibit moving further in this direction.',
+    'err.MotorNotHiZ': 'The motor has to be switched off first (HiZ).',
+    'err.MotorNotStopped': 'The motor has to be stopped first.',
+    'err.MotorIdNotMatch': 'The board does not have this motor.',
+    'err.ArgumentOutOfRange': 'A value is out of range.',
+    'err.BrakeReleaseFailed': 'The brake was not released, because the driver stays off. Is the motor power on?',
+    'err.BrakeEngagedOnHiZ': 'The driver switched itself off, so the brake was engaged. See the alarms.',
+    'err.ServoModeCancelledOnHiZ': 'The driver switched itself off, so the servo mode ended. See the alarms.',
+
+    'log.title': 'Log',
+    'log.hideReports': 'Hide reports',
+    'log.hideTip': 'Hides what the board sends by itself, such as position reports. Alarms and errors are always shown. The heartbeat and the polling of this page are never in the log.',
+    'log.copyAs': 'Copy as',
+    'log.copy': 'Copy',
+    'log.copied': 'Copied',
+    'log.copyFailed': 'Copying failed',
+    'log.clear': 'Clear',
+    'log.osc': 'OSC text',
+    'log.max': 'Max messages',
+    'log.python': 'Python',
+    'log.sent': 'sent',
+    'log.received': 'received',
   },
 };
 let uiLang = 'en';
@@ -582,20 +783,23 @@ class RxSplitter {
 // The record of the OSC messages sent and received, shared by the tabs. No view here.
 // An entry: {id, time, dir: 'tx' | 'rx', address, types, args, error}
 //   time   ms since 1970 (Date.now())      error  text, or null
-// Only the last MAX entries are kept.
+//   report: true   only on a message that nobody asked for (a position report, …)
+// Only the last MAX entries are kept; reports go first, or a fast one would push out the commands.
 class MsgLog {
   static MAX = 1000;
   constructor(max = MsgLog.MAX) { this.max = max; this.entries = []; this.nextId = 1; this.listeners = new Set(); }
-  add({ dir, address, types = '', args = [], error = null }) {
+  add({ dir, address, types = '', args = [], error = null, report = false }) {
     const entry = { id: this.nextId++, time: Date.now(), dir, address, types, args: [...args], error };
+    if (report) entry.report = true;
     this.entries.push(entry);
-    if (this.entries.length > this.max) this.entries.shift();
-    this._changed(entry);
+    let dropped = null;
+    if (this.entries.length > this.max) [dropped] = this.entries.splice(Math.max(0, this.entries.findIndex(e => e.report)), 1);
+    this._changed(entry, dropped);
     return entry;
   }
   clear() { this.entries = []; this._changed(null); }
-  onChange(f) { this.listeners.add(f); return () => this.listeners.delete(f); }     // f(entry); null: cleared
-  _changed(entry) { for (const f of this.listeners) f(entry); }
+  onChange(f) { this.listeners.add(f); return () => this.listeners.delete(f); }     // f(entry, the one that went); null: cleared
+  _changed(entry, dropped = null) { for (const f of this.listeners) f(entry, dropped); }
 }
 
 // ===== js/components/dirty.js =====
@@ -719,6 +923,110 @@ function confirmDialog(text, { ok = t('dialog.ok'), cancel = t('dialog.cancel'),
   });
 }
 
+// ===== js/components/log-view.js =====
+// A list of the messages in a MsgLog, with a filter, Clear and Copy. Any tab can have one:
+//   new LogView(element, msgLog)
+// Every view shows the same record; the filter is of the view.
+
+const LOG_ALARMS = ['/overCurrent', '/stall', '/uvlo', '/thermalStatus'];      // reports that are never hidden
+
+const logTime = ms => { const d = new Date(ms); return d.toTimeString().slice(0, 8) + '.' + String(d.getMilliseconds()).padStart(3, '0'); };
+// A float keeps a decimal point (1000.0, or 1000. for Max), so that it stays a float where the text is used.
+function logFloat(v, whole) {
+  const s = String(+v.toPrecision(7));     // a float32 has no more digits
+  return /^-?\d+$/.test(s) ? s + whole : s;
+}
+
+// The texts for Copy. OSC text: all given messages, one per line, with time and direction.
+// Max and Python: only what was sent, as messages for [udpsend] and as a python-osc script with the same pauses.
+const LOG_FORMATS = {
+  osc: entries => entries.map(e => `${logTime(e.time)} ${e.dir === 'tx' ? '>' : '<'} ` + [e.address, ...e.args.map((a, i) =>
+    e.types[i] === 's' ? JSON.stringify(a) : e.types[i] === 'f' ? logFloat(a, '.0') : a)].join(' ')).join('\n'),
+  max: entries => sentEntries(entries).map(e => [e.address, ...e.args.map((a, i) =>
+    e.types[i] === 's' ? '"' + a.replace(/(["\\])/g, '\\$1') + '"' : e.types[i] === 'f' ? logFloat(a, '.') : a)].join(' ')).join('\n'),
+  python: entries => {
+    const lines = ['import time', 'from pythonosc.udp_client import SimpleUDPClient', '',
+      'client = SimpleUDPClient("10.0.0.101", 50000)   # the address and the port of the board', ''];
+    let last = null;
+    for (const e of sentEntries(entries)) {
+      if (last !== null && e.time - last >= 10) lines.push(`time.sleep(${((e.time - last) / 1000).toFixed(2)})`);
+      last = e.time;
+      const args = e.args.map((a, i) => e.types[i] === 's' ? JSON.stringify(a) : e.types[i] === 'f' ? logFloat(a, '.0') : a);
+      lines.push(`client.send_message("${e.address}", [${args.join(', ')}])`);
+    }
+    return lines.join('\n') + '\n';
+  },
+};
+const sentEntries = entries => entries.filter(e => e.dir === 'tx' && !e.error);
+
+// navigator.clipboard is not there in every browser for file://
+async function copyText(text) {
+  try { await navigator.clipboard.writeText(text); return true; } catch (_) {}
+  const el = document.createElement('textarea');
+  el.value = text;
+  el.className = 'vh';
+  document.body.append(el);
+  el.select();
+  try { return document.execCommand('copy'); } finally { el.remove(); }
+}
+
+class LogView {
+  static n = 0;
+  constructor(el, log) {
+    this.log = log;
+    this.rows = new Map();                 // id of the entry -> its row
+    const id = 'log' + ++LogView.n;
+    el.classList.add('log');
+    el.innerHTML = `<div class="log-bar"><h2 class="cds--type-heading-02">${t('log.title')}</h2>
+      <label class="log-filter">${toggleHtml(id + '-hide', '', '', '')}<span>${t('log.hideReports')}</span></label>${tipHtml(t('log.hideTip'), t('log.hideReports'))}
+      <label class="log-as" for="${id}-as">${t('log.copyAs')}</label>
+      <span class="cds--select-input__wrapper"><select id="${id}-as" class="cds--select-input cds--select-input--sm cds--layout--size-sm">
+        <option value="osc">${t('log.osc')}</option><option value="max">${t('log.max')}</option><option value="python">${t('log.python')}</option>
+      </select>${iconHtml('chevron-down', 'cds--select__arrow')}</span>
+      <button type="button" class="log-copy ${btnClass('tertiary', 'sm')}">${t('log.copy')}</button>
+      <button type="button" class="log-clear ${btnClass('ghost', 'sm')}">${t('log.clear')}</button></div>
+      <div class="log-list mono" role="log" aria-live="off" aria-label="${t('log.title')}" tabindex="0"></div>`;
+    this.list = el.querySelector('.log-list');
+    this.hide = el.querySelector('input');
+    this.hide.checked = true;
+    this.hide.addEventListener('change', () => this.render());
+    el.querySelector('.log-clear').addEventListener('click', () => log.clear());
+    const copy = el.querySelector('.log-copy');
+    copy.addEventListener('click', async () => {
+      const ok = await copyText(LOG_FORMATS[el.querySelector('select').value](this.shown()));
+      copy.textContent = ok ? t('log.copied') : t('log.copyFailed');
+      setTimeout(() => { copy.textContent = t('log.copy'); }, 1500);
+    });
+    log.onChange((entry, dropped) => {
+      if (!entry) { this.render(); return; }
+      if (dropped) { this.rows.get(dropped.id)?.remove(); this.rows.delete(dropped.id); }
+      if (this.isShown(entry)) this.append(entry);
+    });
+    this.render();
+  }
+  isShown(e) { return !(this.hide.checked && e.report && !LOG_ALARMS.includes(e.address)); }
+  shown() { return this.log.entries.filter(e => this.isShown(e)); }
+  render() {
+    this.rows.clear();
+    this.list.replaceChildren();
+    for (const e of this.shown()) this.append(e);
+  }
+  append(e) {
+    const atEnd = this.list.scrollHeight - this.list.scrollTop - this.list.clientHeight < 30;
+    const row = document.createElement('div');
+    row.className = 'log-row' + (e.error ? ' log-error' : '');
+    const cell = (cls, text, title = '') => { const s = document.createElement('span'); s.className = cls; s.textContent = text; s.title = title; row.append(s); };
+    cell('log-time', logTime(e.time));
+    cell('log-dir', e.dir === 'tx' ? '→' : '←', e.dir === 'tx' ? t('log.sent') : t('log.received'));
+    cell('log-address', e.address);
+    cell('log-args', e.args.map((a, i) => e.types[i] === 'f' && typeof a === 'number' ? logFloat(a, '.0') : String(a)).join(' ') +
+      (e.error && e.dir === 'tx' ? '  (' + e.error + ')' : ''));
+    this.rows.set(e.id, row);
+    this.list.append(row);
+    if (atEnd) this.list.scrollTop = this.list.scrollHeight;
+  }
+}
+
 // ===== js/serial-link.js =====
 // The connection to the board: opening and closing the port, the bytes in both directions, the gate for
 // OSC frames, the heartbeat and the test-run session. The only file that touches Web Serial.
@@ -805,7 +1113,7 @@ async function _openPort(statusMsg) {
   reader = port.readable.getReader();
   writer = port.writable.getWriter();
   writer.closed.catch(() => {});
-  sentVersions.length = 0;
+  awaited.clear();
   setGate('checking');                 // not known yet for this connection
 
   runReadLoop();
@@ -830,10 +1138,10 @@ async function runReadLoop() {
     onFrame: bytes => {
       let msg;
       try { msg = OSC.decode(bytes); }
-      catch (e) { slog('frame dropped: ' + e.message); return; }
+      catch (_) { rxDiag.badMessages++; return; }
       deliverOsc(msg);
     },
-    onError: why => slog('not a frame: ' + why),
+    onError: () => { rxDiag.notFrames++; },
   });
   try {
     while (true) {
@@ -851,13 +1159,14 @@ async function runReadLoop() {
 // Firmware up to v2.3.0 runs every byte it receives as a one-letter command: `/getVersion` holds
 // 't' (testMotion(): moves all motors) and an argument or address with an 'R' reboots the board. So
 // frames are written only by sendOsc(), and only while the gate is 'ready': a `G` or `T` reply of THIS
-// connection had a firmware version of 2.4.0 or later and board.oscSerial === 1.
+// connection had a firmware version of 2.4.0 or later and an integer board.oscSerial of 1 or more (the
+// stage of the entry: a later stage keeps what the earlier ones promise).
 //   none         no connection (also from the moment it starts to close)
 //   checking     connected, no reply with a version yet
 //   unsupported  the last reply does not say that the board takes frames
 // The state is separate from `lastFw`, which every Read from Board clears for a moment.
 const OSC_MIN_FW = [2, 4];
-const gate = { state: 'none', numMotors: 0 };
+const gate = { state: 'none', numMotors: 0, product: '', hasLimit: false, hasBrake: false };
 const gateListeners = new Set();
 function onGateChange(f) { gateListeners.add(f); return () => gateListeners.delete(f); }
 function setGate(state, numMotors = 0) {
@@ -873,7 +1182,7 @@ function fwAtLeast(fw, major, minor) {
     (fw[0] > major || (fw[0] === major && fw[1] >= minor));
 }
 function hasOscEntry(board) {
-  return fwAtLeast(board.firmwareVersion, ...OSC_MIN_FW) && board.oscSerial === 1;
+  return fwAtLeast(board.firmwareVersion, ...OSC_MIN_FW) && Number.isInteger(board.oscSerial) && board.oscSerial >= 1;
 }
 
 // Every JSON line comes through here. The replies of `G` and `T` have a `board`; the others (`{`, `F`,
@@ -884,8 +1193,13 @@ function checkGate(line) {
   try { reply = JSON.parse(line); } catch (_) { return; }
   const board = reply?.board;
   if (!board || typeof board !== 'object') return;
-  if (hasOscEntry(board)) setGate('ready', board.numMotors ?? reply.motors?.length ?? 0);
-  else setGate('unsupported');
+  if (!hasOscEntry(board)) { setGate('unsupported'); return; }
+  gate.product = String(board.product ?? '');
+  if (reply.driverSettings) {            // a `G` reply has only the keys of the parts the board has
+    gate.hasLimit = 'limitSwMode' in reply.driverSettings;
+    gate.hasBrake = 'electromagnetBrakeEnable' in reply.driverSettings;
+  }
+  setGate('ready', board.numMotors ?? reply.motors?.length ?? 0);
 }
 
 // ── OSC frames: sending and receiving ────────────────────────────────────────
@@ -893,19 +1207,36 @@ const msgLog = new MsgLog();
 const oscListeners = new Set();
 function onOsc(f) { oscListeners.add(f); return () => oscListeners.delete(f); }      // f({address, types, args})
 
-// The heartbeat is a /getVersion every 250 ms; its replies would fill the log. The replies come in the
-// order of the requests, so remember for each request whether it was a heartbeat.
-const sentVersions = [];               // {t, heartbeat}
-const VERSION_REPLY_MS = 2000;         // an older request got no reply
-function isHeartbeatReply(msg) {
-  if (msg.address !== '/version') return false;
-  while (sentVersions.length && performance.now() - sentVersions[0].t > VERSION_REPLY_MS) sentVersions.shift();
-  return !!sentVersions.shift()?.heartbeat;
+// For developers: what was received and thrown away. The board may give up a frame in the middle when the
+// computer does not read (it then has no END), so a broken message is nothing to report to the user.
+const rxDiag = { badMessages: 0, notFrames: 0 };
+
+// The heartbeat and the polling (motor-monitor.js) would fill the log, so they are sent `quiet`: neither
+// the request nor its reply is logged. The replies to one kind of request come in the order of the
+// requests, so remember for each request whether it was quiet. A message nobody asked for is a report.
+const awaited = new Map();             // address of the reply -> [{t, quiet, left}]
+const REPLY_MS = 2000;                 // an older request got no reply
+const REPLY_OF = new Map(OSC_COMMANDS.commands.filter(c => c.address.startsWith('/get') && c.response.length)
+  .map(c => [c.address, c.response[0].message]));
+function awaitReply(address, args, quiet) {
+  const reply = REPLY_OF.get(address);
+  if (!reply) return;
+  if (!awaited.has(reply)) awaited.set(reply, []);
+  awaited.get(reply).push({ t: performance.now(), quiet, left: args[0] === 255 ? gate.numMotors : 1 });
+}
+function replyKind(address) {          // 'quiet', 'asked' or 'report'
+  const list = awaited.get(address) ?? [];
+  while (list.length && performance.now() - list[0].t > REPLY_MS) list.shift();
+  if (!list.length) return 'report';
+  const req = list[0];
+  if (--req.left <= 0) list.shift();
+  return req.quiet ? 'quiet' : 'asked';
 }
 
 function deliverOsc(msg) {
-  if (!isHeartbeatReply(msg))
-    msgLog.add({ dir: 'rx', ...msg, error: msg.address.startsWith('/error/') ? String(msg.args[0] ?? '') : null });
+  const error = msg.address.startsWith('/error/') ? String(msg.args[0] ?? '') : null;
+  const kind = error === null ? replyKind(msg.address) : 'asked';
+  if (kind !== 'quiet') msgLog.add({ dir: 'rx', ...msg, error, report: kind === 'report' });
   for (const f of oscListeners) f(msg);
 }
 
@@ -913,17 +1244,30 @@ function deliverOsc(msg) {
 // handed to the port, false when nothing was sent. true does not mean that the board has it (the
 // browser takes about 255 bytes ahead): see stopMotors(). Throws when the arguments do not fit the
 // types, or when the connection is lost.
-// `heartbeat`: do not queue behind a write that has not finished (it would delay a stop), do not log.
-async function sendOsc(address, types = '', args = [], { heartbeat = false } = {}) {
+// `quiet`: do not log it, nor its reply. `heartbeat`: quiet, and do not queue behind a write that has not
+// finished (it would delay a stop).
+// To move a motor use sendMotion().
+const STOP_COMMANDS = ['/softStop', '/hardStop', '/softHiZ', '/hardHiZ'];
+async function sendOsc(address, types = '', args = [], { heartbeat = false, quiet = heartbeat } = {}) {
   if (!writer || gate.state !== 'ready') return false;
   if (heartbeat && writer.desiredSize <= 0) return false;
   let frame;
   try { frame = slipEncode(OSC.encode(address, types, ...args)); }
   catch (e) { msgLog.add({ dir: 'tx', address, types, args, error: 'not sent: ' + e.message }); throw e; }
-  if (address === '/getVersion') sentVersions.push({ t: performance.now(), heartbeat });
-  if (!heartbeat) msgLog.add({ dir: 'tx', address, types, args });
+  awaitReply(address, args, quiet);
+  if (!quiet) msgLog.add({ dir: 'tx', address, types, args });
+  if (STOP_COMMANDS.includes(address)) Session.stopSent(args[0]);
   await sendBytes(frame);
   return true;
+}
+
+// The only way for the page to start a motor (args[0]: its ID, 255 = all). It starts the session if there
+// is none. false: nothing was sent, because the gate is closed, the last session is still ending, or the
+// board is about to save or reboot (it cannot take a stop while it receives and writes the settings).
+async function sendMotion(address, types, args) {
+  if (isSaving || intentionalClose || !Session.start()) return false;
+  Session.willMove(args[0]);
+  return sendOsc(address, types, args);
 }
 
 function deliverLine(line) {
@@ -979,6 +1323,7 @@ async function handleDisconnect() {
   if (!port) return;
   if (closing) return; // closeConn() (Disconnect, Reboot, a lost device) is already closing the port
   if (intentionalClose) { failWaiters(); return; } // cmdReboot() is managing the close; suppress banner, stop waiting for its reply
+  document.getElementById('dc-motors').hidden = !Session.motors.size;       // before the session is dropped
   await closeConn();
   document.getElementById('dc-banner').hidden = false;
 }
@@ -1003,7 +1348,7 @@ function failWaiters() {
 // when the board has said that they stand (or after STOP_CONFIRM_MS: then the board, which gets no more
 // heartbeats, stops them itself).
 async function disconnect() {
-  if (Session.active) await Session.end();
+  if (Session.inUse && !(await Session.end()).stopped && gate.state === 'ready') showStopFailed();
   await closeConn();
 }
 
@@ -1119,10 +1464,17 @@ if (navigator.serial) {
 const HEARTBEAT_MS = 250;
 const STOP_CONFIRM_MS = 3000;          // how long end() waits for the motors to stand
 const STOP_POLL_MS = 100;
+const BOARD_TIMEOUT_MS = 1000;         // the board stops the motors after this time without a frame
+const REFUSED_MS = 1000;               // an /error/command this long after a command still belongs to it
 
 const Session = {
   active: false,
-  motors: new Set(),                   // motor IDs this session started: what end() stops
+  // Motors this page started and that are not known to stand: ID -> {at, stopSent, before}
+  //   at        when the last motion command went out
+  //   stopSent  a stop or HiZ command followed, or the motor went HiZ: end() must not send /softStop, which
+  //             would energize a HiZ motor again
+  //   before    the entry that this motion command replaced, for refused()
+  motors: new Map(),
   sent: 0, skipped: 0,                 // heartbeats
   _worker: null,
   _ending: null,
@@ -1132,7 +1484,6 @@ const Session = {
     if (this._ending) return false;
     if (this.active) return true;
     if (gate.state !== 'ready') return false;
-    this.motors.clear();
     this.sent = this.skipped = 0;
     const url = URL.createObjectURL(new Blob([`setInterval(() => postMessage(0), ${HEARTBEAT_MS});`], { type: 'text/javascript' }));
     this._worker = new Worker(url);
@@ -1140,20 +1491,54 @@ const Session = {
     this._worker.onmessage = () => this._beat();
     this.active = true;
     this._beat();
+    Monitor.changed();
     return true;
   },
 
-  // To be called before a command that moves a motor is sent (255 = all).
-  willMove(motorID) { for (const id of motorIds(motorID)) this.motors.add(id); },
+  // There is something to end(): a heartbeat, or motors that the last end() could not confirm.
+  get inUse() { return this.active || this.motors.size > 0; },
 
-  // Stops the motors of the session, waits until the board says that they stand, then ends the
-  // heartbeat. The heartbeat goes on during the wait. -> {stopped}: false when that was not confirmed.
-  end() {
+  get ending() { return this._ending !== null; },
+
+  // To be called before a command that moves a motor is sent (255 = all). sendMotion() does it.
+  willMove(motorID) {
+    const at = performance.now();
+    for (const id of motorIds(motorID)) {
+      const old = this.motors.get(id);
+      if (old && at - old.at > REFUSED_MS) old.before = undefined;          // no endless chain
+      this.motors.set(id, { at, stopSent: false, before: old });
+    }
+    Monitor.changed();
+  },
+  stopSent(motorID) { for (const id of motorIds(motorID)) { const m = this.motors.get(id); if (m) m.stopSent = true; } },
+
+  // The board refused the last motion command to this motor: it is not ours if it was not before. (A
+  // motor in the servo mode belongs to another host, and a /softStop would end its servo mode.)
+  refused(id) {
+    const m = this.motors.get(id);
+    if (!m || performance.now() - m.at > REFUSED_MS) return;
+    if (m.before) this.motors.set(id, m.before); else this.motors.delete(id);
+    Monitor.changed();
+  },
+
+  // Stops the motors of the session, waits until the board says that they stand (and `others`, which are
+  // not sent a stop), then ends the heartbeat. The heartbeat goes on during the wait.
+  // -> {stopped}: false when that was not confirmed. The motors then stay in the list, so that the next
+  // save or reboot asks again, and the page is silent for a moment, so that the board stops them itself.
+  end({ others = [] } = {}) {
     this._ending ??= (async () => {
+      const was = new Map([...this.motors].map(([id, m]) => [id, { ...m }]));
       let stopped = false;
-      try { stopped = await stopMotors([...this.motors]); }
-      catch (e) { slog('session: stop failed: ' + e.message); }
-      finally { this.drop(); this._ending = null; }
+      try {
+        stopped = await stopMotors([...new Set([...was.keys(), ...others])],
+          { send: [...was].filter(([, m]) => !m.stopSent).map(([id]) => id) });
+      } catch (e) { slog('session: stop failed: ' + e.message); }
+      finally {
+        this.drop();
+        this._ending = null;
+        if (!stopped && gate.state === 'ready') { this.motors = was; Monitor.pause(BOARD_TIMEOUT_MS + 500); }
+        Monitor.changed();
+      }
       return { stopped };
     })();
     return this._ending;
@@ -1165,6 +1550,7 @@ const Session = {
     this._worker = null;
     this.active = false;
     this.motors.clear();
+    Monitor.changed();
   },
 
   async _beat() {
@@ -1180,11 +1566,11 @@ function motorIds(motorID) {
 // MOT_STATUS (bits 5-6) of the STATUS register, the same place in the L6470 and the PowerSTEP01: 0 = stopped.
 function isStandingStatus(status) { return ((status >> 5) & 3) === 0; }
 
-// Sends /softStop to the motors and waits for the board to say that they stand. A write that finished
+// Sends /softStop to the motors (only to those in `send`) and waits for the board to say that they stand. A write that finished
 // proves nothing (it may still be in the browser), so ask with /getStatus until each motor has answered
 // "stopped" twice in a row: the first answer can be the one to a request from before the stop.
 // true: all stand. false: not confirmed in `timeout` ms, or the connection was lost.
-async function stopMotors(ids, { timeout = STOP_CONFIRM_MS } = {}) {
+async function stopMotors(ids, { timeout = STOP_CONFIRM_MS, send = ids } = {}) {
   const left = new Map(ids.map(id => [id, 0]));
   if (!left.size) return true;
   const off = onOsc(({ address, args: [id, status] }) => {
@@ -1193,10 +1579,10 @@ async function stopMotors(ids, { timeout = STOP_CONFIRM_MS } = {}) {
     n >= 2 ? left.delete(id) : left.set(id, n);
   });
   const work = (async () => {
-    for (const id of ids) if (!await sendOsc('/softStop', 'i', [id])) return;
+    for (const id of send) if (!await sendOsc('/softStop', 'i', [id])) return;
     const end = performance.now() + timeout;
     while (left.size && performance.now() < end) {
-      for (const id of [...left.keys()]) if (!await sendOsc('/getStatus', 'i', [id])) return;
+      for (const id of [...left.keys()]) if (!await sendOsc('/getStatus', 'i', [id], { quiet: true })) return;
       await new Promise(res => setTimeout(res, STOP_POLL_MS));
     }
   })();
@@ -1205,6 +1591,127 @@ async function stopMotors(ids, { timeout = STOP_CONFIRM_MS } = {}) {
   finally { off(); }
   return left.size === 0;
 }
+
+// ===== js/motor-monitor.js =====
+// What the motors of the board do: polled, for the Test run tab and for the "Motors running" tag.
+//
+// Requests per poll (none of them, nor their replies, is logged):
+//   /getStatusList                         all motors in one message
+//   /getPositionList, /getSpeed n          only while the Test run tab is shown
+//   /getLimitSw n, /getBrakeStatus n       the same, every 5th poll, where the board has them
+//   /getSpeedProfile 255, /getMicrostepMode 255    the same, every 20th poll: for the limits of the test run
+// Time between polls: 100 ms while the Test run tab is shown; 500 ms in another tab and 1000 ms with the page
+// in the background, both only while there are motors of the session. No poll while the last one is
+// unanswered (for up to 1 s), while something waits to be written, and during a save.
+
+const isL6470Board = () => /^STEP[82]00/.test(gate.product);
+
+// The STATUS register. The two drivers differ above bit 7 (data sheets: L6470 9.1.22, powerSTEP01 11.1.28).
+// UVLO, OCD, stall (and in the L6470 the thermal bits) are active low. thermal: 0 normal, 1 warning,
+// 2 bridge shutdown, 3 device shutdown, as in /thermalStatus.
+function decodeStatus(s, l6470) {
+  return {
+    hiz: !!(s & 1), busy: !(s & 2), home: !!(s & 4), forward: !!(s & 0x10), motion: (s >> 5) & 3,
+    uvlo: !(s & 0x200),
+    ocd: !(s & (l6470 ? 0x1000 : 0x2000)),
+    thermal: l6470 ? (~s >> 10) & 3 : (s >> 11) & 3,
+    stall: l6470 ? (s & 0x6000) !== 0x6000 : (s & 0xC000) !== 0xC000,
+  };
+}
+
+const POLL_MS = 100, POLL_OTHER_TAB_MS = 500, POLL_HIDDEN_MS = 1000;
+const STALE_MS = 2500;                 // older values are not shown
+
+const Monitor = {
+  // One per motor: {statusAt, status (decoded), raw, position, positionAt, speed, limit, brake, profile, stepMode, ocd, stall}
+  // ocd, stall: seen since the last motion command. The driver holds these flags only until the firmware reads them,
+  // every 5 ms, so a poll can miss one: /overCurrent and /stall (if the settings enable them) count too.
+  motors: [],
+  selected: 0,                         // the motor whose details are asked for; 0: none
+  listeners: new Set(),
+  _last: 0, _waiting: 0, _pausedUntil: 0, _n: 0,
+
+  onChange(f) { this.listeners.add(f); return () => this.listeners.delete(f); },
+  changed() { for (const f of this.listeners) f(); },
+  reset() {
+    this.motors = Array.from({ length: gate.numMotors }, () => ({ statusAt: -Infinity, positionAt: -Infinity }));
+    this._waiting = this._n = 0;
+    this.changed();
+  },
+  pause(ms) { this._pausedUntil = performance.now() + ms; },
+  fresh(id) { return performance.now() - (this.motors[id - 1]?.statusAt ?? -Infinity) < STALE_MS; },
+  clearAlarms(id) { const m = this.motors[id - 1]; if (m) m.ocd = m.stall = false; this.changed(); },
+
+  tick() {
+    const now = performance.now();
+    if (gate.state !== 'ready' || (isSaving && !Session.ending) || intentionalClose || now < this._pausedUntil) return;
+    const shown = !document.hidden && !document.getElementById('pane-testrun').hidden;
+    if (!shown && !Session.motors.size) return;
+    if (now - this._last < (shown ? POLL_MS : document.hidden ? POLL_HIDDEN_MS : POLL_OTHER_TAB_MS) - 20) return;
+    if (this._waiting && now - this._waiting < 1000) return;
+    if (!writer || writer.desiredSize <= 0) return;
+    this._last = this._waiting = now;
+    const ask = (address, ...args) => sendOsc(address, 'i'.repeat(args.length), args, { quiet: true }).catch(() => {});
+    ask('/getStatusList');
+    if (!shown) return;
+    ask('/getPositionList');
+    const n = this._n++, id = this.selected;
+    if (id) {
+      ask('/getSpeed', id);
+      if (n % 5 === 0 && gate.hasLimit) ask('/getLimitSw', id);
+      if (n % 5 === 0 && gate.hasBrake) ask('/getBrakeStatus', id);
+    }
+    if (n % 20 === 0) { ask('/getSpeedProfile', 255); ask('/getMicrostepMode', 255); }
+  },
+
+  receive({ address, args }) {
+    const now = performance.now();
+    const one = (key, value) => { const m = this.motors[args[0] - 1]; if (m) m[key] = value; };
+    switch (address) {
+      case '/statusList':
+        this._waiting = 0;
+        this.motors.forEach((m, i) => {
+          if (args[i] === undefined) return;
+          m.raw = args[i];
+          m.status = decodeStatus(args[i], isL6470Board());
+          m.statusAt = now;
+          m.ocd ||= m.status.ocd;
+          m.stall ||= m.status.stall;
+          // HiZ by itself (overcurrent, …), or after a HiZ command of another host
+          const mine = Session.motors.get(i + 1);
+          if (mine && m.status.hiz && now - mine.at > 300) mine.stopSent = true;
+        });
+        break;
+      case '/positionList': this.motors.forEach((m, i) => { if (args[i] !== undefined) { m.position = args[i]; m.positionAt = now; } }); break;
+      case '/speed': one('speed', args[1]); break;
+      case '/limitSw': one('limit', args[1] === 1); break;
+      case '/brakeStatus': one('brake', args[1]); break;
+      case '/speedProfile': one('profile', { acc: args[1], dec: args[2], maxSpeed: args[3] }); break;
+      case '/microstepMode': one('stepMode', args[1]); break;
+      case '/overCurrent': one('ocd', true); break;
+      case '/stall': one('stall', true); break;
+      case '/error/command': if (REFUSALS.includes(args[0])) Session.refused(args[1]); return;
+      default: return;
+    }
+    this.changed();
+  },
+};
+// The errors that mean "not carried out, and the motor was not started by it". Not CommandIgnored: the board takes
+// a motor that is already turning over from the other host when a /move to it is ignored.
+const REFUSALS = ['BrakeEngaged', 'InServoMode', 'HomeSwActivating', 'LimitSwActivating', 'MotorIdNotMatch', 'ArgumentOutOfRange'];
+
+// A motor of the session turns, or was told to and there is no status since then.
+function sessionMoves() {
+  for (const [id, { at }] of Session.motors) {
+    const m = Monitor.motors[id - 1];
+    if (!m?.status || m.statusAt < at + 50 || !isStandingStatus(m.raw)) return true;
+  }
+  return false;
+}
+
+onOsc(m => Monitor.receive(m));
+onGateChange(() => Monitor.reset());
+setInterval(() => Monitor.tick(), POLL_MS / 2);
 
 // ===== js/tab-config.js =====
 // The Config tab: the form, the configuration as JSON, the commands G / T / { / F / R, files, status.
@@ -1331,10 +1838,8 @@ const SAVE_ERROR_HINTS = {
 };
 
 async function cmdSaveConfig() {
-  if (!writer) return;
-  isSaving = true;
-  let jsonSent = false;
-  lineQ = []; // discard stale responses (e.g. {"result":"ok"} from a prior rebootBoard())
+  if (!writer || isSaving) return;
+  let jsonSent = false, saving = false;
   try {
     const cfg = assembleConfig();
     if (!cfg) return;
@@ -1353,6 +1858,20 @@ async function cmdSaveConfig() {
       setStatus('Save failed');
       return;
     }
+    // From here on no motion command goes out (sendMotion()); the motors of a test run have to stand.
+    if (sessionMoves() && !await confirmDialog(t('save.running'), { ok: t('save.stop') })) return;
+    if (isSaving) return;
+    isSaving = saving = true;
+    if (Session.inUse) {
+      setStatus(t('stop.waiting'));
+      const { stopped } = await Session.end();
+      if (!stopped) {
+        if (gate.state === 'ready') showStopFailed();
+        setStatus('Save failed');
+        return;
+      }
+    }
+    lineQ = []; // discard stale responses (e.g. {"result":"ok"} from a prior rebootBoard())
     setStatus('Saving…');
     const saved = configDirty.values();     // the form may be changed while the board saves
 
@@ -1408,7 +1927,7 @@ async function cmdSaveConfig() {
       setStatus('Save failed');
     } else showErr('Save error: ' + e.message);
   } finally {
-    isSaving = false;
+    if (saving) isSaving = false;
   }
 }
 
@@ -1422,7 +1941,14 @@ async function askReboot(text) {
 async function cmdReboot() {
   // Set the flag before closing so handleDisconnect() (fired by the reader cancel inside
   // closeConn) knows not to show the unexpected-disconnect banner.
-  if (Session.active) await Session.end();
+  if (Session.inUse) {
+    setStatus(t('stop.waiting'));
+    if (!(await Session.end()).stopped) {
+      if (gate.state === 'ready') showStopFailed();
+      setStatus('The board was not rebooted.');
+      return;
+    }
+  }
   intentionalClose = true;
   try {
     await send('R');
@@ -2304,11 +2830,468 @@ function updateStatusPanel(s) {
   document.getElementById('rt-motors').innerHTML = tbl;
 }
 
-// ===== js/tab-testrun.js =====
-// The Test run tab. Only the state of the gate so far; the controls go into #testrun-body.
-function renderTestrun() {
-  renderGate(document.getElementById('testrun-gate'), document.getElementById('testrun-body'));
+// ===== js/stop-bar.js =====
+// The buttons that stop all motors, in the header of every tab, and the Space key. Shown while the gate is open.
+
+const ALL = 255;
+const allMotors = () => Array.from({ length: gate.numMotors }, (_, i) => i + 1);
+
+function renderStopBar() {
+  const bar = document.getElementById('stop-bar');
+  if (!bar.childElementCount) {
+    bar.innerHTML =
+      `<span id="running-tag" class="cds--tag tag-warn" role="status" hidden>${t('stop.running')}</span>` +
+      `<button type="button" id="btn-estop" class="${btnClass('danger')}" title="${escAttr(t('stop.estopTip'))}">${t('stop.estop')}</button>` +
+      `<button type="button" id="btn-soft-stop-all" class="${btnClass('tertiary', 'sm')}" title="${escAttr(t('stop.softTip'))}">${t('stop.softAll')}</button>` +
+      `<button type="button" id="btn-hard-hiz-all" class="${btnClass('tertiary', 'sm')}" title="${escAttr(t('stop.hizTip'))}">${t('stop.hizAll')}</button>`;
+    // The header stays at the top while the page scrolls: what is under it must know its height.
+    const header = document.getElementById('app-header');
+    new ResizeObserver(() => document.documentElement.style.setProperty('--header-height', header.offsetHeight + 'px')).observe(header);
+    document.getElementById('btn-estop').addEventListener('click', emergencyStop);
+    document.getElementById('btn-soft-stop-all').addEventListener('click', () => stopCommand('/softStop', ALL));
+    document.getElementById('btn-hard-hiz-all').addEventListener('click', () => stopCommand('/hardHiZ', ALL));
+  }
+  bar.hidden = gate.state !== 'ready';
+  renderRunning();
 }
+function renderRunning() {
+  const tag = document.getElementById('running-tag');
+  if (tag) tag.hidden = !sessionMoves();
+}
+
+function stopCommand(address, motorID) {
+  Jog.forget(motorID);
+  return sendOsc(address, 'i', [motorID]).catch(e => slog(address + ': ' + e.message));
+}
+
+// /hardStop to all motors, also those of other hosts, before anything else; then ask until all of them stand.
+// Ends the session.
+async function emergencyStop() {
+  const sent = stopCommand('/hardStop', ALL);
+  if (!await sent) return;
+  setStatus(t('stop.waiting'));
+  const { stopped } = await Session.end({ others: allMotors() });
+  if (stopped) { hideStopFailed(); setStatus(t('stop.done')); }
+  else if (gate.state === 'ready') { showStopFailed(); setStatus(t('stop.notDone')); }
+}
+
+// Stays until it is closed, or until a later stop is confirmed.
+function showStopFailed() {
+  const el = document.getElementById('stop-failed');
+  el.querySelector('.cds--inline-notification__title').textContent = t('stop.failedTitle');
+  el.querySelector('.cds--inline-notification__subtitle').textContent = t('stop.failed');
+  el.hidden = false;
+}
+function hideStopFailed() { document.getElementById('stop-failed').hidden = true; }
+
+// Space = emergency stop, except
+//   - while typing (a field, a list) has the focus;
+//   - on a Jog button, where holding Space jogs (but not while the mouse holds the button);
+//   - on a control outside the Test run tab while no motor of this page is running: there it works as usual.
+// In the Test run tab Space never presses a button: after a click on Run the focus is on Run, and a second
+// Space after an emergency stop would start the motor again. Enter presses it.
+let spaceStopped = -Infinity;          // time of the last stop by Space; for 1 s Space does nothing else than stop
+function isSpaceForStop(e) {
+  if ((e.code !== 'Space' && e.key !== ' ') || e.ctrlKey || e.altKey || e.metaKey || gate.state !== 'ready') return false;
+  const el = e.target instanceof Element ? e.target : document.body;
+  if (el.closest('input, select, textarea, [contenteditable]')) return false;
+  if (el.closest('.jog') && Jog.by !== 'pointer') return false;
+  if (performance.now() - spaceStopped < 1000) return true;
+  return !el.closest('button, a, summary') || !!el.closest('#pane-testrun, #stop-bar') || Session.motors.size > 0;
+}
+document.addEventListener('keydown', e => {
+  if (!isSpaceForStop(e)) return;
+  e.preventDefault();
+  e.stopPropagation();
+  spaceStopped = performance.now();
+  if (!e.repeat) emergencyStop();
+}, true);
+document.addEventListener('keyup', e => {      // Firefox presses a button at the key-up
+  if (e.key === ' ' && performance.now() - spaceStopped < 1000) { e.preventDefault(); e.stopPropagation(); }
+}, true);
+
+// ===== js/tab-testrun.js =====
+// The Test run tab: one motor (or all) is chosen at the left; its state and the motion commands are at the right.
+// Everything that moves a motor goes through startMotion().
+
+let runTarget = 1;                     // the motor of the panel, or ALL
+let limitsEdited = false, moveEdited = false;            // else they follow the step mode of the board
+let refusal = null;                    // the notification on the screen: {command, error, ids, t}
+const lastCommand = new Map();         // motor ID -> {address, t}: the command that an /error/command belongs to
+
+const oscArg = (address, name) => OSC_COMMANDS.commands.find(c => c.address === address).args.find(a => a.name === name);
+const SPEED_MAX = oscArg('/run', 'speed').range[1];
+const [POSITION_MIN, POSITION_MAX] = oscArg('/goTo', 'position').range;
+const POSITIONS = POSITION_MAX - POSITION_MIN + 1;       // the position register is a ring
+const MOVE_MAX = 4194303;              // /move: the driver library cuts longer moves (its text in the spec; it has no range)
+
+// The default limits: the default maximum speed of the board, and one turn of a motor with 200 steps in the step
+// mode of the motors (the coarsest, if they differ): 25600 with 1/128, the default of the board.
+const DEFAULT_LIMIT_SPEED = oscArg('/setMaxSpeed', 'maxSpeed').default;
+const STEPS_PER_TURN = 200;
+function defaultLimitMove() {
+  const modes = Monitor.motors.map(m => m.stepMode).filter(Number.isInteger);
+  return STEPS_PER_TURN << (modes.length ? Math.min(...modes) : 0);
+}
+// MAX_SPEED of the driver has steps of 15.26 step/s, so 650 is read back as 656 or so.
+const MAX_SPEED_LSB = 15.26;
+
+// ── The page ─────────────────────────────────────────────────────────────────
+const runField = (id, label, value, attrs = '') => `<div class="run-fld"><label for="${id}" class="cds--label">${label}</label>
+  <input type="number" id="${id}" class="cds--text-input cds--text-input--sm cds--layout--size-sm mono" value="${value}" ${attrs} aria-describedby="${id}-err">
+  <div class="fld-err" id="${id}-err" role="alert"></div></div>`;
+const runSelect = (id, label, options) => `<div class="run-fld"><label for="${id}" class="cds--label">${label}</label>
+  <span class="cds--select-input__wrapper"><select id="${id}" class="cds--select-input cds--select-input--sm cds--layout--size-sm">${
+    options.map(([v, text]) => `<option value="${v}">${text}</option>`).join('')}</select>${iconHtml('chevron-down', 'cds--select__arrow')}</span></div>`;
+const runButton = (id, text, kind = 'tertiary', more = '') => `<button type="button" id="${id}" class="${btnClass(kind, 'sm')}" ${more}>${text}</button>`;
+const runRow = (title, tip, inner) => `<div class="run-row" role="group" aria-label="${title}"><h3 class="cds--type-heading-01">${title}${tipHtml(tip, title)}</h3><div class="run-ctl">${inner}</div></div>`;
+
+const STATUS_FIELDS = [
+  ['state', () => t('run.state')], ['position', () => t('run.position')], ['speed', () => t('run.speed')], ['alarms', () => t('run.alarms')],
+  ['home', () => t('run.home')], ['limit', () => t('run.limit')], ['brake', () => t('run.brake')], ['profile', () => t('run.profile')],
+];
+const STOP_BUTTONS = [
+  ['softStop', () => t('move.softStopNote')], ['hardStop', () => t('move.hardStopNote')],
+  ['softHiZ', () => t('move.softHiZNote')], ['hardHiZ', () => t('move.hardHiZNote')],
+];
+const DIRECTIONS = () => [['1', t('move.cw')], ['0', t('move.ccw')]];
+
+function buildTestrun() {
+  document.getElementById('testrun-body').innerHTML = `
+  <div class="run-top">
+    <section class="run-limits" aria-label="${t('run.limits')}">
+      <h2 class="cds--type-heading-02">${t('run.limits')}${tipHtml(t('run.limitTip'), t('run.limits'))}</h2>
+      ${runField('lim-speed', t('run.limitSpeed'), DEFAULT_LIMIT_SPEED)}
+      ${runField('lim-move', t('run.limitMove'), defaultLimitMove())}
+    </section>
+    <div class="run-session"><span id="run-session-text"></span>${runButton('btn-end-session', t('run.endSession'), 'ghost')}</div>
+  </div>
+  <div class="run-main">
+    <div id="run-list" role="group" aria-label="${t('run.motors')}"></div>
+    <div id="run-panel">
+      <div id="run-refused" class="note cds--inline-notification cds--inline-notification--low-contrast cds--inline-notification--error" role="alert" hidden>
+        <div class="cds--inline-notification__details">
+          <svg class="cds--inline-notification__icon" aria-hidden="true" width="20" height="20"><use href="#i-error"/></svg>
+          <div class="cds--inline-notification__text-wrapper"><div class="cds--inline-notification__title"></div><div class="cds--inline-notification__subtitle"></div></div>
+        </div>
+        <button type="button" class="cds--inline-notification__close-button" aria-label="Dismiss" title="Dismiss">${iconHtml('close', 'cds--inline-notification__close-icon')}</button>
+      </div>
+      <h2 class="cds--type-heading-03" id="run-title"></h2>
+      <section aria-label="${t('run.status')}">
+        <dl class="run-status">${STATUS_FIELDS.map(([k, label]) => `<div data-status="${k}"><dt>${label()}</dt><dd id="st-${k}"></dd></div>`).join('')}</dl>
+        ${runButton('btn-clear-alarms', t('run.clear'), 'ghost', 'hidden')}
+      </section>
+      <section aria-labelledby="run-move-title">
+        <h2 class="cds--type-heading-02" id="run-move-title">${t('move.title')}</h2>
+        ${runRow(t('move.jog'), t('move.jogTip'),
+          runButton('btn-jog-ccw', t('move.jogCcw'), 'primary', `data-dir="-1" aria-label="${t('move.jogCcwName')}"`).replace('class="', 'class="jog ') +
+          runField('jog-speed', t('move.speedLabel'), 200) +
+          runButton('btn-jog-cw', t('move.jogCw'), 'primary', `data-dir="1" aria-label="${t('move.jogCwName')}"`).replace('class="', 'class="jog ') +
+          `<span id="jog-note" class="run-note" hidden>${t('move.jogNotAll')}</span>`)}
+        ${runRow(t('move.run'), t('move.runTip'), runField('run-speed', t('move.speedLabel'), 200) + runSelect('run-dir', t('move.dirLabel'), DIRECTIONS()) +
+          runButton('btn-run', t('move.run'), 'primary') + runButton('btn-run-stop', t('move.softStop'), 'secondary'))}
+        ${runRow(t('move.rel'), t('move.relTip'), runField('move-steps', t('move.stepsLabel'), 25) +
+          runButton('btn-move-minus', t('move.minus'), 'primary') + runButton('btn-move-plus', t('move.plus'), 'primary'))}
+        ${runRow(t('move.goto'), t('move.gotoTip'), runField('goto-pos', t('move.positionLabel'), 0) + runSelect('goto-dir', t('move.dirLabel'), [['auto', t('move.auto')], ...DIRECTIONS()]) +
+          runButton('btn-goto', t('move.go'), 'primary'))}
+        ${runRow(t('move.stop'), '', STOP_BUTTONS.map(([c, note]) => `<div class="run-stop">${runButton('btn-' + c, c, 'secondary')}<span class="run-note">${note()}</span></div>`).join(''))}
+        <p class="run-note">${t('move.dirNote')}</p>
+      </section>
+    </div>
+  </div>
+  <section id="testrun-log" aria-label="${t('log.title')}"></section>`;
+  new LogView(byId('testrun-log'), msgLog);
+
+  const on = (id, f) => byId(id).addEventListener('click', f);
+  on('btn-end-session', async () => {
+    setStatus(t('stop.waiting'));
+    const { stopped } = await Session.end();
+    if (stopped) { hideStopFailed(); setStatus(t('stop.done')); }
+    else if (gate.state === 'ready') { showStopFailed(); setStatus(t('stop.notDone')); }
+  });
+  on('btn-clear-alarms', () => Monitor.clearAlarms(runTarget));
+  byId('run-refused').querySelector('button').addEventListener('click', clearRefusal);
+  on('btn-run', () => { const v = speedOf('run-speed'); if (v !== null) startMotion('/run', 'if', byId('run-dir').value === '1' ? v : -v); });
+  on('btn-run-stop', () => stopCommand('/softStop', runTarget));
+  on('btn-move-minus', () => moveBy(-1));
+  on('btn-move-plus', () => moveBy(1));
+  on('btn-goto', goTo);
+  for (const [c] of STOP_BUTTONS) on('btn-' + c, () => stopCommand('/' + c, runTarget));
+  byId('run-list').addEventListener('click', e => { const row = e.target.closest('.mot-row'); if (row) selectMotor(+row.dataset.id); });
+  for (const input of document.querySelectorAll('#testrun-body input[type=number]')) input.addEventListener('input', () => {
+    if (input.id.startsWith('lim-')) limitsEdited = true;
+    if (input.id === 'move-steps') moveEdited = true;
+    checkFields();
+  });
+  for (const b of document.querySelectorAll('.jog')) Jog.wire(b);
+}
+const byId = id => document.getElementById(id);
+
+// Called when the gate changes: another board, or none.
+let shownGate = null;
+function renderTestrun() {
+  if (!byId('testrun-body').childElementCount) buildTestrun();
+  renderGate(byId('testrun-gate'), byId('testrun-body'));
+  if (gate.state !== 'ready') Jog.forget(ALL);
+  if (gate.state === 'ready' && shownGate !== 'ready') {
+    limitsEdited = moveEdited = false;
+    lastCommand.clear();
+    clearRefusal();
+    byId('run-list').innerHTML = [...allMotors(), ALL].map(id => `<button type="button" class="mot-row" data-id="${id}">
+      <span class="mot-name">${id === ALL ? t('run.all') : t('run.motor', { n: id })}</span><span class="mot-state"></span><span class="mot-pos mono"></span></button>`).join('');
+    byId('lim-speed').value = DEFAULT_LIMIT_SPEED;
+    selectMotor(1);
+  }
+  shownGate = gate.state;
+  updateTestrun();
+}
+
+function selectMotor(id) {
+  Jog.stop();
+  runTarget = id;
+  Monitor.selected = id === ALL ? 0 : id;
+  Monitor._n = 0;                          // ask for the slow values at once
+  for (const row of document.querySelectorAll('.mot-row')) row.setAttribute('aria-pressed', +row.dataset.id === id);
+  setText(byId('run-title'), id === ALL ? t('run.allMotors') : t('run.motor', { n: id }));
+  for (const b of document.querySelectorAll('.jog')) b.disabled = id === ALL;
+  byId('jog-speed').disabled = id === ALL;
+  byId('jog-note').hidden = id !== ALL;
+  clearRefusal();
+  checkFields();
+  updateTestrun();
+}
+
+// ── State of the motors ──────────────────────────────────────────────────────
+function setText(el, text) { if (el.textContent !== text) el.textContent = text; }
+const num = v => v.toLocaleString('en-US');
+
+const THERMAL = [null, () => t('alarm.thermal1'), () => t('alarm.thermal2'), () => t('alarm.thermal3')];
+function alarmsOf(m) {
+  return [m.ocd && t('alarm.ocd'), m.status.uvlo && t('alarm.uvlo'), THERMAL[m.status.thermal]?.(), m.stall && t('alarm.stall')].filter(Boolean);
+}
+const MOTION = [() => t('state.stopped'), () => t('state.acc'), () => t('state.dec'), () => t('state.const')];
+const BRAKE = { '-1': () => t('brake.disabled'), 0: () => t('brake.engaged'), 1: () => t('brake.releasing'), 2: () => t('brake.released'),
+  3: () => t('brake.stopping'), 4: () => t('brake.engaging'), 5: () => t('brake.free') };
+
+function rowState(m) {                 // [text, colour of the tag]
+  if (m.status.motion) return [t('state.running'), 'tag-warn'];
+  return m.status.hiz ? [t('state.hiz'), 'cds--tag--gray'] : [t('state.stopped'), 'cds--tag--green'];
+}
+
+function updateTestrun() {
+  if (gate.state !== 'ready' || byId('pane-testrun').hidden) return;
+  const turn = defaultLimitMove();
+  if (!limitsEdited && byId('lim-move').value !== String(turn)) {
+    byId('lim-move').value = turn;
+    if (!moveEdited) byId('move-steps').value = turn / 8;
+    checkFields();
+  }
+  for (const row of document.querySelectorAll('.mot-row')) {
+    const id = +row.dataset.id, m = Monitor.motors[id - 1];
+    if (id === ALL) continue;
+    const known = Monitor.fresh(id) && m.status;
+    const tags = known ? [rowState(m), ...(alarmsOf(m).length ? [[t('run.alarm'), 'cds--tag--red']] : [])] : [['—', 'cds--tag--gray']];
+    const html = tags.map(([text, cls]) => `<span class="cds--tag cds--tag--sm cds--layout--size-sm ${cls}">${text}</span>`).join('');
+    const state = row.querySelector('.mot-state');
+    if (state.dataset.html !== html) { state.innerHTML = html; state.dataset.html = html; }
+    setText(row.querySelector('.mot-pos'), known && m.position !== undefined ? num(m.position) : '—');
+  }
+  updateStatus();
+  setText(byId('run-session-text'), Session.active ? t('run.session') : Session.inUse ? t('stop.failedTitle') : t('run.sessionOff'));
+  byId('btn-end-session').disabled = !Session.inUse;
+}
+
+function updateStatus() {
+  const all = runTarget === ALL, m = Monitor.motors[runTarget - 1];
+  const known = !all && Monitor.fresh(runTarget) && m.status;
+  for (const el of document.querySelectorAll('[data-status]')) {
+    const k = el.dataset.status;
+    el.hidden = (all && k !== 'state' && k !== 'alarms') || (k === 'limit' && !gate.hasLimit) || (k === 'brake' && !gate.hasBrake);
+  }
+  const show = (k, text) => setText(byId('st-' + k), text ?? '—');
+  if (all) {
+    const ms = Monitor.motors.filter((x, i) => Monitor.fresh(i + 1) && x.status);
+    const running = ms.filter(x => x.status.motion).length, hiz = ms.filter(x => !x.status.motion && x.status.hiz).length;
+    show('state', ms.length ? t('run.summary', { running, hiz, stopped: ms.length - running - hiz }) : null);
+    const bad = Monitor.motors.flatMap((x, i) => ms.includes(x) && alarmsOf(x).length ? [t('run.motor', { n: i + 1 }) + ': ' + alarmsOf(x).join(', ')] : []);
+    show('alarms', bad.join('; ') || t('run.none'));
+    byId('st-alarms').classList.toggle('is-alarm', bad.length > 0);
+    byId('btn-clear-alarms').hidden = true;
+    return;
+  }
+  const alarms = known ? alarmsOf(m) : [];
+  show('state', known ? (m.status.motion ? MOTION[m.status.motion]() : rowState(m)[0]) : null);
+  show('position', known && m.position !== undefined ? num(m.position) : null);
+  show('speed', known && m.speed !== undefined ? m.speed.toFixed(1) + ' step/s' : null);
+  show('alarms', known ? alarms.join(', ') || t('run.none') : null);
+  byId('st-alarms').classList.toggle('is-alarm', alarms.length > 0);
+  byId('btn-clear-alarms').hidden = !(known && (m.ocd || m.stall));
+  show('home', known ? (m.status.home ? t('run.on') : t('run.off')) : null);
+  show('limit', known && m.limit !== undefined ? (m.limit ? t('run.on') : t('run.off')) : null);
+  show('brake', known ? BRAKE[m.brake]?.() : null);
+  show('profile', known && m.profile ? t('run.profileValue', { max: Math.round(m.profile.maxSpeed), acc: Math.round(m.profile.acc), dec: Math.round(m.profile.dec) }) : null);
+}
+
+// ── Fields and limits ────────────────────────────────────────────────────────
+function setProblem(id, problem) {
+  const el = byId(id);
+  if (problem) el.setAttribute('aria-invalid', 'true'); else el.removeAttribute('aria-invalid');
+  setText(byId(id + '-err'), problem);
+  return !problem;
+}
+const limitProblem = { 'lim-speed': raw => numberProblem(raw, 1, SPEED_MAX, false), 'lim-move': raw => numberProblem(raw, 1, MOVE_MAX, true) };
+function limitOf(id) { const raw = byId(id).value; return limitProblem[id](raw) ? null : Number(raw); }
+
+function valueProblem(raw, max, int, limitId) {
+  const wrong = numberProblem(raw, 1, max, int);
+  if (wrong) return wrong;
+  const limit = limitOf(limitId);
+  return limit === null ? t('move.badLimit') : Number(raw) > limit ? t('move.aboveLimit', { v: raw.trim(), max: limit }) : '';
+}
+const FIELD_PROBLEM = {
+  'lim-speed': limitProblem['lim-speed'], 'lim-move': limitProblem['lim-move'],
+  'jog-speed': raw => valueProblem(raw, SPEED_MAX, false, 'lim-speed'),
+  'run-speed': raw => valueProblem(raw, SPEED_MAX, false, 'lim-speed'),
+  'move-steps': raw => valueProblem(raw, MOVE_MAX, true, 'lim-move'),
+  'goto-pos': raw => numberProblem(raw, POSITION_MIN, POSITION_MAX, true),
+};
+// The value of a field, or null: then the field says what is wrong, and nothing may be sent.
+function readField(id) {
+  const raw = byId(id).value;
+  if (setProblem(id, FIELD_PROBLEM[id](raw))) return Number(raw);
+  byId(id).focus();
+  return null;
+}
+function checkFields() { for (const id in FIELD_PROBLEM) setProblem(id, FIELD_PROBLEM[id](byId(id).value)); }
+const speedOf = readField;
+
+// ── Motion commands ──────────────────────────────────────────────────────────
+const targets = () => runTarget === ALL ? allMotors() : [runTarget];
+
+function startMotion(address, types, ...args) {
+  clearRefusal();
+  for (const id of targets()) Monitor.clearAlarms(id);
+  return sendMotion(address, types, [runTarget, ...args]).then(sent => { if (!sent) setStatus(t('move.busy')); return sent; },
+    e => { slog(address + ': ' + e.message); return false; });
+}
+
+// /move and /goTo turn at the maximum speed of the speed profile of the motor.
+function profileProblem() {
+  const max = limitOf('lim-speed');
+  if (max === null) return t('move.badLimit');
+  for (const n of targets()) {
+    const profile = Monitor.motors[n - 1]?.profile;
+    if (!profile) return t('move.unknown');
+    if (profile.maxSpeed > max + MAX_SPEED_LSB) return t('move.tooFast', { n, v: Math.round(profile.maxSpeed), max });
+  }
+  return '';
+}
+
+function moveBy(sign) {
+  const steps = readField('move-steps');
+  if (steps !== null && setProblem('move-steps', profileProblem())) startMotion('/move', 'ii', sign * steps);
+}
+
+// The way from `from` to `to` on the ring of positions. dir: '1' = up, '0' = down, 'auto' = the shorter one.
+function distance(from, to, dir) {
+  const up = ((to - from) % POSITIONS + POSITIONS) % POSITIONS, down = (POSITIONS - up) % POSITIONS;
+  return dir === '1' ? up : dir === '0' ? down : Math.min(up, down);
+}
+function goTo() {
+  const position = readField('goto-pos');
+  if (position === null) return;
+  const dir = byId('goto-dir').value, max = limitOf('lim-move');
+  let problem = max === null ? t('move.badLimit') : profileProblem();
+  for (const n of problem ? [] : targets()) {
+    const m = Monitor.motors[n - 1];
+    if (!Monitor.fresh(n) || m.position === undefined) { problem = t('move.unknown'); break; }
+    const d = distance(m.position, position, dir);
+    if (d > max) { problem = t('move.tooFar', { n, d: num(d), max: num(max) }); break; }
+  }
+  if (!setProblem('goto-pos', problem)) return;
+  if (dir === 'auto') startMotion('/goTo', 'ii', position); else startMotion('/goToDir', 'iii', +dir, position);
+}
+
+// ── Jog: /run while a button is held, then /softStop ─────────────────────────
+// Every way to let go stops: releasing, leaving the button, a cancelled touch, another window or tab.
+const Jog = {
+  id: null, by: null, button: null,    // by: 'pointer' or 'key'
+
+  start(button, by) {
+    if (this.id !== null || runTarget === ALL) return;
+    const speed = readField('jog-speed');
+    if (speed === null) return;
+    Object.assign(this, { id: runTarget, by, button });
+    button.classList.add('is-held');
+    startMotion('/run', 'if', speed * button.dataset.dir);
+  },
+  stop() {
+    if (this.id === null) return;
+    const id = this.id;
+    this._clear();
+    stopCommand('/softStop', id);
+  },
+  // Another stop command to the motor (or all) is on its way: a /softStop after it is not wanted.
+  forget(motorID) { if (this.id !== null && (motorID === ALL || motorID === this.id)) this._clear(); },
+  _clear() {
+    const { button, by } = this;
+    this.id = this.by = this.button = null;              // first: blur() below calls stop() again
+    button.classList.remove('is-held');
+    if (by === 'pointer') button.blur();                 // so that Space is the emergency stop again
+  },
+
+  wire(button) {
+    button.addEventListener('pointerdown', e => {
+      if (e.button !== 0) return;
+      if (button.hasPointerCapture(e.pointerId)) button.releasePointerCapture(e.pointerId);     // a touch would not leave the button
+      button.focus();
+      this.start(button, 'pointer');
+    });
+    for (const type of ['pointerup', 'pointerleave', 'pointercancel'])
+      button.addEventListener(type, () => { if (this.by === 'pointer' && this.button === button) this.stop(); });
+    button.addEventListener('contextmenu', e => { e.preventDefault(); this.stop(); });
+    button.addEventListener('keydown', e => {
+      if (e.key !== ' ' && e.key !== 'Enter') return;
+      e.preventDefault();
+      if (!e.repeat) this.start(button, 'key');
+    });
+    button.addEventListener('keyup', e => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); if (this.by === 'key') this.stop(); } });
+    button.addEventListener('blur', () => { if (this.button === button) this.stop(); });
+  },
+};
+window.addEventListener('blur', () => Jog.stop());
+window.addEventListener('pagehide', () => Jog.stop());
+window.addEventListener('hashchange', () => Jog.stop());
+document.addEventListener('visibilitychange', () => { if (document.hidden) Jog.stop(); });
+
+// ── Commands that the board refused ──────────────────────────────────────────
+const ERROR_TEXT = {
+  BrakeEngaged: () => t('err.BrakeEngaged'), InServoMode: () => t('err.InServoMode'), CommandIgnored: () => t('err.CommandIgnored'),
+  HomeSwActivating: () => t('err.HomeSwActivating'), LimitSwActivating: () => t('err.LimitSwActivating'), MotorNotHiZ: () => t('err.MotorNotHiZ'),
+  MotorNotStopped: () => t('err.MotorNotStopped'), MotorIdNotMatch: () => t('err.MotorIdNotMatch'), ArgumentOutOfRange: () => t('err.ArgumentOutOfRange'),
+  BrakeReleaseFailed: () => t('err.BrakeReleaseFailed'), BrakeEngagedOnHiZ: () => t('err.BrakeEngagedOnHiZ'), ServoModeCancelledOnHiZ: () => t('err.ServoModeCancelledOnHiZ'),
+};
+const NOT_AN_ANSWER = ['BrakeReleaseFailed', 'BrakeEngagedOnHiZ', 'ServoModeCancelledOnHiZ', 'GoUntilTimeout', 'ReleaseSwTimeout'];
+
+// The board names the error and the motor, not the command: take the last one sent to that motor.
+msgLog.onChange(e => {
+  if (e?.dir === 'tx' && !e.error && Number.isInteger(e.args[0]))
+    for (const id of motorIds(e.args[0])) lastCommand.set(id, { address: e.address, t: performance.now() });
+});
+onOsc(({ address, args: [error, id] }) => {
+  if (address !== '/error/command') return;
+  const now = performance.now(), last = lastCommand.get(id);
+  const command = last && now - last.t < REFUSED_MS && !NOT_AN_ANSWER.includes(error) ? last.address : null;
+  if (refusal && refusal.error === error && refusal.command === command && now - refusal.t < REFUSED_MS) refusal.ids.add(id);
+  else refusal = { command, error, ids: new Set([id]), t: now };
+  const ids = [...refusal.ids].sort((a, b) => a - b);
+  const motors = ids.map(n => t('run.motor', { n })).join(', ');
+  const el = byId('run-refused');
+  setText(el.querySelector('.cds--inline-notification__title'), command ? t('refused.title', { command, motors }) : t('refused.report', { motors }));
+  setText(el.querySelector('.cds--inline-notification__subtitle'), `${ERROR_TEXT[error]?.() ?? ''} (${error})`.trim());
+  el.hidden = false;
+});
+function clearRefusal() { refusal = null; byId('run-refused').hidden = true; }
 
 // ===== js/tab-commands.js =====
 // The Commands tab. Only the state of the gate so far; the list and the page of a command, made from
@@ -2468,7 +3451,9 @@ for (const [id, open] of [['btn-expand-all', true], ['btn-collapse-all', false]]
   renderAllTables();
   renderTestrun();
   renderCommands();
-  onGateChange(() => { renderTestrun(); renderCommands(); });
+  renderStopBar();
+  onGateChange(() => { renderStopBar(); renderTestrun(); renderCommands(); });
+  Monitor.onChange(() => { renderRunning(); updateTestrun(); });
   window.addEventListener('hashchange', showRoute);
   showRoute();
 })();

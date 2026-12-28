@@ -7,6 +7,7 @@ from osc_util import CATCH, NOTHING, TRY_ALL, osc, slip, tab  # noqa: F401
 from testlib import make_card, poll_until
 
 FW24 = dict(fw=(2, 4, 0))
+IDLE = 0xE603          # STATUS of an idle PowerSTEP01: HiZ, not busy, no alarm (those bits are active low)
 
 
 def tx(env, mark=0):
@@ -27,7 +28,7 @@ def test_frames_and_text_commands_on_one_connection(tab):
     env.page.click('#btn-read')
     assert poll_until(lambda: env.page.evaluate('window.__got.length') == 40)
     got = env.page.evaluate('window.__got')
-    assert [g['args'] for g in got if g['address'] == '/status'] == [[i % 4 + 1, 3] for i in range(20)]
+    assert [g['args'] for g in got if g['address'] == '/status'] == [[i % 4 + 1, IDLE] for i in range(20)]
     env.wait_status('Config loaded from board')
     assert env.val('#bi-cfgname') == 'mixed'
     assert 'STEP400' in env.page.locator('#rt-board').inner_text()
@@ -58,6 +59,11 @@ def test_control_a_frame_moves_the_motors_of_old_firmware(env400):
     pytest.param((2, 4, 0), {'oscSerial': 'yes'}, id='flag is text'),
     pytest.param((2, 4, 0), {'oscSerial': True}, id='flag is true'),
     pytest.param((2, 4, 0), {'oscSerial': 0}, id='flag is 0'),
+    pytest.param((2, 4, 0), {'oscSerial': -1}, id='flag is negative'),
+    pytest.param((2, 4, 0), {'oscSerial': 1.5}, id='flag is no integer'),
+    pytest.param((2, 4, 0), {'oscSerial': '1'}, id='flag is a number as text'),
+    pytest.param((2, 4, 0), {'oscSerial': [1]}, id='flag is a list'),
+    pytest.param((2, 3, 9), {'oscSerial': 2}, id='later stage on an old version'),
 ])
 def test_no_frame_byte_without_the_entry(tab, fw, patch):
     env = tab(fw=fw, board_patch=patch).open().connect()
@@ -150,3 +156,25 @@ def test_frames_that_are_no_osc_are_dropped(make_env):
     env.page.wait_for_function("window.__got.length === 1")
     env.page.click('#btn-read')
     env.wait_status('Config loaded from board')
+
+
+@pytest.mark.parametrize('fw,stage', [((2, 4, 0), 1), ((2, 4, 1), 2), ((2, 5, 0), 3), ((3, 0, 0), 17)])
+def test_the_gate_opens_for_every_stage_from_1(make_env, fw, stage):
+    env = make_env('STEP400', fw=fw, osc_serial=stage).open().connect()
+    assert gate(env) == 'ready'
+    env.page.evaluate("sendOsc('/getVersion')")
+    assert poll_until(lambda: [f[1] for f in env.board.frames] == ['/getVersion'])
+
+
+def test_a_broken_message_is_only_counted(tab):
+    env = tab(**FW24).open().connect()
+    env.page.evaluate(CATCH)
+    shown = env.err(), env.status()
+    bad = [slip(b'/position\0\0\0,i'), slip(b'/x'), b'\xc0/position\0\0\0,ii\0']       # cut short; the last one has no END
+    for b in bad:
+        env.backend.call(env.board.io.write(b))
+    env.backend.call(env.board.io.write(slip(osc('/position', 'ii', 2, 77))))
+    env.page.wait_for_function("window.__got.length > 0")
+    assert env.page.evaluate("msgLog.entries.every(e => e.address === '/position' && !e.error)")
+    assert env.page.evaluate("rxDiag.badMessages + rxDiag.notFrames") >= 2
+    assert (env.err(), env.status()) == shown

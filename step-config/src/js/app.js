@@ -141,7 +141,9 @@ for (const [id, open] of [['btn-expand-all', true], ['btn-collapse-all', false]]
   renderAllTables();
   renderTestrun();
   renderCommands();
-  onGateChange(() => { renderTestrun(); renderCommands(); });
+  renderStopBar();
+  onGateChange(() => { renderStopBar(); renderTestrun(); renderCommands(); });
+  Monitor.onChange(() => { renderRunning(); updateTestrun(); });
   window.addEventListener('hashchange', showRoute);
   showRoute();
 })();

@@ -3,7 +3,7 @@ import time
 
 import pytest
 
-from osc_util import tab  # noqa: F401
+from osc_util import osc, slip, tab  # noqa: F401
 from testlib import poll_until
 
 FW24 = dict(fw=(2, 4, 0))
@@ -96,3 +96,43 @@ def test_start_needs_the_gate_and_does_not_start_twice(make_env):
     assert env.page.evaluate("Session.start()") is False                     # still stopping
     env.page.wait_for_function("!Session.active")
     assert env.page.evaluate("Session.start()") is True
+
+
+# ------------------------------------------------------------------ the fake board itself: checkSerialLink()
+def turn(env):
+    env.page.evaluate("sendOsc('/run', 'if', [1, 200])")
+    assert poll_until(lambda: env.board.motors[0]['vel'] == 200)
+
+
+def raw(env, data):
+    env.page.evaluate("b => sendBytes(Uint8Array.from(b))", list(data))
+
+
+def test_fake_board_takes_no_stop_while_it_waits_for_the_rest_of_a_save(make_env):
+    """Why the page stops the motors before `{`: a frame in there is a part of the JSON. The board then stops them
+    itself after 1 s, in the middle of the wait."""
+    env = make_env('STEP400', brace_timeout=2.0, **FW24).open().connect()
+    turn(env)
+    t = time.time()
+    raw(env, b'{"information":{')
+    env.page.evaluate("sendOsc('/softStop', 'i', [1])")
+    time.sleep(0.5)
+    assert '/softStop' not in names(env) and env.board.motors[0]['vel'] == 200
+    assert poll_until(lambda: env.board.link_stops, 2)
+    # the last frame was up to 0.25 s before t
+    assert 0.7 <= time.time() - t < 1.8 and env.board.link_stops[0][1:] == ([1], 'timeout')
+    assert poll_until(lambda: env.board.motors[0]['motorStatus'] == 0)
+
+
+@pytest.mark.parametrize('kept,data', [(True, slip(osc('/noSuchCommand'))), (False, slip(b'/run')), (False, b'G')])
+def test_fake_board_only_a_valid_message_keeps_the_motors_turning(make_env, kept, data):
+    env = make_env('STEP400', delay_G=0, **FW24).open().connect()
+    turn(env)
+    end = time.time() + 1.6
+    while time.time() < end and not (data == b'G'):
+        raw(env, data)
+        time.sleep(0.2)
+    if data == b'G':                                     # it counts again from the end of the reply: once, not for ever
+        raw(env, data)
+        time.sleep(1.5)
+    assert (env.board.link_stops == []) is kept

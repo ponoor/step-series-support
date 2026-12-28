@@ -122,10 +122,8 @@ const SAVE_ERROR_HINTS = {
 };
 
 async function cmdSaveConfig() {
-  if (!writer) return;
-  isSaving = true;
-  let jsonSent = false;
-  lineQ = []; // discard stale responses (e.g. {"result":"ok"} from a prior rebootBoard())
+  if (!writer || isSaving) return;
+  let jsonSent = false, saving = false;
   try {
     const cfg = assembleConfig();
     if (!cfg) return;
@@ -144,6 +142,20 @@ async function cmdSaveConfig() {
       setStatus('Save failed');
       return;
     }
+    // From here on no motion command goes out (sendMotion()); the motors of a test run have to stand.
+    if (sessionMoves() && !await confirmDialog(t('save.running'), { ok: t('save.stop') })) return;
+    if (isSaving) return;
+    isSaving = saving = true;
+    if (Session.inUse) {
+      setStatus(t('stop.waiting'));
+      const { stopped } = await Session.end();
+      if (!stopped) {
+        if (gate.state === 'ready') showStopFailed();
+        setStatus('Save failed');
+        return;
+      }
+    }
+    lineQ = []; // discard stale responses (e.g. {"result":"ok"} from a prior rebootBoard())
     setStatus('Saving…');
     const saved = configDirty.values();     // the form may be changed while the board saves
 
@@ -199,7 +211,7 @@ async function cmdSaveConfig() {
       setStatus('Save failed');
     } else showErr('Save error: ' + e.message);
   } finally {
-    isSaving = false;
+    if (saving) isSaving = false;
   }
 }
 
@@ -213,7 +225,14 @@ async function askReboot(text) {
 async function cmdReboot() {
   // Set the flag before closing so handleDisconnect() (fired by the reader cancel inside
   // closeConn) knows not to show the unexpected-disconnect banner.
-  if (Session.active) await Session.end();
+  if (Session.inUse) {
+    setStatus(t('stop.waiting'));
+    if (!(await Session.end()).stopped) {
+      if (gate.state === 'ready') showStopFailed();
+      setStatus('The board was not rebooted.');
+      return;
+    }
+  }
   intentionalClose = true;
   try {
     await send('R');

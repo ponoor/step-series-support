@@ -22,12 +22,13 @@
   <symbol id="i-reset" viewBox="0 0 32 32"><path d="M18,28A12,12,0,1,0,6,16v6.2L2.4,18.6,1,20l6,6,6-6-1.4-1.4L8,22.2V16H8A10,10,0,1,1,18,26Z"/></symbol>
 </svg>
 
-<div id="toolbar">
 <header id="app-header">
   <h1 class="cds--type-heading-03">STEP Series Config Tool</h1>
   <span id="tool-ver" class="cds--type-helper-text-01"></span>
   <span id="conn-dot" class="cds--tag"></span>
+  <div id="stop-bar" role="group" aria-label="Stop all motors" hidden></div>
 </header>
+<div id="toolbar">
 <div class="tb-row">
   <div class="tb-group" role="group" aria-label="Board">
     <button type="button" id="btn-connect"></button>
@@ -64,11 +65,21 @@
     <svg class="cds--inline-notification__icon" aria-hidden="true" width="20" height="20"><use href="#i-warning"/></svg>
     <div class="cds--inline-notification__text-wrapper">
       <div class="cds--inline-notification__title">Serial connection lost.</div>
-      <div class="cds--inline-notification__subtitle">You can unplug the USB cable, or reconnect to resume.</div>
+      <div class="cds--inline-notification__subtitle">You can unplug the USB cable, or reconnect to resume.<span id="dc-motors" hidden> The board stops the motors that this page started, about 1 second after the connection is lost. Check that they have stopped.</span></div>
     </div>
   </div>
   <button type="button" class="primary cds--btn cds--btn--primary cds--btn--sm cds--layout--size-sm" onclick="reconnect()">↺ Reconnect</button>
   <button type="button" class="cds--inline-notification__close-button" aria-label="Dismiss" title="Dismiss" onclick="dismissDisconnect()"><svg class="cds--inline-notification__close-icon" aria-hidden="true" width="16" height="16"><use href="#i-close"/></svg></button>
+</div>
+<div id="stop-failed" class="note cds--inline-notification cds--inline-notification--low-contrast cds--inline-notification--error" role="alert" hidden>
+  <div class="cds--inline-notification__details">
+    <svg class="cds--inline-notification__icon" aria-hidden="true" width="20" height="20"><use href="#i-error"/></svg>
+    <div class="cds--inline-notification__text-wrapper">
+      <div class="cds--inline-notification__title"></div>
+      <div class="cds--inline-notification__subtitle"></div>
+    </div>
+  </div>
+  <button type="button" class="cds--inline-notification__close-button" aria-label="Dismiss" title="Dismiss" onclick="hideStopFailed()"><svg class="cds--inline-notification__close-icon" aria-hidden="true" width="16" height="16"><use href="#i-close"/></svg></button>
 </div>
 <div id="err-banner" class="note cds--inline-notification cds--inline-notification--low-contrast cds--inline-notification--error" role="alert" hidden>
   <div class="cds--inline-notification__details">
