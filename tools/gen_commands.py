@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Make step-config/src/commands.json (the commands shown in the browser tool) from spec/osc-commands.yaml.
+"""Make step-config/src/commands.json (the commands shown in the browser tool) from spec/osc-commands.yaml and
+spec/command_categories.yaml.
 
     python tools/gen_commands.py            write the file
     python tools/gen_commands.py --check    write nothing; exit 1 if the file would change
@@ -9,8 +10,10 @@ only and cannot read YAML.)
 
 Contents:
   firmware   version the spec was written for
-  groups     {id: {title}}         timings  {id: text}
-  commands   address, group, timing, description, args, response [{message, when}], see_also, boards
+  groups     {id: {title, page}}, page: that of the documentation     timings  {id: text}
+  safety     {id: text}            categories  [{id, title, summary, commands: [address]}] in the order to show
+  commands   address, group, category, safety, timing, description, args, response [{message, when}], see_also, boards;
+             serial: false and reason for a command that cannot be used over USB serial
   messages   {address: {args}} of every message a board can send (to label the values of a reply)
   An argument: name, type, range, unit, values, default, all (the ID that means all motors), repeat,
   setting (the key of the configuration file, e.g. speedProfile.maxSpeed), description. `use:` of the spec is
@@ -18,7 +21,7 @@ Contents:
   differs between the boards is {STEP400: ..., STEP800: ...}, as in the spec.
 
 Every text is {en: ...}. To add Japanese, add "ja" to LANGS. The change history is left out (size).
-`[[/address]]` in a text is a link to a command or message, as in the spec.
+`[[/address]]` in a text is a link to a command or message, `[[section.key]]` to a setting, as in the spec.
 """
 from __future__ import annotations
 
@@ -28,7 +31,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from spec import REPO_ROOT, Spec  # noqa: E402
+from spec import REPO_ROOT, Spec, load_categories  # noqa: E402
 
 OUT = REPO_ROOT / "step-config" / "src" / "commands.json"
 LANGS = ("en",)
@@ -57,8 +60,11 @@ def argument(spec: Spec, arg: dict) -> dict:
     return out
 
 
-def command(spec: Spec, cmd: dict) -> dict:
+def command(spec: Spec, cmd: dict, listed: dict) -> dict:
     out = {k: cmd[k] for k in ("address", "group", "timing", "boards") if k in cmd}
+    out.update({k: listed[k] for k in ("category", "safety", "serial") if k in listed})
+    if "reason" in listed:
+        out["reason"] = text(listed["reason"])
     out["description"] = text(cmd["description"])
     out["args"] = [argument(spec, a) for a in spec.args(cmd)]
     out["response"] = [
@@ -70,12 +76,19 @@ def command(spec: Spec, cmd: dict) -> dict:
     return out
 
 
-def generate(spec: Spec) -> str:
+def generate(spec: Spec, categories: dict | None = None) -> str:
+    cats = load_categories() if categories is None else categories
+    listed = {c["address"]: {**c, "category": cat["id"]} for cat in cats["categories"] for c in cat["commands"]}
     data = {
         "firmware": spec.data["firmware"],
-        "groups": {k: {"title": text(g)} for k, g in spec.groups.items()},
+        "groups": {k: {"title": text(g), "page": g["page"]} for k, g in spec.groups.items()},
         "timings": {k: text(v) for k, v in spec.timings.items()},
-        "commands": [command(spec, c) for c in spec.commands],
+        "safety": {k: text(v) for k, v in cats["safety"].items()},
+        "categories": [
+            {"id": c["id"], "title": text(c["title"]), "summary": text(c["summary"]), "commands": [x["address"] for x in c["commands"]]}
+            for c in cats["categories"]
+        ],
+        "commands": [command(spec, c, listed[c["address"]]) for c in spec.commands],
         "messages": {m["address"]: {"args": [argument(spec, a) for a in spec.args(m)]} for m in spec.messages},
     }
     return json.dumps(data, indent=1, ensure_ascii=False) + "\n"

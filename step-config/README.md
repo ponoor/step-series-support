@@ -47,7 +47,7 @@ tools/gen_carbon_css.sh             # then python3 step-config/build.py
 tools/gen_carbon_css.sh --check     # is the CSS what vendor/ gives? (needs npm; not run by CI or the hook)
 ```
 
-Run the `--check` after a change in `vendor/`. The size of a part has to be sent and read by every user: `index.html` stays below 600 KB (a test checks it).
+Run the `--check` after a change in `vendor/`. The size of a part has to be sent and read by every user: `index.html` stays below 750 KB (a test checks it).
 
 ### Checks
 
@@ -93,7 +93,7 @@ Needs firmware v2.4.0 or later (`board.oscSerial`); with an older one the tab is
 - **Emergency stop** is in the header of every tab: `/hardStop` to each motor that turns or is energized, also those that another host moves. Motors in HiZ stay off, so that a mechanism moved by hand does not lock. When the last status is older than 0.3 s (the board did not answer), `/hardStop 255` goes to all, which also switches on the current of motors that were in HiZ. **HiZ all** switches all of them off.
 - **Space** does the same as the button, except while typing in a field. In the Test run tab it never presses a button (Enter does), except that it jogs on a Jog button. In the other tabs it stops only while "Motors running" is shown; otherwise it scrolls or presses a button as usual.
 - **Jog** turns while the button is held. **Run** turns until it is stopped; press it again to change the speed. **Move** and **GoTo** use the speed profile of the motor.
-- **Speed profile** and **Motor drive** (KVAL, and TVAL and the drive mode on STEP400) of the selected motor: a value is sent with Enter or when the field is left. The field shows what the driver makes of it, which is rounded: 650 step/s is 656.12. **Edited** is typed but not sent. **Applied** runs on the board but is not saved: a restart takes it back. "Saved" is the value in the Config tab. **→ Config** writes the value into the Config tab, where Save to SD saves it. Acc, dec and min speed can be changed only while the motor stands, the drive mode only in HiZ. A raise of KVAL by more than 16, or of TVAL by more than 4, asks first.
+- **Speed profile** and **Motor drive** (KVAL, and TVAL and the drive mode on STEP400) of the selected motor: a value is sent with Enter or when the field is left. The field shows what the driver makes of it, which is rounded: 650 step/s is 656.12. **Edited** is typed but not sent. **Applied** runs on the board but is not saved: a restart takes it back. "Saved" is the value in the Config tab. **→ Config** writes the value into the Config tab, where Save to SD saves it. Acc, dec and min speed can be changed only while the motor stands, the drive mode only in HiZ. A KVAL or TVAL above 1.5 times the larger one of the running and the saved value asks first (if both are 0: a KVAL above 16, a TVAL above 4).
 - **Curve**: the speed over time of a Run, Move or GoTo with these values, calculated from the formulas of the driver data sheets. The load is not part of it: a motor that loses steps does not follow it.
 - **Release brake** is shown when the brake of the motor is engaged (`/activate`): the motor is energized first, then the brake is released.
 - **Limits**: the highest speed and the longest move that the tab sends, 650 step/s and one turn of a motor with 200 steps at first. They can be changed until the next connection. A value above them is not sent.

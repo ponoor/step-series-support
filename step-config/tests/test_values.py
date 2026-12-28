@@ -279,19 +279,29 @@ def test_low_speed_optimization(make_env):
 @pytest.mark.parametrize('yes', [True, False])
 def test_a_large_raise_asks(run, yes):
     env = ready(run())
-    enter(env, 'kvalRun', '32')                                              # 16 more: no question
+    enter(env, 'kvalRun', '24')                                              # 1.5 times 16: no question
     is_state(env, 'kvalRun', 'applied')
     env.dialogs.answers = [yes]
-    enter(env, 'kvalRun', '49')
+    enter(env, 'kvalRun', '49')                                              # more than 1.5 times the running 24
     assert poll_until(lambda: env.dialogs.messages)
     text = env.dialogs.messages[0]
-    assert 'Raise KVAL run of motor 1 from 32 to 49?' in text and 'hotter' in text and 'overcurrent' in text and 'a restart of the board takes it back' in text
-    shows(env, 'kvalRun', '49' if yes else '32')
+    assert 'Raise KVAL run of motor 1 from 24 to 49 (2.0 times)?' in text and 'hotter' in text and 'overcurrent' in text and 'a restart of the board takes it back' in text
+    shows(env, 'kvalRun', '49' if yes else '24')
     is_state(env, 'kvalRun', 'applied')
     enter(env, 'kvalRun', '1')                                               # down: no question
     is_state(env, 'kvalRun', 'applied')
-    assert cmds(env) == [('/setRunKval', [1, v]) for v in ([32, 49, 1] if yes else [32, 1])]
+    enter(env, 'kvalRun', '24')                                              # up again, but not above 1.5 times the saved 16
+    is_state(env, 'kvalRun', 'applied')
+    assert cmds(env) == [('/setRunKval', [1, v]) for v in ([24, 49, 1, 24] if yes else [24, 1, 24])]
     assert len(env.dialogs.messages) == 1
+
+
+@pytest.mark.parametrize('part,v,board,saved,asks', [
+    ('kval', 24, 16, 16, False), ('kval', 25, 16, 16, True), ('kval', 60, 10, 40, False), ('kval', 61, 10, 40, True), ('kval', 60, 40, 10, False),
+    ('kval', 16, 0, 0, False), ('kval', 17, 0, 0, True), ('kval', 17, 0, None, True), ('tval', 4, 0, 0, False), ('tval', 5, 0, 0, True),
+    ('tval', 34, 23, 16, False), ('tval', 35, 23, 16, True), ('kval', 10, 100, 100, False), ('speed', 9999, 1, 1, False)])
+def test_when_a_raise_asks(env400, part, v, board, saved, asks):
+    assert env400.open().page.evaluate('a => isBigRaise(a[0], a[1], a[2], a[3] ?? undefined)', [part, v, board, saved]) is asks
 
 
 def test_the_enter_key_does_not_answer_the_question(run):

@@ -1,0 +1,243 @@
+# Categories of the OSC commands, for tools that show all commands in one list:
+#   - the Commands tab of the browser tool (tools/gen_commands.py puts this file into step-config/src/commands.json)
+#   - the Commands page of the TouchDesigner sample
+# The commands themselves (arguments, replies, descriptions) are in osc-commands.yaml. Its `groups` are the pages of the
+# documentation; the categories here are what a user looks for.
+#
+# Format (command_categories.schema.json):
+#   safety       what a tool has to take care of when it sends a command: {id: {en: text}}
+#   categories   in the order in which they are shown
+#     id, title, summary
+#     commands   in the order in which they are shown, one line per command:
+#       address
+#       safety   a key of `safety`. It is that of the command with any arguments, so /enableServoMode is `motion`, although
+#                /enableServoMode 0 stops the motor.
+#       serial   false: cannot be used over USB serial (OSC over USB, firmware 2.4.0). Left out: can be used
+#       reason   why not, only with `serial: false`
+#
+# Every command of osc-commands.yaml is here exactly once; tools/validate_spec.py checks it (in CI and in the commit hook).
+# A new command: add its line here, then run
+#     python tools/validate_spec.py && python tools/gen_commands.py && python step-config/build.py
+# Which commands are `motion` follows the firmware: those that end in commitMotionStart() or move a motor in the servo
+# mode (noteMotorMoved()). One that is not listed as `motion` would be sent without the limits and the stop when the
+# connection is lost.
+schema_version: 1
+
+safety:
+  motion: {en: "Starts a motion, or lets a motor follow a target."}
+  stop: {en: "Stops the motor or switches it off. In HiZ it does not hold its load."}
+  setting: {en: "Changes a value or a state in the running board. It is lost at a restart unless it is saved."}
+  query: {en: "Only asks. Changes nothing."}
+  report: {en: "Switches on or off what the board sends by itself."}
+  sd_write: {en: "Writes to the microSD card. The board takes no other command until it is done."}
+  reset: {en: "Restarts the board or a motor driver. Motors lose their holding torque."}
+  debug: {en: "Reads a register of the motor driver. Changes nothing."}
+
+categories:
+  - id: motion
+    title: {en: "Motion"}
+    summary: {en: "Commands that start a motion: run at a speed, move by a number of steps, go to a position."}
+    commands:
+      - {address: /run, safety: motion}
+      - {address: /move, safety: motion}
+      - {address: /goTo, safety: motion}
+      - {address: /goToDir, safety: motion}
+      - {address: /goHome, safety: motion}
+      - {address: /goMark, safety: motion}
+      - {address: /runRaw, safety: motion}
+      - {address: /combine/run, safety: motion}
+      - {address: /combine/move, safety: motion}
+      - {address: /combine/goTo, safety: motion}
+      - {address: /combine/goToDir, safety: motion}
+      - {address: /combine/runRaw, safety: motion}
+
+  - id: stop
+    title: {en: "Stop"}
+    summary: {en: "Commands that stop a motor. Stop holds the motor afterwards, HiZ switches it off."}
+    commands:
+      - {address: /softStop, safety: stop}
+      - {address: /hardStop, safety: stop}
+      - {address: /softHiZ, safety: stop}
+      - {address: /hardHiZ, safety: stop}
+      - {address: /combine/softStop, safety: stop}
+      - {address: /combine/hardStop, safety: stop}
+      - {address: /combine/softHiZ, safety: stop}
+      - {address: /combine/hardHiZ, safety: stop}
+
+  - id: drive
+    title: {en: "Voltage and current mode"}
+    summary: {en: "How the motor is driven: voltage mode (KVAL, BEMF compensation), current mode (TVAL, decay; STEP400), microsteps."}
+    commands:
+      - {address: /setVoltageMode, safety: setting}
+      - {address: /setKval, safety: setting}
+      - {address: /getKval, safety: query}
+      - {address: /setHoldKval, safety: setting}
+      - {address: /setRunKval, safety: setting}
+      - {address: /setAccKval, safety: setting}
+      - {address: /setDecKval, safety: setting}
+      - {address: /setBemfParam, safety: setting}
+      - {address: /getBemfParam, safety: query}
+      - {address: /setCurrentMode, safety: setting}
+      - {address: /setTval, safety: setting}
+      - {address: /getTval, safety: query}
+      - {address: /getTval_mA, safety: query}
+      - {address: /setHoldTval, safety: setting}
+      - {address: /setRunTval, safety: setting}
+      - {address: /setAccTval, safety: setting}
+      - {address: /setDecTval, safety: setting}
+      - {address: /setDecayModeParam, safety: setting}
+      - {address: /getDecayModeParam, safety: query}
+      - {address: /setMicrostepMode, safety: setting}
+      - {address: /getMicrostepMode, safety: query}
+      - {address: /enableLowSpeedOptimize, safety: setting}
+      - {address: /setLowSpeedOptimizeThreshold, safety: setting}
+      - {address: /getLowSpeedOptimizeThreshold, safety: query}
+
+  - id: speed_profile
+    title: {en: "Speed profile"}
+    summary: {en: "Acceleration, deceleration, and the lowest and highest speed of a motion."}
+    commands:
+      - {address: /setSpeedProfile, safety: setting}
+      - {address: /getSpeedProfile, safety: query}
+      - {address: /setMaxSpeed, safety: setting}
+      - {address: /setAcc, safety: setting}
+      - {address: /setDec, safety: setting}
+      - {address: /setMinSpeed, safety: setting}
+      - {address: /getMinSpeed, safety: query}
+      - {address: /setFullstepSpeed, safety: setting}
+      - {address: /getFullstepSpeed, safety: query}
+      - {address: /setSpeedProfileRaw, safety: setting}
+      - {address: /getSpeedProfileRaw, safety: query}
+      - {address: /setMaxSpeedRaw, safety: setting}
+      - {address: /setAccRaw, safety: setting}
+      - {address: /setDecRaw, safety: setting}
+      - {address: /setMinSpeedRaw, safety: setting}
+      - {address: /setFullstepSpeedRaw, safety: setting}
+
+  - id: homing
+    title: {en: "Homing"}
+    summary: {en: "Finding the origin with the HOME switch: the homing sequence, its settings, and its two steps as single commands."}
+    commands:
+      - {address: /homing, safety: motion}
+      - {address: /getHomingStatus, safety: query}
+      - {address: /setHomingDirection, safety: setting}
+      - {address: /getHomingDirection, safety: query}
+      - {address: /setHomingSpeed, safety: setting}
+      - {address: /getHomingSpeed, safety: query}
+      - {address: /goUntil, safety: motion}
+      - {address: /goUntilRaw, safety: motion}
+      - {address: /setGoUntilTimeout, safety: setting}
+      - {address: /getGoUntilTimeout, safety: query}
+      - {address: /releaseSw, safety: motion}
+      - {address: /setReleaseSwTimeout, safety: setting}
+      - {address: /getReleaseSwTimeout, safety: query}
+
+  - id: position
+    title: {en: "Position"}
+    summary: {en: "The current position, the electrical position, and the MARK position."}
+    commands:
+      - {address: /getPosition, safety: query}
+      - {address: /getPositionList, safety: query}
+      - {address: /setPosition, safety: setting}
+      - {address: /resetPos, safety: setting}
+      - {address: /setMark, safety: setting}
+      - {address: /getMark, safety: query}
+      - {address: /setElPos, safety: setting}
+      - {address: /getElPos, safety: query}
+
+  - id: switches
+    title: {en: "HOME and LIMIT switches"}
+    summary: {en: "The state of the switches, what they do to a motion, and whether a motion against them is prohibited."}
+    commands:
+      - {address: /getHomeSw, safety: query}
+      - {address: /setHomeSwMode, safety: setting}
+      - {address: /getHomeSwMode, safety: query}
+      - {address: /setProhibitMotionOnHomeSw, safety: setting}
+      - {address: /getProhibitMotionOnHomeSw, safety: query}
+      - {address: /getLimitSw, safety: query}
+      - {address: /setLimitSwMode, safety: setting}
+      - {address: /getLimitSwMode, safety: query}
+      - {address: /setProhibitMotionOnLimitSw, safety: setting}
+      - {address: /getProhibitMotionOnLimitSw, safety: query}
+
+  - id: brake
+    title: {en: "Electromagnetic brake"}
+    summary: {en: "Using a brake together with the motor: energize and release, switch off and engage."}
+    commands:
+      - {address: /enableElectromagnetBrake, safety: setting}
+      - {address: /activate, safety: setting}
+      - {address: /free, safety: stop}
+      - {address: /getBrakeStatus, safety: query}
+      - {address: /setBrakeTransitionDuration, safety: setting}
+      - {address: /getBrakeTransitionDuration, safety: query}
+
+  - id: servo
+    title: {en: "Servo mode"}
+    summary: {en: "Following a target position that is sent again and again."}
+    commands:
+      - {address: /enableServoMode, safety: motion}
+      - {address: /setTargetPosition, safety: motion}
+      - {address: /setTargetPositionList, safety: motion}
+      - {address: /setServoParam, safety: setting}
+      - {address: /getServoParam, safety: query}
+
+  - id: reports
+    title: {en: "Reports"}
+    summary: {en: "Switching on and off what the board sends by itself when something changes, or at an interval."}
+    commands:
+      - {address: /enableBusyReport, safety: report}
+      - {address: /enableHizReport, safety: report}
+      - {address: /enableDirReport, safety: report}
+      - {address: /enableMotorStatusReport, safety: report}
+      - {address: /setPositionReportInterval, safety: report}
+      - {address: /setPositionListReportInterval, safety: report}
+      - {address: /enableHomeSwReport, safety: report}
+      - {address: /enableLimitSwReport, safety: report}
+      - {address: /enableSwEventReport, safety: report}
+      - {address: /enableUvloReport, safety: report}
+      - {address: /enableThermalStatusReport, safety: report}
+      - {address: /enableOverCurrentReport, safety: report}
+      - {address: /enableStallReport, safety: report}
+      - {address: /reportError, safety: report}
+
+  - id: alarms
+    title: {en: "Alarms and protection"}
+    summary: {en: "Low voltage, temperature, overcurrent and stall: the state and the thresholds."}
+    commands:
+      - {address: /getUvlo, safety: query}
+      - {address: /getThermalStatus, safety: query}
+      - {address: /setOverCurrentThreshold, safety: setting}
+      - {address: /getOverCurrentThreshold, safety: query}
+      - {address: /setStallThreshold, safety: setting}
+      - {address: /getStallThreshold, safety: query}
+
+  - id: status
+    title: {en: "Status"}
+    summary: {en: "What a motor does now."}
+    commands:
+      - {address: /getStatus, safety: query}
+      - {address: /getStatusList, safety: query}
+      - {address: /getMotorStatus, safety: query}
+      - {address: /getBusy, safety: query}
+      - {address: /getHiZ, safety: query}
+      - {address: /getDir, safety: query}
+      - {address: /getSpeed, safety: query}
+
+  - id: system
+    title: {en: "System and network"}
+    summary: {en: "The board as a whole: version, destination of the messages, configuration name, saving, restart."}
+    commands:
+      - {address: /getVersion, safety: query}
+      - {address: /setDestIp, safety: setting, serial: false, reason: {en: "Sets the address of the computer that sent it over the network. Over USB there is none, and the board answers CommandIgnored."}}
+      - {address: /getConfigName, safety: query}
+      - {address: /setConfigName, safety: setting}
+      - {address: /saveConfig, safety: sd_write}
+      - {address: /resetDevice, safety: reset}
+
+  - id: debug
+    title: {en: "Debug"}
+    summary: {en: "Registers of the motor driver, for finding a problem."}
+    commands:
+      - {address: /getConfigRegister, safety: debug}
+      - {address: /getAdcVal, safety: debug}
+      - {address: /resetMotorDriver, safety: reset}

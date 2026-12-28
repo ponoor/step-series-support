@@ -4,57 +4,68 @@
   "system": {
    "title": {
     "en": "System settings"
-   }
+   },
+   "page": "system-settings"
   },
   "driver": {
    "title": {
     "en": "Motor driver settings"
-   }
+   },
+   "page": "motor-driver-settings"
   },
   "alarm": {
    "title": {
     "en": "Alarm settings"
-   }
+   },
+   "page": "alarm-settings"
   },
   "drive_mode": {
    "title": {
     "en": "Voltage and current mode settings"
-   }
+   },
+   "page": "voltage-and-current-mode-settings"
   },
   "speed_profile": {
    "title": {
     "en": "Speed profile"
-   }
+   },
+   "page": "speed-profile"
   },
   "homing": {
    "title": {
     "en": "Homing"
-   }
+   },
+   "page": "homing"
   },
   "sensors": {
    "title": {
     "en": "HOME and LIMIT switches"
-   }
+   },
+   "page": "home-and-limit-sensors"
   },
   "position": {
    "title": {
     "en": "Position management"
-   }
+   },
+   "page": "position-management"
   },
   "motion": {
    "title": {
     "en": "Motor control"
-   }
+   },
+   "page": "motor-control"
   },
   "brake": {
    "title": {
     "en": "Electromagnetic brake"
-   }
+   },
+   "page": "brake"
   },
   "servo": {
    "title": {
     "en": "Servo mode"
-   }
+   },
+   "page": "servo-mode_reference"
   }
  },
  "timings": {
@@ -71,11 +82,337 @@
    "en": "In motion start condition"
   }
  },
+ "safety": {
+  "motion": {
+   "en": "Starts a motion, or lets a motor follow a target."
+  },
+  "stop": {
+   "en": "Stops the motor or switches it off. In HiZ it does not hold its load."
+  },
+  "setting": {
+   "en": "Changes a value or a state in the running board. It is lost at a restart unless it is saved."
+  },
+  "query": {
+   "en": "Only asks. Changes nothing."
+  },
+  "report": {
+   "en": "Switches on or off what the board sends by itself."
+  },
+  "sd_write": {
+   "en": "Writes to the microSD card. The board takes no other command until it is done."
+  },
+  "reset": {
+   "en": "Restarts the board or a motor driver. Motors lose their holding torque."
+  },
+  "debug": {
+   "en": "Reads a register of the motor driver. Changes nothing."
+  }
+ },
+ "categories": [
+  {
+   "id": "motion",
+   "title": {
+    "en": "Motion"
+   },
+   "summary": {
+    "en": "Commands that start a motion: run at a speed, move by a number of steps, go to a position."
+   },
+   "commands": [
+    "/run",
+    "/move",
+    "/goTo",
+    "/goToDir",
+    "/goHome",
+    "/goMark",
+    "/runRaw",
+    "/combine/run",
+    "/combine/move",
+    "/combine/goTo",
+    "/combine/goToDir",
+    "/combine/runRaw"
+   ]
+  },
+  {
+   "id": "stop",
+   "title": {
+    "en": "Stop"
+   },
+   "summary": {
+    "en": "Commands that stop a motor. Stop holds the motor afterwards, HiZ switches it off."
+   },
+   "commands": [
+    "/softStop",
+    "/hardStop",
+    "/softHiZ",
+    "/hardHiZ",
+    "/combine/softStop",
+    "/combine/hardStop",
+    "/combine/softHiZ",
+    "/combine/hardHiZ"
+   ]
+  },
+  {
+   "id": "drive",
+   "title": {
+    "en": "Voltage and current mode"
+   },
+   "summary": {
+    "en": "How the motor is driven: voltage mode (KVAL, BEMF compensation), current mode (TVAL, decay; STEP400), microsteps."
+   },
+   "commands": [
+    "/setVoltageMode",
+    "/setKval",
+    "/getKval",
+    "/setHoldKval",
+    "/setRunKval",
+    "/setAccKval",
+    "/setDecKval",
+    "/setBemfParam",
+    "/getBemfParam",
+    "/setCurrentMode",
+    "/setTval",
+    "/getTval",
+    "/getTval_mA",
+    "/setHoldTval",
+    "/setRunTval",
+    "/setAccTval",
+    "/setDecTval",
+    "/setDecayModeParam",
+    "/getDecayModeParam",
+    "/setMicrostepMode",
+    "/getMicrostepMode",
+    "/enableLowSpeedOptimize",
+    "/setLowSpeedOptimizeThreshold",
+    "/getLowSpeedOptimizeThreshold"
+   ]
+  },
+  {
+   "id": "speed_profile",
+   "title": {
+    "en": "Speed profile"
+   },
+   "summary": {
+    "en": "Acceleration, deceleration, and the lowest and highest speed of a motion."
+   },
+   "commands": [
+    "/setSpeedProfile",
+    "/getSpeedProfile",
+    "/setMaxSpeed",
+    "/setAcc",
+    "/setDec",
+    "/setMinSpeed",
+    "/getMinSpeed",
+    "/setFullstepSpeed",
+    "/getFullstepSpeed",
+    "/setSpeedProfileRaw",
+    "/getSpeedProfileRaw",
+    "/setMaxSpeedRaw",
+    "/setAccRaw",
+    "/setDecRaw",
+    "/setMinSpeedRaw",
+    "/setFullstepSpeedRaw"
+   ]
+  },
+  {
+   "id": "homing",
+   "title": {
+    "en": "Homing"
+   },
+   "summary": {
+    "en": "Finding the origin with the HOME switch: the homing sequence, its settings, and its two steps as single commands."
+   },
+   "commands": [
+    "/homing",
+    "/getHomingStatus",
+    "/setHomingDirection",
+    "/getHomingDirection",
+    "/setHomingSpeed",
+    "/getHomingSpeed",
+    "/goUntil",
+    "/goUntilRaw",
+    "/setGoUntilTimeout",
+    "/getGoUntilTimeout",
+    "/releaseSw",
+    "/setReleaseSwTimeout",
+    "/getReleaseSwTimeout"
+   ]
+  },
+  {
+   "id": "position",
+   "title": {
+    "en": "Position"
+   },
+   "summary": {
+    "en": "The current position, the electrical position, and the MARK position."
+   },
+   "commands": [
+    "/getPosition",
+    "/getPositionList",
+    "/setPosition",
+    "/resetPos",
+    "/setMark",
+    "/getMark",
+    "/setElPos",
+    "/getElPos"
+   ]
+  },
+  {
+   "id": "switches",
+   "title": {
+    "en": "HOME and LIMIT switches"
+   },
+   "summary": {
+    "en": "The state of the switches, what they do to a motion, and whether a motion against them is prohibited."
+   },
+   "commands": [
+    "/getHomeSw",
+    "/setHomeSwMode",
+    "/getHomeSwMode",
+    "/setProhibitMotionOnHomeSw",
+    "/getProhibitMotionOnHomeSw",
+    "/getLimitSw",
+    "/setLimitSwMode",
+    "/getLimitSwMode",
+    "/setProhibitMotionOnLimitSw",
+    "/getProhibitMotionOnLimitSw"
+   ]
+  },
+  {
+   "id": "brake",
+   "title": {
+    "en": "Electromagnetic brake"
+   },
+   "summary": {
+    "en": "Using a brake together with the motor: energize and release, switch off and engage."
+   },
+   "commands": [
+    "/enableElectromagnetBrake",
+    "/activate",
+    "/free",
+    "/getBrakeStatus",
+    "/setBrakeTransitionDuration",
+    "/getBrakeTransitionDuration"
+   ]
+  },
+  {
+   "id": "servo",
+   "title": {
+    "en": "Servo mode"
+   },
+   "summary": {
+    "en": "Following a target position that is sent again and again."
+   },
+   "commands": [
+    "/enableServoMode",
+    "/setTargetPosition",
+    "/setTargetPositionList",
+    "/setServoParam",
+    "/getServoParam"
+   ]
+  },
+  {
+   "id": "reports",
+   "title": {
+    "en": "Reports"
+   },
+   "summary": {
+    "en": "Switching on and off what the board sends by itself when something changes, or at an interval."
+   },
+   "commands": [
+    "/enableBusyReport",
+    "/enableHizReport",
+    "/enableDirReport",
+    "/enableMotorStatusReport",
+    "/setPositionReportInterval",
+    "/setPositionListReportInterval",
+    "/enableHomeSwReport",
+    "/enableLimitSwReport",
+    "/enableSwEventReport",
+    "/enableUvloReport",
+    "/enableThermalStatusReport",
+    "/enableOverCurrentReport",
+    "/enableStallReport",
+    "/reportError"
+   ]
+  },
+  {
+   "id": "alarms",
+   "title": {
+    "en": "Alarms and protection"
+   },
+   "summary": {
+    "en": "Low voltage, temperature, overcurrent and stall: the state and the thresholds."
+   },
+   "commands": [
+    "/getUvlo",
+    "/getThermalStatus",
+    "/setOverCurrentThreshold",
+    "/getOverCurrentThreshold",
+    "/setStallThreshold",
+    "/getStallThreshold"
+   ]
+  },
+  {
+   "id": "status",
+   "title": {
+    "en": "Status"
+   },
+   "summary": {
+    "en": "What a motor does now."
+   },
+   "commands": [
+    "/getStatus",
+    "/getStatusList",
+    "/getMotorStatus",
+    "/getBusy",
+    "/getHiZ",
+    "/getDir",
+    "/getSpeed"
+   ]
+  },
+  {
+   "id": "system",
+   "title": {
+    "en": "System and network"
+   },
+   "summary": {
+    "en": "The board as a whole: version, destination of the messages, configuration name, saving, restart."
+   },
+   "commands": [
+    "/getVersion",
+    "/setDestIp",
+    "/getConfigName",
+    "/setConfigName",
+    "/saveConfig",
+    "/resetDevice"
+   ]
+  },
+  {
+   "id": "debug",
+   "title": {
+    "en": "Debug"
+   },
+   "summary": {
+    "en": "Registers of the motor driver, for finding a problem."
+   },
+   "commands": [
+    "/getConfigRegister",
+    "/getAdcVal",
+    "/resetMotorDriver"
+   ]
+  }
+ ],
  "commands": [
   {
    "address": "/setDestIp",
    "group": "system",
    "timing": "always",
+   "category": "system",
+   "safety": "setting",
+   "serial": false,
+   "reason": {
+    "en": "Sets the address of the computer that sent it over the network. Over USB there is none, and the board answers CommandIgnored."
+   },
    "description": {
     "en": "Sets the destination IP address (`destIp`) to where the device should send messages to, when it replies to a query or report internal state changes, etc.\nThe board sets the `destIp` to the sender of this message. The address is not saved: [[/saveConfig]] keeps the `destIp` of the file.\n\nUntil the board receives `/setDestIp`, it sends nothing to the destination (except the broadcast [[/booted]]), so send this command first. When [[network.canSendMsgBeforeDestIp]] is enabled in the configuration, it sends to [[network.destIp]] from the start.\n\nTo resolve the MAC address, the board sends one byte of UDP to port 9 (discard) of the broadcast address and one byte to port 9 (discard) of the destination; a Mac answers with ICMP port unreachable, which has no effect on the board. To check that the board is alive, use a command with a reply such as [[/getVersion]], not `/setDestIp`."
    },
@@ -91,6 +428,8 @@
    "address": "/getVersion",
    "group": "system",
    "timing": "always",
+   "category": "system",
+   "safety": "query",
    "description": {
     "en": "Returns the firmware version burnt on the chip."
    },
@@ -106,6 +445,8 @@
    "address": "/getConfigName",
    "group": "system",
    "timing": "always",
+   "category": "system",
+   "safety": "query",
    "description": {
     "en": "Returns [[/configName]]: the configuration name, whether the microSD card could be used, whether a configuration file was opened and parsed, and the path of the file."
    },
@@ -123,6 +464,8 @@
    "address": "/reportError",
    "group": "system",
    "timing": "always",
+   "category": "reports",
+   "safety": "report",
    "description": {
     "en": "Enables or disables the automatic message notification for [[/error/command]] and [[/error/osc]]."
    },
@@ -151,6 +494,8 @@
    "address": "/setConfigName",
    "group": "system",
    "timing": "always",
+   "category": "system",
+   "safety": "setting",
    "description": {
     "en": "Sets the configuration name stored in the device. This is a user-editable label for identifying configurations and is distinct from the on-disk filename.\n\nThe name changes only in the board until it is saved with [[/saveConfig]]: [[/getConfigName]] returns the new name at once, but a restart before the save brings back the name in the configuration file."
    },
@@ -175,6 +520,8 @@
    "address": "/saveConfig",
    "group": "system",
    "timing": "always",
+   "category": "system",
+   "safety": "sd_write",
    "description": {
     "en": "Saves the settings to the microSD card as a JSON file. The file is the one read at start-up, or `/config.txt` if no file was read. The path can be changed with `F<path>` over USB serial, to a name that the board reads at start-up: `/config.txt`, or a `*.json` file in the root folder whose name does not start with `.`, at most 63 bytes, without `\"` or `\\`.\n\nWhat is saved is the board's copy of the settings, which is kept apart from the running values. The set commands of OSC change both, so the values set over OSC are saved. Values that the firmware changes by itself are not saved: the reports switched off by the servo mode, KVAL_HOLD / TVAL_HOLD raised for the brake release, the microstep lowered to 1/16 by the current mode, and the address set by [[/setDestIp]] (`destIp` of the file stays).\n\nThe configuration is written to a hidden temporary file `.<name>.tmp` in the same folder first, and the saved file is replaced only after that has been written. A save that fails while the temporary file is being written leaves the saved file as it was.\n\nThe card is checked only at start-up. With no usable card at start-up (a card inserted afterwards, or an exFAT card) the reply is `No SD card`; with a card removed after start-up, a full card or a missing folder it is `SD open failed`. The saved configuration is applied at the next start-up."
    },
@@ -202,6 +549,8 @@
    "address": "/resetDevice",
    "group": "system",
    "timing": "always",
+   "category": "system",
+   "safety": "reset",
    "description": {
     "en": "Resets the entire device. A programmatic version of physically pressing the RESET switch.\n\nAfter the restart, [[/booted]] is sent with `resetCause` 5 (software reset)."
    },
@@ -213,6 +562,8 @@
    "address": "/setMicrostepMode",
    "group": "driver",
    "timing": "hiz",
+   "category": "drive",
+   "safety": "setting",
    "description": {
     "en": "Sets the microstepping mode.\nIn the constant-current control mode (current mode), only full-step to 1/16 microstep is available.\n\nThe motor must be HiZ. A motor holding its position is not HiZ: send [[/softHiZ]] or [[/hardHiZ]] first, otherwise `MotorNotHiZ` is replied and nothing is applied. On STEP400 in the current mode, a step mode finer than 1/16 replies `ArgumentOutOfRange`.\n\nA value outside 0-7 replies `ArgumentOutOfRange` and nothing is applied."
    },
@@ -293,6 +644,8 @@
    "address": "/getMicrostepMode",
    "group": "driver",
    "timing": "always",
+   "category": "drive",
+   "safety": "query",
    "description": {
     "en": "Gets the mode of microstepping. See [[/setMicrostepMode]] for STEP_SEL."
    },
@@ -327,6 +680,8 @@
    "address": "/enableLowSpeedOptimize",
    "group": "driver",
    "timing": "stopped",
+   "category": "drive",
+   "safety": "setting",
    "description": {
     "en": "Enable/disable low speed optimization feature which compensate phase current distortion at a very low speed using a small driving voltage. When this optimization is enabled, speed profile minimum speed (`Min speed`) is force to zero. Only work with voltage mode. See data sheets for details."
    },
@@ -376,6 +731,8 @@
    "address": "/setLowSpeedOptimizeThreshold",
    "group": "driver",
    "timing": "always",
+   "category": "drive",
+   "safety": "setting",
    "description": {
     "en": "Set the threshold for phase current distortion compensation at very low speed. For details, refer to \"Low speed optimization\" section in the corresponding datasheet.\n\nThe board replies `/lowSpeedOptimizeThreshold`, as [[/getLowSpeedOptimizeThreshold]] does.\n\nA negative value replies `ArgumentOutOfRange` and nothing is applied. A value above the range is not rejected: while the low speed optimization is enabled, the register takes 976.3 step/s; the saved value is clamped to 976.5 step/s.\n\nWhile the low speed optimization is enabled, the motor must be stopped or HiZ; a turning motor replies `MotorNotStopped` and nothing is applied."
    },
@@ -427,6 +784,8 @@
    "address": "/getLowSpeedOptimizeThreshold",
    "group": "driver",
    "timing": "always",
+   "category": "drive",
+   "safety": "query",
    "description": {
     "en": "Gets the current value of the low speed optimization threshold."
    },
@@ -461,6 +820,8 @@
    "address": "/enableBusyReport",
    "group": "driver",
    "timing": "always",
+   "category": "reports",
+   "safety": "report",
    "description": {
     "en": "Automatically sends out notification if the BUSY status of the specified motor has changed. The notification message is same as the response from [[/getBusy]] command."
    },
@@ -507,6 +868,8 @@
    "address": "/getBusy",
    "group": "driver",
    "timing": "always",
+   "category": "status",
+   "safety": "query",
    "description": {
     "en": "Returns the BUSY state of the specified motor."
    },
@@ -541,6 +904,8 @@
    "address": "/enableHizReport",
    "group": "driver",
    "timing": "always",
+   "category": "reports",
+   "safety": "report",
    "description": {
     "en": "Following message is sent automatically when there is a change in the High Z (high impedance) state of the specified motor."
    },
@@ -587,6 +952,8 @@
    "address": "/getHiZ",
    "group": "driver",
    "timing": "always",
+   "category": "status",
+   "safety": "query",
    "description": {
     "en": "Requests the High Z (high impedance) state of the specified motor."
    },
@@ -621,6 +988,8 @@
    "address": "/enableDirReport",
    "group": "driver",
    "timing": "always",
+   "category": "reports",
+   "safety": "report",
    "description": {
     "en": "Following message is sent automatically when there is a change in the direction of the specified motor."
    },
@@ -667,6 +1036,8 @@
    "address": "/getDir",
    "group": "driver",
    "timing": "always",
+   "category": "status",
+   "safety": "query",
    "description": {
     "en": "Requests the direction of the specified motor."
    },
@@ -701,6 +1072,8 @@
    "address": "/enableMotorStatusReport",
    "group": "driver",
    "timing": "always",
+   "category": "reports",
+   "safety": "report",
    "description": {
     "en": "Following message will be sent automatically when there is conditional change in the operating status (MOT_STATUS) of the specified motor. The response message is same as the reply from the [[/getMotorStatus]] command."
    },
@@ -747,6 +1120,8 @@
    "address": "/getMotorStatus",
    "group": "driver",
    "timing": "always",
+   "category": "status",
+   "safety": "query",
    "description": {
     "en": "Gets the operating status (MOT_STATUS) of the specified motor."
    },
@@ -781,6 +1156,8 @@
    "address": "/setPositionReportInterval",
    "group": "driver",
    "timing": "always",
+   "category": "reports",
+   "safety": "report",
    "description": {
     "en": "Send the current position (`ABS_POS`) of the specified motor with the specified interval. Disabled with the interval 0.\n\nWhen this function enabled, `/setPositionListReportInterval` will be automatically disabled and stop the transmitting.\n\nAn interval above 65535 replies `ArgumentOutOfRange` and nothing is applied. A negative interval disables the report, as 0."
    },
@@ -828,6 +1205,8 @@
    "address": "/setPositionListReportInterval",
    "group": "driver",
    "timing": "always",
+   "category": "reports",
+   "safety": "report",
    "description": {
     "en": "Send a single message with a list of the current position (`ABS_POS`) of all motors with the specified interval. Disabled with the interval 0.\n\nWhen this function enabled, `/setPositionReportInterval` will be disabled automatically for all motors and stop the transmitting.\n\nAn interval above 65535 replies `ArgumentOutOfRange` with the motor ID 255 and nothing is applied. A negative interval disables the report, as 0."
    },
@@ -860,6 +1239,8 @@
    "boards": [
     "STEP400"
    ],
+   "category": "debug",
+   "safety": "debug",
    "description": {
     "en": "Acquires ADC_OUT register values from the PowerSTEP01 chip. This register stores 5-bit AD-converted voltage reading from ADC pin. This pin is pull-upped with 10kOhm resistor and wired to LIMITSW connector.\n\nSTEP400 only. The firmware also accepts the command on STEP800, but it is not meaningful there."
    },
@@ -894,6 +1275,8 @@
    "address": "/getStatus",
    "group": "driver",
    "timing": "always",
+   "category": "status",
+   "safety": "query",
    "description": {
     "en": "Gets the STATUS of the motor driver (PowerSTEP01 for STEP400/L6470 for STEP800). The STATUS includes the status of the motor, alarms and switches.\n\nRefer to \"STATUS\" in the data sheet for the information contained in the registers. Some of bits are latched and reset when STATUS registers are read out. Because the device firmware constantly obtains the STATUS values, these values are immediately reset. It is possible to set up these events to be reported separately, so please use those commands.\n\nThis command does not clear the latched flags; only the status poll of the firmware (every 5 ms) does."
    },
@@ -930,6 +1313,8 @@
    "address": "/getConfigRegister",
    "group": "driver",
    "timing": "always",
+   "category": "debug",
+   "safety": "debug",
    "description": {
     "en": "Acquires the CONFIG register value from the motor driver (PowerSTEP01 or L6470).\n\nThe CONFIG register stores various settings for the motor driver. Please refer the datasheet of the PowerSTEP01/L6470 for detail."
    },
@@ -964,6 +1349,8 @@
    "address": "/resetMotorDriver",
    "group": "driver",
    "timing": "always",
+   "category": "debug",
+   "safety": "reset",
    "description": {
     "en": "Resets the motor driver (PowerSTEP01/L6470) and rewrites the setting.\n\nWith the electromagnetic brake enabled, the command is accepted only while the brake is engaged or after [[/free]] (the motor is HiZ); otherwise it replies `CommandIgnored`. When it is accepted (also with the brake disabled), it cancels pending motion and the servo mode. A command that is refused (`CommandIgnored`) cancels nothing."
    },
@@ -994,6 +1381,8 @@
    "address": "/getStatusList",
    "group": "driver",
    "timing": "always",
+   "category": "status",
+   "safety": "query",
    "description": {
     "en": "Gets the STATUS registers of all motors at once. See [[/getStatus]] for the contents of the register."
    },
@@ -1011,6 +1400,8 @@
    "address": "/enableUvloReport",
    "group": "alarm",
    "timing": "always",
+   "category": "reports",
+   "safety": "report",
    "description": {
     "en": "Set the notification message when UVLO (Undervoltage Lockout) occurs in the specified motor driver.\nUVLO occurs when the supplied voltage to the motor driver falls below the UVLO turn-off threshold voltage, with or without notification. In this state, the motor cannot be operated. It will be reset when the supply voltage is above the UVLO turn-on threshold.\n\nThese thresholds are different between STEP400(PowerSTEP01) and STEP800(L6470). For details, please refer to the corresponding datasheets."
    },
@@ -1059,6 +1450,8 @@
    "address": "/getUvlo",
    "group": "alarm",
    "timing": "always",
+   "category": "alarms",
+   "safety": "query",
    "description": {
     "en": "Gets the current state of UVLO"
    },
@@ -1093,6 +1486,8 @@
    "address": "/enableThermalStatusReport",
    "group": "alarm",
    "timing": "always",
+   "category": "reports",
+   "safety": "report",
    "description": {
     "en": "Sends a notification message when a change in the temperature status (thermalStatus) of the specified motor driver is detected. On bridge shutdown or device shutdown, the motor state will automatically enter High Z state with or without notification."
    },
@@ -1141,6 +1536,8 @@
    "address": "/getThermalStatus",
    "group": "alarm",
    "timing": "always",
+   "category": "alarms",
+   "safety": "query",
    "description": {
     "en": "Gets the current condition of the ThermalStatus. Thermal status thresholds are different between STEP400(PowerSTEP01) and STEP800(L6470).\n\nIn the bridge shutdown and device shutdown states, the motor goes into the High Z state with or without notification."
    },
@@ -1175,6 +1572,8 @@
    "address": "/enableOverCurrentReport",
    "group": "alarm",
    "timing": "always",
+   "category": "reports",
+   "safety": "report",
    "description": {
     "en": "Set to send a notification when the specified motor driver goes into an overcurrent state (OCD, Over Current Detection).\nWhen overcurrent is detected, the device automatically enters High Z state regardless of whether a notification being sent. The threshold can be set with [[/setOverCurrentThreshold]]."
    },
@@ -1221,6 +1620,8 @@
    "address": "/setOverCurrentThreshold",
    "group": "alarm",
    "timing": "always",
+   "category": "alarms",
+   "safety": "setting",
    "description": {
     "en": "Sets the overcurrent threshold. The setting value range and corresponding currents are different between STEP400(PowerSTEP01) and STEP800(L6470).\n\nA value outside the range replies `ArgumentOutOfRange` and nothing is applied."
    },
@@ -1280,6 +1681,8 @@
    "address": "/getOverCurrentThreshold",
    "group": "alarm",
    "timing": "always",
+   "category": "alarms",
+   "safety": "query",
    "description": {
     "en": "Get the threshold of overcurrent."
    },
@@ -1314,6 +1717,8 @@
    "address": "/enableStallReport",
    "group": "alarm",
    "timing": "always",
+   "category": "reports",
+   "safety": "report",
    "description": {
     "en": "The threshold can be set by [[/setStallThreshold]].\nWhen the stall is detected by the specified motor driver, the following message is sent automatically."
    },
@@ -1360,6 +1765,8 @@
    "address": "/setStallThreshold",
    "group": "alarm",
    "timing": "always",
+   "category": "alarms",
+   "safety": "setting",
    "description": {
     "en": "Sets the threshold for stall detection. The setting value range and corresponding currents are different between STEP400(PowerSTEP01) and STEP800(L6470).\n\nStall detection lets the driver detect, from the motor current, that the motor can no longer turn against the load. Find a threshold (`/setStallThreshold`) as close as possible to, and slightly above, the current actually flowing. A small loss of steps cannot be detected, but a large position error may be.\n\nA value outside the range replies `ArgumentOutOfRange` and nothing is applied."
    },
@@ -1419,6 +1826,8 @@
    "address": "/getStallThreshold",
    "group": "alarm",
    "timing": "always",
+   "category": "alarms",
+   "safety": "query",
    "description": {
     "en": "Gets the stall detection threshold."
    },
@@ -1453,6 +1862,8 @@
    "address": "/setProhibitMotionOnHomeSw",
    "group": "alarm",
    "timing": "always",
+   "category": "switches",
+   "safety": "setting",
    "description": {
     "en": "Prohibits any motion commands towards the origin point when the HOME switch is activated. The direction to the origin point can be configured through the browser configuration tool or by the `/setHomingDirection` command."
    },
@@ -1502,6 +1913,8 @@
    "address": "/getProhibitMotionOnHomeSw",
    "group": "alarm",
    "timing": "always",
+   "category": "switches",
+   "safety": "query",
    "description": {
     "en": "Returns whether the motion command towards the origin point is prohibited when the HOME switch is activated."
    },
@@ -1539,6 +1952,8 @@
    "boards": [
     "STEP400"
    ],
+   "category": "switches",
+   "safety": "setting",
    "description": {
     "en": "Prohibits any motion commands towards the leaving direction from origin point, when the LIMIT switch is activated. The direction to the origin point can be configured through the browser configuration tool or by the `/setHomingDirection` command.\n\nWhile this is enabled, a motor running toward the switch is also stopped with a hard stop when the switch closes, in both switch modes ([[/setLimitSwMode]])."
    },
@@ -1591,6 +2006,8 @@
    "boards": [
     "STEP400"
    ],
+   "category": "switches",
+   "safety": "query",
    "description": {
     "en": "Returns whether the motion command towards reverse direction to the origin point is prohibited when the LIMIT switch is activated."
    },
@@ -1628,6 +2045,8 @@
    "boards": [
     "STEP400"
    ],
+   "category": "drive",
+   "safety": "setting",
    "description": {
     "en": "Switches the specified motor to the voltage drive mode.\n\nNote: This command is only available in STEP400.\nSTEP800 is always in this voltage mode and cannot change."
    },
@@ -1660,6 +2079,8 @@
    "address": "/setKval",
    "group": "drive_mode",
    "timing": "always",
+   "category": "drive",
+   "safety": "setting",
    "description": {
     "en": "Sets the four KVALs together.\n\nA value outside 0-255 is not rejected: it is limited to 0-255.\n\nOn STEP400 in the current mode nothing is written to the registers, and only the running value and the saved setting change; [[/setVoltageMode]] writes it to the registers."
    },
@@ -1748,6 +2169,8 @@
    "address": "/getKval",
    "group": "drive_mode",
    "timing": "always",
+   "category": "drive",
+   "safety": "query",
    "description": {
     "en": "Get the four KVALs together.\n\nWith the electromagnetic brake enabled and the voltage mode, KVAL_HOLD is raised to at least half of KVAL_RUN whenever the motor is energized again (from engaged, engaging or after [[/free]]), and this command returns the raised value (which is not saved). In the current mode TVAL_HOLD is raised instead."
    },
@@ -1782,6 +2205,8 @@
    "address": "/setBemfParam",
    "group": "drive_mode",
    "timing": "hiz",
+   "category": "drive",
+   "safety": "setting",
    "description": {
     "en": "Sets BEMF compensation parameter register. For the values for each parameter, refer voltage mode and current mode.\n\nThe outputs must be HiZ; otherwise `MotorNotHiZ` is replied and nothing is applied.\n\nA value outside the range is not rejected: INT_SPEED is limited to 0-16383 and the other parameters to 0-255."
    },
@@ -1866,6 +2291,8 @@
    "address": "/getBemfParam",
    "group": "drive_mode",
    "timing": "always",
+   "category": "drive",
+   "safety": "query",
    "description": {
     "en": "Get register values for the BEMF parameter."
    },
@@ -1900,6 +2327,8 @@
    "address": "/setHoldKval",
    "group": "drive_mode",
    "timing": "always",
+   "category": "drive",
+   "safety": "setting",
    "description": {
     "en": "Sets only the hold KVAL value.\n\nA value outside 0-255 is not rejected: it is limited to 0-255.\n\nOn STEP400 in the current mode nothing is written to the registers, and only the running value and the saved setting change; [[/setVoltageMode]] writes it to the registers."
    },
@@ -1945,6 +2374,8 @@
    "address": "/setRunKval",
    "group": "drive_mode",
    "timing": "always",
+   "category": "drive",
+   "safety": "setting",
    "description": {
     "en": "Sets only the run KVAL value.\n\nA value outside 0-255 is not rejected: it is limited to 0-255.\n\nOn STEP400 in the current mode nothing is written to the registers, and only the running value and the saved setting change; [[/setVoltageMode]] writes it to the registers."
    },
@@ -1990,6 +2421,8 @@
    "address": "/setAccKval",
    "group": "drive_mode",
    "timing": "always",
+   "category": "drive",
+   "safety": "setting",
    "description": {
     "en": "Sets only the acceleration KVAL value.\n\nA value outside 0-255 is not rejected: it is limited to 0-255.\n\nOn STEP400 in the current mode nothing is written to the registers, and only the running value and the saved setting change; [[/setVoltageMode]] writes it to the registers."
    },
@@ -2035,6 +2468,8 @@
    "address": "/setDecKval",
    "group": "drive_mode",
    "timing": "always",
+   "category": "drive",
+   "safety": "setting",
    "description": {
     "en": "Sets only the deceleration KVAL value.\n\nA value outside 0-255 is not rejected: it is limited to 0-255.\n\nOn STEP400 in the current mode nothing is written to the registers, and only the running value and the saved setting change; [[/setVoltageMode]] writes it to the registers."
    },
@@ -2083,6 +2518,8 @@
    "boards": [
     "STEP400"
    ],
+   "category": "drive",
+   "safety": "setting",
    "description": {
     "en": "Switches the specified motor to the current drive mode.\n\nThe PowerSTEP01 current mode goes up to 1/16 microsteps: a finer microstep mode is lowered to 1/16, in the running board. The saved setting (`driverSettings.stepMode`) is not changed."
    },
@@ -2119,6 +2556,8 @@
    "boards": [
     "STEP400"
    ],
+   "category": "drive",
+   "safety": "setting",
    "description": {
     "en": "Sets the four TVALs together.\nIn STEP400, the TVAL is as follows.\n\nA value outside 0-64 is not rejected: it is limited to 0-64. The upper limit 64 (about 5 A) is a safety limit of the firmware.\n\nIn the voltage mode nothing is written to the registers, and only the running value and the saved setting change; [[/setCurrentMode]] writes it to the registers."
    },
@@ -2211,6 +2650,8 @@
    "boards": [
     "STEP400"
    ],
+   "category": "drive",
+   "safety": "query",
    "description": {
     "en": "Get the four TVAL types together.\n\nWith the electromagnetic brake enabled and the current mode, TVAL_HOLD is raised to at least half of TVAL_RUN whenever the motor is energized again (from engaged, engaging or after [[/free]]), and this command returns the raised value (which is not saved). In the voltage mode KVAL_HOLD is raised instead."
    },
@@ -2250,6 +2691,8 @@
    "boards": [
     "STEP400"
    ],
+   "category": "drive",
+   "safety": "query",
    "description": {
     "en": "Get the four TVAL types together. Not in register values but in the actual current values in [mA]."
    },
@@ -2289,6 +2732,8 @@
    "boards": [
     "STEP400"
    ],
+   "category": "drive",
+   "safety": "setting",
    "description": {
     "en": "Sets registers for the current control algorithm parameters. For the each register values, refer the datasheet of the PowerSTEP01.\n\nThe outputs must be HiZ; otherwise `MotorNotHiZ` is replied and nothing is applied.\n\nTON_MIN and TOFF_MIN are 7 bit (0-127): a value outside it replies `ArgumentOutOfRange` and nothing is applied. A T_FAST outside 0-255 is limited to 0-255."
    },
@@ -2363,6 +2808,8 @@
    "boards": [
     "STEP400"
    ],
+   "category": "drive",
+   "safety": "query",
    "description": {
     "en": "Retrieves the register values for the current control algorithm parameters."
    },
@@ -2400,6 +2847,8 @@
    "boards": [
     "STEP400"
    ],
+   "category": "drive",
+   "safety": "setting",
    "description": {
     "en": "Sets only the hold TVAL value.\n\nA value outside 0-64 is not rejected: it is limited to 0-64. The upper limit 64 (about 5 A) is a safety limit of the firmware.\n\nIn the voltage mode nothing is written to the registers, and only the running value and the saved setting change; [[/setCurrentMode]] writes it to the registers."
    },
@@ -2448,6 +2897,8 @@
    "boards": [
     "STEP400"
    ],
+   "category": "drive",
+   "safety": "setting",
    "description": {
     "en": "Sets only the run TVAL value.\n\nA value outside 0-64 is not rejected: it is limited to 0-64. The upper limit 64 (about 5 A) is a safety limit of the firmware.\n\nIn the voltage mode nothing is written to the registers, and only the running value and the saved setting change; [[/setCurrentMode]] writes it to the registers."
    },
@@ -2496,6 +2947,8 @@
    "boards": [
     "STEP400"
    ],
+   "category": "drive",
+   "safety": "setting",
    "description": {
     "en": "Sets only the acceleration TVAL value.\n\nA value outside 0-64 is not rejected: it is limited to 0-64. The upper limit 64 (about 5 A) is a safety limit of the firmware.\n\nIn the voltage mode nothing is written to the registers, and only the running value and the saved setting change; [[/setCurrentMode]] writes it to the registers."
    },
@@ -2544,6 +2997,8 @@
    "boards": [
     "STEP400"
    ],
+   "category": "drive",
+   "safety": "setting",
    "description": {
     "en": "Sets only the deceleration TVAL value.\n\nA value outside 0-64 is not rejected: it is limited to 0-64. The upper limit 64 (about 5 A) is a safety limit of the firmware.\n\nIn the voltage mode nothing is written to the registers, and only the running value and the saved setting change; [[/setCurrentMode]] writes it to the registers."
    },
@@ -2589,6 +3044,8 @@
    "address": "/setSpeedProfile",
    "group": "speed_profile",
    "timing": "stopped",
+   "category": "speed_profile",
+   "safety": "setting",
    "description": {
     "en": "Sets the acc, dec, and maxSpeed of the speed profile together.\n\nThe speed profile is the set of acceleration, deceleration and maximum speed held in the motor driver. It is not sent with each command: it applies to every motion after it is written ([[/run]], [[/goTo]] and so on). The minimum speed is set separately with [[/setMinSpeed]].\n\nACC and DEC are rounded to the nearest register value, so the written value can differ by 1 LSB. MAX_SPEED alone is writable at any time, but nothing is written to a motor that replies with `MotorNotStopped`. A negative maximum speed replies `ArgumentOutOfRange` and nothing is applied. Other values outside the range are not rejected: the driver takes the nearest limit, and the saved value is clamped to the range (maximum speed 0-15610 step/s, acceleration 0-59575 step/s/s, deceleration 0-59590 step/s/s). On STEP400, a maximum speed of 0 is written as 1 (the register value 0 is reserved)."
    },
@@ -2672,6 +3129,8 @@
    "address": "/getSpeedProfile",
    "group": "speed_profile",
    "timing": "always",
+   "category": "speed_profile",
+   "safety": "query",
    "description": {
     "en": "Gets the acc, dec, and maxSpeed of the speed profile together."
    },
@@ -2706,6 +3165,8 @@
    "address": "/setFullstepSpeed",
    "group": "speed_profile",
    "timing": "always",
+   "category": "speed_profile",
+   "safety": "setting",
    "description": {
     "en": "Sets the threshold at which the microstepping mode automatically switches to full-step mode.\n\nA negative value replies `ArgumentOutOfRange` and nothing is applied. A value above the range is clamped to 15625 step/s, also in the saved value. A value from 0 up to the lower end of the range is written as the lower end (7.63 step/s)."
    },
@@ -2752,6 +3213,8 @@
    "address": "/getFullstepSpeed",
    "group": "speed_profile",
    "timing": "always",
+   "category": "speed_profile",
+   "safety": "query",
    "description": {
     "en": "Gets the threshold at which the microstepping mode automatically switches to full-step mode."
    },
@@ -2786,6 +3249,8 @@
    "address": "/setMaxSpeed",
    "group": "speed_profile",
    "timing": "always",
+   "category": "speed_profile",
+   "safety": "setting",
    "description": {
     "en": "Set the maximum speed of the speed profile\n\nA negative value replies `ArgumentOutOfRange` and nothing is applied. A value above 15610 step/s is not rejected: it is clamped to 15610 step/s, also in the saved value. A value from 0 up to the lower end of the range is limited by the driver library. On STEP400, a maximum speed of 0 is written as 1 (the register value 0 is reserved)."
    },
@@ -2832,6 +3297,8 @@
    "address": "/setAcc",
    "group": "speed_profile",
    "timing": "stopped",
+   "category": "speed_profile",
+   "safety": "setting",
    "description": {
     "en": "Sets the acceleration of the speed profile.\n\nThe value is rounded to the nearest register value, so the written value can differ by 1 LSB. A value outside the range is not rejected: the driver takes the nearest limit, and the saved value is clamped to 0-59575 step/s/s.\n\nThe motor must be stopped or HiZ; a turning motor replies `MotorNotStopped` and keeps its old value."
    },
@@ -2878,6 +3345,8 @@
    "address": "/setDec",
    "group": "speed_profile",
    "timing": "stopped",
+   "category": "speed_profile",
+   "safety": "setting",
    "description": {
     "en": "Sets the deceleration of the speed profile.\n\nThe value is rounded to the nearest register value, so the written value can differ by 1 LSB. A value outside the range is not rejected: the driver takes the nearest limit, and the saved value is clamped to 0-59590 step/s/s.\n\nThe motor must be stopped or HiZ; a turning motor replies `MotorNotStopped` and keeps its old value."
    },
@@ -2930,6 +3399,8 @@
    "address": "/setMinSpeed",
    "group": "speed_profile",
    "timing": "stopped",
+   "category": "speed_profile",
+   "safety": "setting",
    "description": {
     "en": "Set the speed profile minimum speed. This value is also used for the motor speed of [[/releaseSw]]. When Low speed optimization ([[/enableLowSpeedOptimize]]) is enabled, the minimum speed of the speed profile is set to zero.\n\nWhile the low speed optimization is disabled, the motor must be stopped or HiZ; a turning motor replies `MotorNotStopped` and keeps its old value. While it is enabled, nothing is written to the register, only the running value and the saved setting change, and no error is sent.\n\nA negative value replies `ArgumentOutOfRange` and nothing is applied. A value above the range is not rejected: the register takes 976.3 step/s, and the saved value is clamped to 976.5 step/s."
    },
@@ -2976,6 +3447,8 @@
    "address": "/getMinSpeed",
    "group": "speed_profile",
    "timing": "always",
+   "category": "speed_profile",
+   "safety": "query",
    "description": {
     "en": "Return the speed profile minimum speed.\n\nReturns 0.0 for a motor with the low speed optimization enabled: the MIN_SPEED register then holds the optimization threshold (read it with [[/getLowSpeedOptimizeThreshold]]) and the actual minimum speed is 0. For a motor with the optimization disabled, it returns the MIN_SPEED register value of the driver in step/s."
    },
@@ -3010,6 +3483,8 @@
    "address": "/getSpeed",
    "group": "speed_profile",
    "timing": "always",
+   "category": "status",
+   "safety": "query",
    "description": {
     "en": "Returns the current motor speed."
    },
@@ -3044,6 +3519,8 @@
    "address": "/setSpeedProfileRaw",
    "group": "speed_profile",
    "timing": "stopped",
+   "category": "speed_profile",
+   "safety": "setting",
    "description": {
     "en": "Sets the acc, dec, and maxSpeed of the speed profile using raw driver IC register values.\n\nIf any value is outside its range, `ArgumentOutOfRange` is replied and nothing is applied. The motor must be stopped or HiZ; a turning motor replies `MotorNotStopped` and keeps its old value."
    },
@@ -3110,6 +3587,8 @@
    "address": "/getSpeedProfileRaw",
    "group": "speed_profile",
    "timing": "always",
+   "category": "speed_profile",
+   "safety": "query",
    "description": {
     "en": "Gets the acc, dec, and maxSpeed of the speed profile as raw driver IC register values."
    },
@@ -3144,6 +3623,8 @@
    "address": "/setMaxSpeedRaw",
    "group": "speed_profile",
    "timing": "always",
+   "category": "speed_profile",
+   "safety": "setting",
    "description": {
     "en": "Sets the maximum speed of the speed profile using a raw register value.\n\nA value outside the range replies `ArgumentOutOfRange` and nothing is applied.\n\n`/setMaxSpeedRaw 0` writes 0, also on STEP400."
    },
@@ -3187,6 +3668,8 @@
    "address": "/setMinSpeedRaw",
    "group": "speed_profile",
    "timing": "stopped",
+   "category": "speed_profile",
+   "safety": "setting",
    "description": {
     "en": "Sets the minimum speed of the speed profile using a raw register value.\n\nA value outside the range replies `ArgumentOutOfRange` and nothing is applied. While the low speed optimization is disabled, the motor must be stopped or HiZ; a turning motor replies `MotorNotStopped` and keeps its old value. While it is enabled, nothing is written to the register, only the running value and the saved setting change, and no error is sent."
    },
@@ -3230,6 +3713,8 @@
    "address": "/setFullstepSpeedRaw",
    "group": "speed_profile",
    "timing": "always",
+   "category": "speed_profile",
+   "safety": "setting",
    "description": {
     "en": "Sets the full-step speed threshold using a raw register value.\n\nA value outside the range replies `ArgumentOutOfRange` and nothing is applied."
    },
@@ -3273,6 +3758,8 @@
    "address": "/setAccRaw",
    "group": "speed_profile",
    "timing": "stopped",
+   "category": "speed_profile",
+   "safety": "setting",
    "description": {
     "en": "Sets the acceleration of the speed profile using a raw register value.\n\nA value outside the range replies `ArgumentOutOfRange` and nothing is applied. The motor must be stopped or HiZ; a turning motor replies `MotorNotStopped` and keeps its old value."
    },
@@ -3316,6 +3803,8 @@
    "address": "/setDecRaw",
    "group": "speed_profile",
    "timing": "stopped",
+   "category": "speed_profile",
+   "safety": "setting",
    "description": {
     "en": "Sets the deceleration of the speed profile using a raw register value.\n\nA value outside the range replies `ArgumentOutOfRange` and nothing is applied. The motor must be stopped or HiZ; a turning motor replies `MotorNotStopped` and keeps its old value."
    },
@@ -3359,6 +3848,8 @@
    "address": "/homing",
    "group": "homing",
    "timing": "always",
+   "category": "homing",
+   "safety": "motion",
    "description": {
     "en": "Start the homing movement. Move towards origin direction, stop when the HOME switch is activated. Then the motor reverses the direction and move slowly, halts when the HOME switch is not active anymore, then reset location to zero at the current point.\n\nThis is equivalent to the following actions of executing [[/goUntil]] command, and after the motor stops on HOME switch activation, execute [[/releaseSw]] command.\n\nThe `homingDirection` and the `homingSpeed` can be set by [[/setHomingDirection]] and [[/setHomingSpeed]] commands, as well as configuring from the browser configuration tool.\n\nTime-out can be set for each of the `/goUntil` and `/releaseSw` commands. The controller halts the motor movement if the sensor state has not changed during this time frame. The time-out values can be set from [[/setGoUntilTimeout]] and from the [[/setReleaseSwTimeout]] command.\n\nDepending on the state change on the homing movement, following response will be sent."
    },
@@ -3391,6 +3882,8 @@
    "address": "/getHomingStatus",
    "group": "homing",
    "timing": "always",
+   "category": "homing",
+   "safety": "query",
    "description": {
     "en": "Returns current state of homing movement."
    },
@@ -3425,6 +3918,8 @@
    "address": "/setHomingDirection",
    "group": "homing",
    "timing": "always",
+   "category": "homing",
+   "safety": "setting",
    "description": {
     "en": "Sets the `homingDirection` for the [[/homing]] command. It can be also configured from the browser configuration tool."
    },
@@ -3473,6 +3968,8 @@
    "address": "/getHomingDirection",
    "group": "homing",
    "timing": "always",
+   "category": "homing",
+   "safety": "query",
    "description": {
     "en": "Returns `homingDirection` parameter."
    },
@@ -3507,6 +4004,8 @@
    "address": "/setHomingSpeed",
    "group": "homing",
    "timing": "always",
+   "category": "homing",
+   "safety": "setting",
    "description": {
     "en": "Sets the `homingSpeed` when executing the command [[/homing]]. It can be configured from the browser configuration tool.\n\nA value outside the range is not rejected: it is limited to 0-15610."
    },
@@ -3553,6 +4052,8 @@
    "address": "/getHomingSpeed",
    "group": "homing",
    "timing": "always",
+   "category": "homing",
+   "safety": "query",
    "description": {
     "en": "Returns `homingSpeed` parameter."
    },
@@ -3587,6 +4088,8 @@
    "address": "/goUntil",
    "group": "homing",
    "timing": "always",
+   "category": "homing",
+   "safety": "motion",
    "description": {
     "en": "Move the motor at specified speed and direction. When the HOME switch turns on (the HOME switch terminal is closed), process ABS_POS register according to the ACT value.\nThe motor will softStop afterwards, but if the SW_MODE is set to 0 in the [[/setHomeSwMode]] command, it will be a hardStop instead. This command will keep the motor to the BUSY state until it stops.\n\nThe sign of the speed is the direction. A speed whose absolute value is above the range is limited to the largest register value (0xFFFFF, about 15625 step/s) by the driver library."
    },
@@ -3644,6 +4147,8 @@
    "address": "/setGoUntilTimeout",
    "group": "homing",
    "timing": "always",
+   "category": "homing",
+   "safety": "setting",
    "description": {
     "en": "Sets the time-out duration when executing [[/goUntil]] command. If the sensor did not detect during this time frame, the controller will regard time-out and halts the movement. Specify 0 to disable the timeout. It can also be configured from the browser configuration tool.\n\nA negative value replies `ArgumentOutOfRange` and nothing is applied. The maximum is 2147483647. The automatic hard stop at the timeout is not sent to a motor whose driver is HiZ (the timeout error is still sent)."
    },
@@ -3690,6 +4195,8 @@
    "address": "/getGoUntilTimeout",
    "group": "homing",
    "timing": "always",
+   "category": "homing",
+   "safety": "query",
    "description": {
     "en": "Returns the time-out duration when executing [[/goUntil]] command."
    },
@@ -3724,6 +4231,8 @@
    "address": "/releaseSw",
    "group": "homing",
    "timing": "always",
+   "category": "homing",
+   "safety": "motion",
    "description": {
     "en": "Move at minimum speed (5[step/s] by default) in the specified direction until the HOME switch pin becomes open. Then it will process the ABS_POS register according to the value of ACT. The process of the ACT is same as the [[/goUntil]] command. Then halt the motor with hardStop."
    },
@@ -3785,6 +4294,8 @@
    "address": "/setReleaseSwTimeout",
    "group": "homing",
    "timing": "always",
+   "category": "homing",
+   "safety": "setting",
    "description": {
     "en": "Sets the time-out duration when executing [[/releaseSw]] command. If the sensor cannot be released during this time frame, halt the movement as time-out. Specify 0 to disable the timeout. It can be configured from the browser configuration tool.\n\nA negative value replies `ArgumentOutOfRange` and nothing is applied. The maximum is 2147483647. The automatic hard stop at the timeout is not sent to a motor whose driver is HiZ (the timeout error is still sent)."
    },
@@ -3831,6 +4342,8 @@
    "address": "/getReleaseSwTimeout",
    "group": "homing",
    "timing": "always",
+   "category": "homing",
+   "safety": "query",
    "description": {
     "en": "Returns the time-out duration when executing [[/releaseSw]] command."
    },
@@ -3865,6 +4378,8 @@
    "address": "/enableHomeSwReport",
    "group": "sensors",
    "timing": "always",
+   "category": "reports",
+   "safety": "report",
    "description": {
     "en": "Sets the following message to be sent automatically when conditional change of the HOME switch of the specified motor is detected. The response message is same as [[/getHomeSw]] command."
    },
@@ -3911,6 +4426,8 @@
    "address": "/enableSwEventReport",
    "group": "sensors",
    "timing": "always",
+   "category": "reports",
+   "safety": "report",
    "description": {
     "en": "Sets the following message to be sent automatically when the specified motor's HOME switch terminal state drops from HIGH level to LOW (Falling Edge).\nWhile the [[/enableHomeSwReport]] command observes the status by polling the STATUS register of motor driver IC from microcomputer's firmware, this `/enableSwEventReport` detects the event by driver IC's hardware, able to pick up the sensor detection shorter than 1ms."
    },
@@ -3957,6 +4474,8 @@
    "address": "/getHomeSw",
    "group": "sensors",
    "timing": "always",
+   "category": "switches",
+   "safety": "query",
    "description": {
     "en": "Gets the status of the HOME switch, closed or opened."
    },
@@ -3994,6 +4513,8 @@
    "boards": [
     "STEP400"
    ],
+   "category": "reports",
+   "safety": "report",
    "description": {
     "en": "Sets automatic response when conditional change on the specified motor's LIMIT switch terminal is detected. The sent message is as same as the response from [[/getLimitSw]] command."
    },
@@ -4043,6 +4564,8 @@
    "boards": [
     "STEP400"
    ],
+   "category": "switches",
+   "safety": "query",
    "description": {
     "en": "Returns the status of LIMIT switch."
    },
@@ -4077,6 +4600,8 @@
    "address": "/setHomeSwMode",
    "group": "sensors",
    "timing": "hiz",
+   "category": "switches",
+   "safety": "setting",
    "description": {
     "en": "Sets switch mode whether to stop immediately when the HOME switch terminal state changes (falling edge).\n\nThe outputs must be HiZ; otherwise `MotorNotHiZ` is replied and nothing is applied."
    },
@@ -4128,6 +4653,8 @@
    "address": "/getHomeSwMode",
    "group": "sensors",
    "timing": "always",
+   "category": "switches",
+   "safety": "query",
    "description": {
     "en": "Get the Switch mode described above."
    },
@@ -4167,6 +4694,8 @@
    "boards": [
     "STEP400"
    ],
+   "category": "switches",
+   "safety": "setting",
    "description": {
     "en": "Sets the Switch mode whether to stop the motor immediately when the LIMIT switch terminal condition is changed.\n\nAlso in the \"User disposal\" mode, while [[/setProhibitMotionOnLimitSw]] is enabled, a motor running toward the switch is stopped (hard stop) when the switch closes. A HiZ motor is left as it is."
    },
@@ -4221,6 +4750,8 @@
    "boards": [
     "STEP400"
    ],
+   "category": "switches",
+   "safety": "query",
    "description": {
     "en": "Get the Switch mode described above."
    },
@@ -4257,6 +4788,8 @@
    "address": "/setPosition",
    "group": "position",
    "timing": "stopped",
+   "category": "position",
+   "safety": "setting",
    "description": {
     "en": "Rewrites ABS_POS register to the specified coordinates. The current motor position is set to the specified coordinates.\n\nDo not use it while the motor is running or in the servo mode. There is no guard: if the driver refuses the write, `CommandIgnored` is sent.\n\nA value outside the range is not rejected: the driver truncates it to 22 bits."
    },
@@ -4301,6 +4834,8 @@
    "address": "/getPosition",
    "group": "position",
    "timing": "always",
+   "category": "position",
+   "safety": "query",
    "description": {
     "en": "Returns the contents of the ABS_POS register (current position).\n[[/setPositionReportInterval]] can make the controller to send this message with a specified interval."
    },
@@ -4335,6 +4870,8 @@
    "address": "/getPositionList",
    "group": "position",
    "timing": "always",
+   "category": "position",
+   "safety": "query",
    "description": {
     "en": "Returns the current position of all motors at once. `/getPosition 255` returns individual messages for each motor but this command returns single message with a position list.\n[[/setPositionListReportInterval]] can make the controller to send this list with a specified interval."
    },
@@ -4352,6 +4889,8 @@
    "address": "/resetPos",
    "group": "position",
    "timing": "always",
+   "category": "position",
+   "safety": "setting",
    "description": {
     "en": "Reset ABS_POS register to 0.\n\nDo not use it while the motor is running or in the servo mode. There is no guard: if the driver refuses the write, `CommandIgnored` is sent."
    },
@@ -4384,6 +4923,8 @@
    "address": "/setElPos",
    "group": "position",
    "timing": "stopped",
+   "category": "position",
+   "safety": "setting",
    "description": {
     "en": "Set the electrical position of the motor. The microstep is expressed in step/128, and the value has to be matched with the current microstep mode.\n\nUse it while the motor is HiZ. There is no guard on the motor state: the L6470 also refuses the write while the motor is stopped and energized (which the datasheet allows), and then `CommandIgnored` is sent.\n\nA full step outside 0-3 or a microstep outside 0-127 replies `ArgumentOutOfRange` and nothing is applied."
    },
@@ -4438,6 +4979,8 @@
    "address": "/getElPos",
    "group": "position",
    "timing": "always",
+   "category": "position",
+   "safety": "query",
    "description": {
     "en": "Returns the current electrical position of the motor."
    },
@@ -4472,6 +5015,8 @@
    "address": "/setMark",
    "group": "position",
    "timing": "always",
+   "category": "position",
+   "safety": "setting",
    "description": {
     "en": "Set the MARK register to arbitrary position.\n\nA value outside the range is not rejected: the driver truncates it to 22 bits."
    },
@@ -4512,6 +5057,8 @@
    "address": "/getMark",
    "group": "position",
    "timing": "always",
+   "category": "position",
+   "safety": "query",
    "description": {
     "en": "Get the MARK position."
    },
@@ -4546,6 +5093,8 @@
    "address": "/goHome",
    "group": "position",
    "timing": "motion_start",
+   "category": "motion",
+   "safety": "motion",
    "description": {
     "en": "Move the motor to the HOME position (zero position) according to the speed profile."
    },
@@ -4576,6 +5125,8 @@
    "address": "/goMark",
    "group": "position",
    "timing": "motion_start",
+   "category": "motion",
+   "safety": "motion",
    "description": {
     "en": "Move the motor to the MARK position according to the speed profile."
    },
@@ -4608,6 +5159,8 @@
    "address": "/run",
    "group": "motion",
    "timing": "motion_start",
+   "category": "motion",
+   "safety": "motion",
    "description": {
     "en": "Rotates the motor at specified speed. The acceleration is controlled with the pre-set speed profile. The speed is limited by maxSpeed. It remains in the BUSY state until the motor reaches the specified speed.\n\nThe sign of the speed is the direction. A speed whose absolute value is above the range is limited to the largest register value (0xFFFFF, about 15625 step/s) by the driver library."
    },
@@ -4663,6 +5216,8 @@
     "stopped",
     "motion_start"
    ],
+   "category": "motion",
+   "safety": "motion",
    "description": {
     "en": "Moves specified number of steps according to the pre-set speed profile. It remains in the BUSY state until it reaches the specified step count. This command can only execute when the motor is stopped.\n\nA step count whose absolute value is above 4,194,303 (22 bits) is not rejected: it is limited to 4,194,303 by the driver library.\n\nWhile the motor is turning, the driver ignores the command and the board replies `CommandIgnored` (not `MotorNotStopped`)."
    },
@@ -4702,6 +5257,8 @@
    "address": "/goTo",
    "group": "motion",
    "timing": "motion_start",
+   "category": "motion",
+   "safety": "motion",
    "description": {
     "en": "Moves to the specified position in the shortest route according to the pre-set speed profile. Remains in the BUSY state until it finishes moving to the specified position.\nInside the driver, -2,097,152 and 2,097,151 are located next to each other in a loop.\n\nA position outside the range is not rejected. A position above 4,194,303 is limited to 4,194,303 by the driver library, which the driver reads as -1. Any other position is cut to its lower 22 bits and read as a signed number: 2,097,152 becomes -2,097,152 and -2,097,153 becomes 2,097,151."
    },
@@ -4753,6 +5310,8 @@
    "address": "/goToDir",
    "group": "motion",
    "timing": "motion_start",
+   "category": "motion",
+   "safety": "motion",
    "description": {
     "en": "Moves to the specified position in the specified direction according to the pre-set speed profile. Remains in the BUSY state until it finishes moving to the specified position.\n\nA position outside the range is not rejected. A position above 4,194,303 is limited to 4,194,303 by the driver library, which the driver reads as -1. Any other position is cut to its lower 22 bits and read as a signed number: 2,097,152 becomes -2,097,152 and -2,097,153 becomes 2,097,151."
    },
@@ -4804,6 +5363,8 @@
    "address": "/softStop",
    "group": "motion",
    "timing": "always",
+   "category": "stop",
+   "safety": "stop",
    "description": {
     "en": "After decelerating according to the speed profile, the motor stops while it is kept excited. Remains in the BUSY state until the motor stops. If it was originally in the High Z state, the motor will be excited while it keeps its position.\nIf it was in the servo mode, the mode will be released.\n\nWith the electromagnetic brake enabled, the command does nothing while the brake is engaged or after [[/free]] (the motor is HiZ). During the deceleration of [[/softHiZ]] or `/activate 0` (brake state 3), the command is executed and cancels the engaging: the brake stays released (state 2)."
    },
@@ -4843,6 +5404,8 @@
    "address": "/hardStop",
    "group": "motion",
    "timing": "always",
+   "category": "stop",
+   "safety": "stop",
    "description": {
     "en": "Immediately stops the motor and leaves it excited. Remains in the BUSY state until the motor stops. If it was originally in the High Z state, the motor is excited while it keeps its position.\nIf it was in the servo mode, the mode will be released.\n\nWith the electromagnetic brake enabled, the command does nothing while the brake is engaged or after [[/free]] (the motor is HiZ). During the deceleration of [[/softHiZ]] or `/activate 0` (brake state 3), the command is executed and cancels the engaging: the brake stays released (state 2)."
    },
@@ -4882,6 +5445,8 @@
    "address": "/softHiZ",
    "group": "motion",
    "timing": "always",
+   "category": "stop",
+   "safety": "stop",
    "description": {
     "en": "Decelerate according to the speed profile, then stop the motor and release excitation. When the excitation is released, it goes into the High Z state. It remains in the BUSY state until the motor is stopped.\nIf it was in the servo mode, it will be released.\nif the electromagnetic brake is enabled, the controller puts the brake into hold state, and then transits to High Z state."
    },
@@ -4922,6 +5487,8 @@
    "address": "/hardHiZ",
    "group": "motion",
    "timing": "always",
+   "category": "stop",
+   "safety": "stop",
    "description": {
     "en": "Immediately stops the motor and releases the stepper excitation. When the motor excitation is released, it goes into the High Z state. Remains in the BUSY state until the motor is stopped.\nIf it was in the servo mode, it will be released.\nif the electromagnetic brake is enabled, the controller puts the brake into hold state, and then transits to High Z state."
    },
@@ -4962,6 +5529,8 @@
    "address": "/combine/run",
    "group": "motion",
    "timing": "motion_start",
+   "category": "motion",
+   "safety": "motion",
    "description": {
     "en": "Same as [[/run]] for two motors. The sign of the speed is the direction. A speed whose absolute value is above the range is limited to the largest register value (0xFFFFF, about 15625 step/s) by the driver library."
    },
@@ -5034,6 +5603,8 @@
     "stopped",
     "motion_start"
    ],
+   "category": "motion",
+   "safety": "motion",
    "description": {
     "en": "Same as [[/move]] for two motors. A step count whose absolute value is above 4,194,303 (22 bits) is not rejected: it is limited to 4,194,303 by the driver library."
    },
@@ -5091,6 +5662,8 @@
    "address": "/combine/goTo",
    "group": "motion",
    "timing": "motion_start",
+   "category": "motion",
+   "safety": "motion",
    "description": {
     "en": "Same as [[/goTo]] for two motors. A position outside the range is not rejected. A position above 4,194,303 is limited to 4,194,303 by the driver library, which the driver reads as -1. Any other position is cut to its lower 22 bits and read as a signed number: 2,097,152 becomes -2,097,152 and -2,097,153 becomes 2,097,151."
    },
@@ -5159,6 +5732,8 @@
    "address": "/combine/goToDir",
    "group": "motion",
    "timing": "motion_start",
+   "category": "motion",
+   "safety": "motion",
    "description": {
     "en": "Same as [[/goToDir]] for two motors. A position outside the range is not rejected. A position above 4,194,303 is limited to 4,194,303 by the driver library, which the driver reads as -1. Any other position is cut to its lower 22 bits and read as a signed number: 2,097,152 becomes -2,097,152 and -2,097,153 becomes 2,097,151."
    },
@@ -5227,6 +5802,8 @@
    "address": "/combine/softStop",
    "group": "motion",
    "timing": "always",
+   "category": "stop",
+   "safety": "stop",
    "description": {
     "en": "Same as [[/softStop]] for two motors: it is handled as [[/softStop]] for motorID1 and then for motorID2."
    },
@@ -5284,6 +5861,8 @@
    "address": "/combine/hardStop",
    "group": "motion",
    "timing": "always",
+   "category": "stop",
+   "safety": "stop",
    "description": {
     "en": "Same as [[/hardStop]] for two motors: it is handled as [[/hardStop]] for motorID1 and then for motorID2."
    },
@@ -5341,6 +5920,8 @@
    "address": "/combine/softHiZ",
    "group": "motion",
    "timing": "always",
+   "category": "stop",
+   "safety": "stop",
    "description": {
     "en": "Same as [[/softHiZ]] for two motors: it is handled as [[/softHiZ]] for motorID1 and then for motorID2."
    },
@@ -5398,6 +5979,8 @@
    "address": "/combine/hardHiZ",
    "group": "motion",
    "timing": "always",
+   "category": "stop",
+   "safety": "stop",
    "description": {
     "en": "Same as [[/hardHiZ]] for two motors: it is handled as [[/hardHiZ]] for motorID1 and then for motorID2."
    },
@@ -5455,6 +6038,8 @@
    "address": "/runRaw",
    "group": "motion",
    "timing": "motion_start",
+   "category": "motion",
+   "safety": "motion",
    "description": {
     "en": "Rotates the motor at the specified speed using a raw register value. The sign of the speed value determines the direction.\n\nA speed outside the 20-bit range is limited to 20 bits by the driver."
    },
@@ -5502,6 +6087,8 @@
    "address": "/goUntilRaw",
    "group": "motion",
    "timing": "always",
+   "category": "homing",
+   "safety": "motion",
    "description": {
     "en": "Same as `/goUntil` but uses a raw register value for speed. The sign of the speed value determines the direction.\n\nThe speed is limited to 20 bits (0xFFFFF) by the firmware and the driver libraries. `/goUntilRaw 255` (all motors) interprets the speed as a raw register value, like for a single motor."
    },
@@ -5548,6 +6135,8 @@
    "address": "/combine/runRaw",
    "group": "motion",
    "timing": "motion_start",
+   "category": "motion",
+   "safety": "motion",
    "description": {
     "en": "A speed outside the 20-bit range is limited to 20 bits by the driver."
    },
@@ -5612,6 +6201,8 @@
    "address": "/enableElectromagnetBrake",
    "group": "brake",
    "timing": "always",
+   "category": "brake",
+   "safety": "setting",
    "description": {
     "en": "Enables / disables the electromagnetic brake.\nWhile the brake is enabled, the controller replies the `BrakeEngaged` ([[/error/command]]) if motor movement command is sent without releasing the electromagnetic brake.\n\nThe setting is changed only while the driver is HiZ, and the brake is disabled only while it is engaged or after [[/free]]; otherwise the command replies `CommandIgnored`. Sending the current value does nothing. After a change, the brake output is engaged and the brake state is engaged. The same rule applies to a configuration loaded over USB serial (a warning is printed for a motor that is not changed)."
    },
@@ -5663,6 +6254,8 @@
    "address": "/activate",
    "group": "brake",
    "timing": "always",
+   "category": "brake",
+   "safety": "setting",
    "description": {
     "en": "Switches motor excitation / release when the electromagnetic brake is enabled. The electromagnetic brake (EM) also works conjunction with the motor. You cannot send motor movement command when the motor is not excited by this command.\nIf the electromagnetic brake is disabled, this command is ignored: only `CommandIgnored` is sent, and pending motion is not cancelled.\n\n`/activate 1` while the brake is released does nothing. From the engaged state it energizes the driver and releases the brake after `brakeTransitionDuration`, but only if a status read after the command shows the driver energized (during the engaging it goes back to the release sequence (the transition time starts again), during the stopping it only cancels the engaging, after [[/free]] it releases at once). If the driver stays HiZ (for example without motor power), the brake stays engaged and `BrakeReleaseFailed` is sent.\n\n`/activate 0` on a turning motor decelerates it and engages the brake when it has stopped, like [[/softHiZ]]; on a stopped motor the brake is engaged at the next status read (up to 5 ms later). The driver goes HiZ after `brakeTransitionDuration`. The brake state can be read with [[/getBrakeStatus]]."
    },
@@ -5718,6 +6311,8 @@
    "address": "/free",
    "group": "brake",
    "timing": "always",
+   "category": "brake",
+   "safety": "stop",
    "description": {
     "en": "Releases motor axis when the electromagnetic brake is enabled. It releases motor excitation and keep EM brake in release state.\nBe cautious when sending this command. If some load is hanged to the motor, it will loose the hold and the load may fall down.\nIf the electromagnetic brake is disabled, this command is ignored: only `CommandIgnored` is sent, and pending motion is not cancelled.\n\nAfter `/free`, a stop of the motor no longer engages the brake (when `/free` was sent during the deceleration of [[/softHiZ]]). A motion command (`/run`, `/move`, `/goTo`, ...) or `/activate 1` energizes the motor again and returns it to the released state. `/activate 0`, `/softHiZ` and `/hardHiZ` engage the brake at once."
    },
@@ -5759,6 +6354,8 @@
    "address": "/setBrakeTransitionDuration",
    "group": "brake",
    "timing": "always",
+   "category": "brake",
+   "safety": "setting",
    "description": {
     "en": "Sets the transitional duration to keep the motor excited when the electromagnetic brake is activated or released. This is to keep holding the motor axis until the brake movement is completed, due to the physical transition time for the brake mechanism.\n\nA value outside 0-65535 replies `ArgumentOutOfRange` and the setting is kept. The release after [[/activate]] comes 0-5 ms after the set time, because the brake is handled every 5 ms.\n\nBefore a restart (`/resetDevice`, `R`, watchdog, CPU fault), the board waits at most 1000 ms for the brake: with a longer duration, the driver goes HiZ before the brake has had the set time."
    },
@@ -5805,6 +6402,8 @@
    "address": "/getBrakeTransitionDuration",
    "group": "brake",
    "timing": "always",
+   "category": "brake",
+   "safety": "query",
    "description": {
     "en": "Returns the transitional duration to keep holding the motor axis when the electromagnetic brake is activated or released."
    },
@@ -5839,6 +6438,8 @@
    "address": "/getBrakeStatus",
    "group": "brake",
    "timing": "always",
+   "category": "brake",
+   "safety": "query",
    "description": {
     "en": "Returns the state of the electromagnetic brake of the specified motor. The state is -1 for a motor with the brake disabled."
    },
@@ -5877,6 +6478,8 @@
    "address": "/enableServoMode",
    "group": "servo",
    "timing": "always",
+   "category": "servo",
+   "safety": "motion",
    "description": {
     "en": "Turns on/off the servo mode (position tracking mode). To avoid sudden movement, the current position at the moment of activation is set to the target position.\nIt is not possible to send other motor control commands such as `/run` or `/goTo` while operating in this mode.\n\nEnabling the servo mode turns off the BUSY, motor status and direction reports ([[/enableBusyReport]], [[/enableMotorStatusReport]], [[/enableDirReport]]) of the motor. Disabling the servo mode does not turn them on again; send the enable commands again if needed. It also resets the integral term and the previous error of the PID controller. While in the servo mode, [[/goUntil]], [[/goUntilRaw]], [[/releaseSw]] and [[/homing]] reply `InServoMode`.\n\nWith the electromagnetic brake enabled, `/enableServoMode 1` replies `BrakeEngaged` and does nothing while the brake is engaged, releasing or engaging (while stopping or after `/free` the command is executed); `/enableServoMode 0` does nothing while the brake is engaged or after [[/free]].\n\n`/enableServoMode 0` does nothing to a motor that is not in the servo mode (also while it decelerates after [[/softHiZ]] or `/activate 0`): a motion or [[/homing]] keeps going.\n\nWhen the driver goes HiZ by itself (overcurrent shutdown, thermal shutdown, UVLO) in the servo mode, the servo mode is cancelled and `ServoModeCancelledOnHiZ` is sent (`BrakeEngagedOnHiZ` too, with the brake enabled). Enable the servo mode again with `/enableServoMode 1`; the current position becomes the target."
    },
@@ -5931,6 +6534,8 @@
    "address": "/setServoParam",
    "group": "servo",
    "timing": "always",
+   "category": "servo",
+   "safety": "setting",
    "description": {
     "en": "Adjusts the PID control gain.\n\nA negative gain replies `ArgumentOutOfRange` and nothing is applied. The update period of the servo mode is 5 ms; the integral and derivative terms are scaled by the period."
    },
@@ -5990,6 +6595,8 @@
    "address": "/getServoParam",
    "group": "servo",
    "timing": "always",
+   "category": "servo",
+   "safety": "query",
    "description": {
     "en": "Gets the PID gains (kP, kI, kD) of the servo mode."
    },
@@ -6024,6 +6631,8 @@
    "address": "/setTargetPosition",
    "group": "servo",
    "timing": "always",
+   "category": "servo",
+   "safety": "motion",
    "description": {
     "en": "Sets the target position in servo mode."
    },
@@ -6068,6 +6677,8 @@
    "address": "/setTargetPositionList",
    "group": "servo",
    "timing": "always",
+   "category": "servo",
+   "safety": "motion",
    "description": {
     "en": "Sets the target positions of the servo mode for all axes at once."
    },

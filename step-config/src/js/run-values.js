@@ -6,9 +6,22 @@
 
 const plain = { code: v => Math.round(v), show: n => n };
 const tvalMa = n => (n + 1) * 78.125;                    // the same formula as TVAL_OPTS
-// A raise by more than this asks first. The spec names no value to be careful with, so only the step counts: about
-// 6 % of the motor voltage, and 0.3 A.
-const BIG_RAISE = { kval: 16, tval: 4 };
+// KVAL and TVAL: a value above RAISE_FACTOR times the larger one of the running and the saved value asks first. The spec
+// names no value to be careful with, and what is right differs much between motors, so only the ratio counts. If both are 0:
+// above these values.
+const RAISE_FACTOR = 1.5, RAISE_FROM_0 = { kval: 16, tval: 4 };
+function isBigRaise(part, v, board, saved = 0) {
+  const base = Math.max(board, saved);
+  return part in RAISE_FROM_0 && v > (base ? RAISE_FACTOR * base : RAISE_FROM_0[part]);
+}
+// The question for it. name: 'KVAL run'. True: go on.
+function askRaise(part, n, name, v, board, saved = 0) {
+  const inWords = n => part === 'tval' ? `${n} (${fmtMa(tvalMa(n))} mA)` : String(n);
+  const x = (v / (board || saved)).toFixed(1);
+  const ratio = board ? ' ' + t('val.times', { x }) : saved ? ' ' + t('val.timesSaved', { x }) : '';
+  return confirmDialog(t(part === 'tval' ? 'val.raiseTval' : 'val.raiseKval', { n, name, from: inWords(board), to: inWords(v), ratio }),
+    { ok: t('val.raise'), danger: true, safe: true });
+}
 
 // part: section of the panel. command, arg: where the range, the unit, the timing and the key of the configuration file
 // (`setting`) come from. ask: reads it back. of(m): the value in Monitor.motors[n].
@@ -40,6 +53,7 @@ const rangeOf = f => Array.isArray(f.spec.range) ? f.spec.range : f.spec.range[i
 const codeOf = (f, v) => v === undefined ? undefined : f.reg.code(v, isL6470Board());
 const boardCode = (f, n) => { const m = Monitor.motors[n - 1]; return m && codeOf(f, f.of(m)); };
 const savedCode = (f, n) => codeOf(f, configFields.value(f.setting, n));
+const savedOnCard = (f, n) => configFields.saved(f.setting, n);          // without what was only typed in the Config tab
 // The value in words: the one that was sent or saved, if the board makes the register value of it that it has.
 function exactValue(f, n) {
   const code = boardCode(f, n);
@@ -271,8 +285,8 @@ async function commitValue(f, n) {
   if (savedCode(f, n) === code) v = configFields.value(f.setting, n);      // 1000, not the 1004.08 the driver makes of it
   sending.add(key);
   try {
-    if (v - board > BIG_RAISE[f.part] && !await confirmDialog(t(f.part === 'tval' ? 'val.raiseTval' : 'val.raiseKval',
-      { n, name: labelOf(f), from: withUnit(f, board), to: withUnit(f, v) }), { ok: t('val.raise'), danger: true, safe: true })) {
+    const saved = savedOnCard(f, n);
+    if (isBigRaise(f.part, v, board, saved) && !await askRaise(f.part, n, labelOf(f), v, board, saved)) {
       typed.delete(key);
       return;
     }

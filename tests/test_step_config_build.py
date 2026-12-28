@@ -52,6 +52,52 @@ def test_commands_json_names_the_setting_of_an_argument():
     assert by["/setRunKval"]["runKVAL"] == "voltageMode.KVAL_RUN" and by["/setRunTval"]["runTVAL"] == "currentMode.TVAL_RUN"
 
 
+def test_commands_json_has_the_categories():
+    by = {c["address"]: c for c in DATA["commands"]}
+    assert sorted(a for cat in DATA["categories"] for a in cat["commands"]) == sorted(by)
+    for cat in DATA["categories"]:
+        assert cat["title"]["en"] and cat["summary"]["en"] and all(by[a]["category"] == cat["id"] for a in cat["commands"])
+    assert {c["safety"] for c in DATA["commands"]} == set(DATA["safety"])
+    assert [(c["address"], c["serial"], bool(c["reason"]["en"])) for c in DATA["commands"] if "serial" in c] == [("/setDestIp", False, True)]
+    assert DATA["groups"]["motion"]["page"] == "motor-control"
+
+
+# Commands that start a motor when they come over USB serial: the table in chapter 3 of REPORT_serial_osc.md of the firmware
+# (every call of commitMotionStart(), and the targets of the servo mode).
+MOTION = """/run /runRaw /move /goTo /goToDir /goHome /goMark /goUntil /goUntilRaw /releaseSw /homing /combine/run /combine/runRaw
+    /combine/move /combine/goTo /combine/goToDir /enableServoMode /setTargetPosition /setTargetPositionList""".split()
+
+
+def test_safety_of_the_commands():
+    by = {c["address"]: c["safety"] for c in DATA["commands"]}
+    assert sorted(a for a, s in by.items() if s == "motion") == sorted(MOTION)
+    assert {a for a, s in by.items() if s == "sd_write"} == {"/saveConfig"}
+    assert {a for a, s in by.items() if s == "reset"} == {"/resetDevice", "/resetMotorDriver"}
+    assert all(s in ("query", "debug") for a, s in by.items() if a.startswith("/get"))
+    assert all(a.startswith("/get") for a, s in by.items() if s in ("query", "debug"))
+
+
+def test_every_command_has_to_be_in_one_category():
+    import copy
+
+    import validate_spec
+    from spec import load_categories
+    spec, good = Spec.load(), load_categories()
+
+    def errors(change):
+        data, rep = copy.deepcopy(good), validate_spec.Report()
+        change(data["categories"])
+        validate_spec.check_categories(spec, rep, data)
+        return rep.errors
+    first = lambda cats: cats[0]["commands"]
+    assert errors(lambda cats: None) == []
+    assert errors(lambda cats: first(cats).pop(0)) == ["command_categories: /run is in no category"]
+    assert errors(lambda cats: cats[1]["commands"].append({"address": "/run", "safety": "motion"})) == ["command_categories: /run is listed 2 times"]
+    assert errors(lambda cats: first(cats).append({"address": "/nothing", "safety": "stop"})) == ["command_categories: /nothing is not in commands"]
+    assert "is not one of" in errors(lambda cats: first(cats)[0].update(safety="harmless"))[0]
+    assert "reason" in errors(lambda cats: first(cats)[0].update(serial=False))[0]
+
+
 def test_ja_can_be_added(monkeypatch):
     monkeypatch.setattr(gen_commands, "LANGS", ("en", "ja"))
     d = json.loads(gen_commands.generate(Spec.load()))
