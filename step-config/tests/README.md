@@ -43,6 +43,8 @@ index.html ── serial_shim.js ──WebSocket── serial_backend.py ─┬�
 - With `fw=(2, 4, 0)` the fake board also takes OSC in SLIP frames (the plan for that firmware) and stops
   its motors when no frame arrives for 1 s. With an older version it runs each byte of a frame as a
   command, as real boards do; `test_gate.py` checks that the tool never sends one.
+- `env.dialogs.answers` answers the questions of the tool (`<dialog>`) and of the browser; a question without an
+  answer fails the test. `test_design.py` checks the changed fields, contrast, keyboard and layout.
 - `chrome_pipe.js` makes `write()` behave as in Chrome when the board does not read (`test_backpressure.py`).
 - `check_config_files.py` reads the files of `configGenerator/` the way the board does and lists
   the values it would clamp or ignore (`--fix` writes the clamped values back);

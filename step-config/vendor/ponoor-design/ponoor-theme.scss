@@ -1,0 +1,131 @@
+// =============================================================
+// ponoor-theme.scss
+// Carbon Design System v11 を ponoor experiments のブランドカラーで上書きするテーマ
+//
+// 正本: claude.ai の Design System アーティファクト「ponoor experiments」
+//       https://claude.ai/artifact/FiUEjfwNivVG92hKqAGUBV
+// 色の値を変えるときはアーティファクトを先に直し、ここと tokens.json を合わせる。
+// 対応表と使い方のルールは DESIGN.md を参照。
+//
+// 使い方（アプリのエントリ SCSS の先頭で）:
+//   @use 'ponoor-design/ponoor-theme';
+//   @use '@carbon/react';   // または '@carbon/styles'
+//
+// ビルド時は sass の loadPaths に node_modules を含めること
+// （Vite なら css.preprocessorOptions.scss.loadPaths）。
+// =============================================================
+
+@use 'sass:string';
+
+// --- ブランドカラー（tokens.json と同じ値） ------------------------
+$ponoor-brown:  #9F4527; // MAIN  白文字 6.3:1
+$ponoor-black:  #000000; // MAIN
+$ponoor-orange: #EB6133; // SUB   白地 3.3:1 → 文字色に使わない
+$ponoor-gray:   #E6E6E6; // SUB   白地の文字に使わない
+$ponoor-yellow: #FCC83E; // SUB   白地の文字に使わない
+
+// BROWN から作った派生色（hover / active / ハイライト）
+$ponoor-brown-hover:  #863A21; // 白文字 7.9:1
+$ponoor-brown-active: #6E301B; // 白文字 10.1:1
+$ponoor-brown-tint:   #F8E8E2; // 選択・ハイライト背景
+
+// Carbon の設定：IBM Plex の @font-face を出力しない（書体は下のスタックで指定）
+// ※ 他の Carbon モジュールより先に読み込む必要がある
+@use '@carbon/styles/scss/config' with (
+  $css--font-face: false
+);
+
+// --- 書体 -----------------------------------------------------------
+// Acumin / 小塚ゴシックは Adobe Fonts のキットを読み込んだ場合のみ効く。
+// キットが無い環境では Noto Sans JP → システムフォントに落ちる。
+@use '@carbon/type' with (
+  $font-families: (
+    'sans': string.unquote(
+      "'acumin-pro-semi-condensed', 'Acumin Pro SemiCondensed', 'Acumin Variable Concept', " +
+      "'kozuka-gothic-pr6n', 'Kozuka Gothic Pr6N', 'Noto Sans JP', " +
+      "system-ui, -apple-system, BlinkMacSystemFont, sans-serif"
+    ),
+    'sans-condensed': string.unquote(
+      "'acumin-pro-semi-condensed', 'Acumin Pro SemiCondensed', 'Noto Sans JP', system-ui, sans-serif"
+    ),
+    'mono': string.unquote(
+      "'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, monospace"
+    ),
+    'serif': string.unquote("serif"),
+  )
+);
+
+// --- テーマトークン（white テーマを土台に上書き） --------------------
+@use '@carbon/styles/scss/themes';
+@use '@carbon/styles/scss/theme' with (
+  $fallback: themes.$white,
+  $theme: (
+    // 文字
+    text-primary: $ponoor-black,
+
+    // 操作色（チェックボックス、選択中のタブ、スライダーなど）
+    interactive: $ponoor-brown,
+    border-interactive: $ponoor-brown,
+    focus: $ponoor-brown,
+    highlight: $ponoor-brown-tint,
+    background-brand: $ponoor-brown,
+
+    // リンク：BROWN（白地 6.3:1）
+    link-primary: $ponoor-brown,
+    link-primary-hover: $ponoor-brown-active,
+    link-secondary: $ponoor-brown-active,
+    link-visited: $ponoor-brown-active,
+
+    // 背景の層：GRAY
+    layer-01: $ponoor-gray,
+    layer-hover-01: #D9D9D9,
+    layer-active-01: #C6C6C6,
+    layer-selected-01: #D1D1D1,
+    layer-selected-hover-01: #C6C6C6,
+    layer-accent-01: #D1D1D1,
+
+    // support-error / success / warning / info は Carbon 標準のまま（DESIGN.md 参照）
+  )
+);
+
+// --- コンポーネントトークン：ボタン ---------------------------------
+// primary / tertiary = BROWN、secondary = BLACK、danger は Carbon 標準の赤のまま
+@use '@carbon/styles/scss/components/button/tokens' as button-tokens with (
+  $button-primary: (fallback: $ponoor-brown, values: ((theme: themes.$white, value: $ponoor-brown),)),
+  $button-primary-hover: (fallback: $ponoor-brown-hover, values: ((theme: themes.$white, value: $ponoor-brown-hover),)),
+  $button-primary-active: (fallback: $ponoor-brown-active, values: ((theme: themes.$white, value: $ponoor-brown-active),)),
+  $button-secondary: (fallback: $ponoor-black, values: ((theme: themes.$white, value: $ponoor-black),)),
+  $button-secondary-hover: (fallback: #262626, values: ((theme: themes.$white, value: #262626),)),
+  $button-secondary-active: (fallback: #393939, values: ((theme: themes.$white, value: #393939),)),
+  $button-tertiary: (fallback: $ponoor-brown, values: ((theme: themes.$white, value: $ponoor-brown),)),
+  $button-tertiary-hover: (fallback: $ponoor-brown-hover, values: ((theme: themes.$white, value: $ponoor-brown-hover),)),
+  $button-tertiary-active: (fallback: $ponoor-brown-active, values: ((theme: themes.$white, value: $ponoor-brown-active),)),
+);
+
+// --- テーマを :root に CSS カスタムプロパティとして出力 ----------------
+// ※ Carbon の <Theme theme="white"> などのゾーン指定を使うと Carbon 標準色に戻る。
+//    ponoor テーマのページでは GlobalTheme / Theme / .cds--white 等を使わないこと。
+:root {
+  @include theme.theme();
+
+  // ボタンのトークンも :root に出す（Web Components やビルドなしの HTML でも効くように）
+  --cds-button-primary: #{$ponoor-brown};
+  --cds-button-primary-hover: #{$ponoor-brown-hover};
+  --cds-button-primary-active: #{$ponoor-brown-active};
+  --cds-button-tertiary: #{$ponoor-brown};
+  --cds-button-tertiary-hover: #{$ponoor-brown-hover};
+  --cds-button-tertiary-active: #{$ponoor-brown-active};
+  --cds-button-secondary: #{$ponoor-black};
+  --cds-button-secondary-hover: #262626;
+  --cds-button-secondary-active: #393939;
+
+  // ブランドカラーをそのまま使うための変数（アクセント用途。ルールは DESIGN.md）
+  --ponoor-brown: #{$ponoor-brown};
+  --ponoor-black: #{$ponoor-black};
+  --ponoor-orange: #{$ponoor-orange};
+  --ponoor-gray: #{$ponoor-gray};
+  --ponoor-yellow: #{$ponoor-yellow};
+  --ponoor-brown-hover: #{$ponoor-brown-hover};
+  --ponoor-brown-active: #{$ponoor-brown-active};
+  --ponoor-brown-tint: #{$ponoor-brown-tint};
+}

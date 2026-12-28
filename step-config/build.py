@@ -17,7 +17,7 @@ import sys
 HERE = pathlib.Path(__file__).resolve().parent
 SRC = HERE / 'src'
 OUT = HERE / 'index.html'
-CSS = ['css/base.css', 'css/tabs.css']
+CSS = ['css/ponoor-carbon.subset.css', 'css/base.css', 'css/tabs.css']     # the first is made by tools/gen_carbon_css.sh
 # A file may use the functions of any other file, but while the page loads only what is above it.
 JS = [
     'js/i18n.js',

@@ -1,0 +1,9 @@
+{
+  "name": "step-config-carbon-css",
+  "private": true,
+  "description": "Only to make src/css/ponoor-carbon.subset.css (tools/gen_carbon_css.sh). The tool itself needs no npm.",
+  "devDependencies": {
+    "@carbon/styles": "1.121.0",
+    "sass": "1.109.0"
+  }
+}

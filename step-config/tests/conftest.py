@@ -82,8 +82,15 @@ def other_browser(pw, request):
 
 # --------------------------------------------------------------------- the page
 class Dialogs:
-    """confirm() answers, in order. A dialog with no answer waiting is dismissed and counted as
-    unexpected (the test fails at the end)."""
+    """Answers to the questions of the tool (its <dialog>, and the browser's own dialogs), in order. A
+    dialog of the browser with no answer waiting is dismissed and counted as unexpected (the test fails
+    at the end). A <dialog> with no answer waiting stays open, for the test to answer; one that is still
+    open at the end is unexpected."""
+
+    # Reports each dialog.dlg to answer_dlg() and clicks its last button (yes) or its first one (no).
+    WATCH = """new MutationObserver(ms => { for (const m of ms) for (const d of m.addedNodes) if (d.matches?.('dialog.dlg'))
+        __dlg(d.querySelector('p').textContent).then(a => { if (a === null) return; d.dataset.answered = a; [...d.querySelectorAll('button')].at(a ? -1 : 0).click(); });
+      }).observe(document, { childList: true, subtree: true });"""
 
     def __init__(self):
         self.answers = []
@@ -99,6 +106,10 @@ class Dialogs:
             self.unexpected.append(dialog.message)
             dialog.dismiss()
 
+    def answer_dlg(self, message):
+        self.messages.append(message)
+        return self.answers.pop(0) if self.answers else None
+
 
 class Env:
     def __init__(self, page, backend, board, name):
@@ -111,6 +122,8 @@ class Env:
         self.console_log = []
         self.allowed = []
         page.on('dialog', self.dialogs.handle)
+        page.expose_function('__dlg', self.dialogs.answer_dlg)
+        page.add_init_script(Dialogs.WATCH)
         page.on('console', self._console)
         page.on('pageerror', lambda e: self.console_errors.append('pageerror: ' + str(e)))
 
@@ -147,6 +160,8 @@ class Env:
 
     def wait_status(self, text, timeout=8000):
         expect(self.page.locator('#status-msg')).to_contain_text(text, timeout=timeout)
+        # a question that came with the status has reached self.dialogs, and is closed if it was answered
+        self.page.wait_for_function("!document.querySelector('dialog.dlg[data-answered]')")
 
     def wait_err(self, text, timeout=8000):
         expect(self.page.locator('#err-banner')).to_contain_text(text, timeout=timeout)
@@ -217,6 +232,10 @@ def make_env(request, chromium):
     problems = []
     for env, ctx, backend in created:
         errs = env.unexpected_console_errors()
+        try:
+            env.dialogs.unexpected += env.page.locator('dialog.dlg:not([data-answered]) p').all_text_contents()
+        except Exception:
+            pass                       # the page is closed or gone
         if errs:
             problems.append('console errors: ' + '; '.join(errs[:5]))
         if env.dialogs.unexpected:

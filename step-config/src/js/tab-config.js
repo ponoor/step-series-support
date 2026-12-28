@@ -30,20 +30,31 @@ function firmwareNotice(fw) {
 }
 
 // ── Serial: commands ─────────────────────────────────────────────────────────
-async function cmdReadConfig() {
+// connecting: the read that follows Connect or Reconnect. Then a question about unsaved changes comes
+// after the read and is not waited for: opening the port has a time limit (OPEN_MS).
+async function cmdReadConfig({ connecting = false } = {}) {
   try {
     lineQ = []; // drain any stale lines
     lastFw = null;
     await send('G');
     const line = await nextLine(8000);
     const cfg = JSON.parse(line);
-    applyConfig(cfg);
-    setStatus('Config loaded from board');
+    if (connecting && configDirty.count().total) {
+      setStatus('Connected — the form still has your unsaved changes');
+      mayDropChanges().then(yes => {
+        if (!yes) return;
+        applyConfig(cfg);
+        setStatus('Config loaded from board');
+      });
+    } else {
+      applyConfig(cfg);
+      setStatus('Config loaded from board');
+    }
     const note = firmwareNotice(cfg.board?.firmwareVersion);
-    if (note) showErr(note);
+    if (note) showErr(note, 'warning');
     const product = cfg.board?.product;
     if (expectProduct && product && product !== expectProduct)
-      showErr('Reconnected to a different board: ' + product + ' (before: ' + expectProduct + '). If this is not the board you wanted, click Disconnect and then Connect.');
+      showErr('Reconnected to a different board: ' + product + ' (before: ' + expectProduct + '). If this is not the board you wanted, click Disconnect and then Connect.', 'warning');
     if (product) lastProduct = product;
     lastFw = cfg.board?.firmwareVersion ?? null;
   } catch (e) {
@@ -91,7 +102,11 @@ function showFilenameState() {
   const el = document.getElementById('sd-filename');
   const fn = checkSdFilename(el.value.trim() || '/config.txt');
   const bad = fn.errors.length > 0;
-  el.style.borderColor = bad ? 'var(--err)' : 'var(--border)';
+  el.style.borderColor = bad ? 'var(--cds-support-error)' : 'var(--cds-border-strong)';
+  el.setAttribute('aria-invalid', bad);
+  const msg = document.getElementById('sd-filename-error');
+  msg.textContent = bad ? 'File name ' + fn.errors.join('; ') : '';
+  msg.hidden = !bad;
   el.title = bad ? 'File name ' + fn.errors.join('; ')
     : 'SD card save filename: /config.txt or a .json file in the root folder, at most 63 bytes. At start-up the board reads /config.txt first, then the first *.json in the root folder.';
 }
@@ -130,6 +145,7 @@ async function cmdSaveConfig() {
       return;
     }
     setStatus('Saving…');
+    const saved = configDirty.values();     // the form may be changed while the board saves
 
     // Send target filename first so firmware saves to the right path
     await send('F' + sdFilename + '\n');
@@ -146,6 +162,7 @@ async function cmdSaveConfig() {
     const line = await nextLine(15000);
     const res = JSON.parse(line);
     if (res.result === 'ok') {
+      configDirty.savedAs(saved);
       // v2.3.0 answers with the values it changed or ignored (diagnosis.cpp printWarningList(): at most
       // 24, then "and N more"; no `warnings` key when there are none).
       const warnings = Array.isArray(res.warnings) ? res.warnings.map(String) : [];
@@ -167,7 +184,7 @@ async function cmdSaveConfig() {
           '\n\nThe saved values take effect after a reboot. Until then the board keeps running with its current values.\n\nReboot now?'
         : list ? 'Config saved.' + list + '\n\nReboot now to apply changes?'
         : 'Config saved.\n\nReboot now to apply changes?';
-      if (confirm(text)) await cmdReboot();
+      await askReboot(text);
     } else {
       showErr('Save failed: ' + res.message + (SAVE_ERROR_HINTS[res.message] ? ' — ' + SAVE_ERROR_HINTS[res.message] : ''));
       setStatus('Save failed');
@@ -184,6 +201,13 @@ async function cmdSaveConfig() {
   } finally {
     isSaving = false;
   }
+}
+
+// The page goes on behind the dialog, so the connection may be gone when it is answered.
+async function askReboot(text) {
+  if (!await confirmDialog(text, { ok: 'Reboot', danger: true })) return;
+  if (writer) await cmdReboot();
+  else showErr('The connection was lost: the board was not told to reboot.');
 }
 
 async function cmdReboot() {
@@ -223,6 +247,7 @@ function stopPoll() {
 function onAxesChange(n) {
   numAxes = n;
   renderAllTables();
+  trackFields(true);
 }
 
 function detectAxes(cfg) {
@@ -312,14 +337,14 @@ function driverRows() { return [
   {k:'homingAtStartup',          l:'Homing when system starts',              t:'chk', tip:'Start a homing procedure automatically when the board boots.'},
   {k:'homingDirection',          l:'Homing direction',                       t:'sel', opts:[{v:0,l:'0 – Reverse'},{v:1,l:'1 – Forward'}], dflt:0, outBool:true, tip:'The direction the motor moves during the homing procedure.'},
   {k:'homingSpeed',              l:'Homing speed (step/s)',                  t:'num', min:0, max:CFG_MAX_SPEED, step:0.01, tip:'Motor speed during the homing procedure in steps per second. Range 0–15610.'},
-  {k:'homeSwMode',               l:'HOME switch mode',                       t:'chk', tip:'Unchecked = Latch mode (motor stops at switch). Checked = Position mode (records position at switch).'},
+  {k:'homeSwMode',               l:'HOME switch mode',                       t:'chk', on:'Position', off:'Latch', tip:'Off = Latch mode (motor stops at switch). On = Position mode (records position at switch).'},
   {k:'prohibitMotionOnHomeSw',   l:'Prohibit motion when HOME SW active',   t:'chk', tip:'Prevent motor motion when the HOME switch is triggered.'},
-  {k:'limitSwMode',              l:'LIMIT switch mode',                      t:'chk', hide:!has.limitSw(), tip:'Unchecked = Latch mode (motor stops at switch). Checked = Position mode (records position at switch).'},
+  {k:'limitSwMode',              l:'LIMIT switch mode',                      t:'chk', hide:!has.limitSw(), on:'Position', off:'Latch', tip:'Off = Latch mode (motor stops at switch). On = Position mode (records position at switch).'},
   {k:'prohibitMotionOnLimitSw',  l:'Prohibit motion when LIMIT SW active',  t:'chk', hide:!has.limitSw(), tip:'Prevent motor motion when the LIMIT switch is triggered.'},
   {k:'goUntilTimeout',           l:'goUntil timeout (ms)',                   t:'num', int:true, min:0, max:CFG_MAX_TIMEOUT, tip:'Maximum time allowed for a goUntil command before timeout. 0 = no timeout.'},
   {k:'releaseSwTimeout',         l:'releaseSW timeout (ms)',                 t:'num', int:true, min:0, max:CFG_MAX_TIMEOUT, tip:'Maximum time allowed for a releaseSW command before timeout. 0 = no timeout.'},
   {k:'stepMode',                 l:'Step mode (microstep resolution)',       t:'sel', opts:STEP_MODES, tip:'Microstep resolution. Full step = coarsest, 1/128 = finest. Higher resolution = lower speed range at same step rate.'},
-  {k:'isCurrentMode',            l:'Current mode enable (PowerSTEP01)',      t:'chk', hide:!has.isCurrentM(), tip:'Enable current control mode. Voltage mode (unchecked) is the default.'},
+  {k:'isCurrentMode',            l:'Current mode enable (PowerSTEP01)',      t:'chk', hide:!has.isCurrentM(), tip:'Enable current control mode. Voltage mode (off) is the default.'},
   {k:'slewRate',                 l:'Slew rate (output voltage rise speed)',  t:'sel', opts:isL6470() ? SLEW_RATES_L6470 : SLEW_RATES_PS01, dflt:isL6470() ? 2 : 5, hide:!has.slewRate(), tip:'Rate of output voltage change. Lower slew rate reduces EMI but limits max speed.'},
   {k:'electromagnetBrakeEnable', l:'Electromagnetic brake enable',           t:'chk', hide:!has.brake(), tip:'Enable control of an external electromagnetic brake.'},
   {k:'brakeTransitionDuration',  l:'Brake transition duration (ms)',         t:'num', int:true, min:0, max:65535, hide:!has.brake(), tip:'Time for the brake to transition between engaged and released states.'},
@@ -381,28 +406,50 @@ function buildTable(secId, rows) {
   let body = '';
   for (const r of rows) {
     if (r.hide) continue;
-    const tip = r.tip ? ` <span class="tip" title="${r.tip}">?</span>` : '';
-    body += `<tr><td>${r.l}${tip}</td>`;
+    body += `<tr><td role="rowheader">${r.l}${tipHtml(r.tip, r.l)}</td>`;
     for (let i = 0; i < numAxes; i++) {
-      body += `<td>${inputHtml(secId, r, i)}</td>`;
+      body += `<td>${fieldHtml(`f-${secId}-${r.k}-${i}`, inputHtml(secId, r, i))}</td>`;
     }
     body += '</tr>';
   }
   return `<table class="ax-tbl"><thead>${hdr}</thead><tbody>${body}</tbody></table>`;
 }
 
+const escAttr = s => String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+const iconHtml = (name, cls = '') => `<svg class="${cls}" aria-hidden="true" width="16" height="16"><use href="#i-${name}"/></svg>`;
+function tipHtml(text, label) {
+  return text ? `<button type="button" class="tip" title="${escAttr(text)}" aria-label="About ${escAttr(label)}" aria-expanded="false">${iconHtml('help')}</button>` : '';
+}
+
+// One field: its inputs, the ↺ button, and the line for "Edited" and for what is wrong with the value.
+// `key` is its name in configDirty: the id of the input, or net-myIp, net-mac, … for a group of inputs.
+function fieldHtml(key, inner) {
+  return `<div class="fld" data-fld="${key}"><div class="fld-ctl">${inner}</div>` +
+    `<button type="button" class="fld-undo" aria-label="Undo the change">${iconHtml('reset')}</button>` +
+    `<div class="fld-note" id="note-${key}"><span class="fld-edited">● Edited</span><span class="fld-err"></span></div></div>`;
+}
+
+// A toggle is still a checkbox (transparent, over the drawing), so its state is `checked` as before.
+function toggleHtml(id, label, on = 'On', off = 'Off') {
+  return `<span class="cds--toggle tgl"><input type="checkbox" role="switch" id="${id}"${label ? ` aria-label="${escAttr(label)}"` : ''}>` +
+    '<span class="cds--toggle__appearance cds--toggle__appearance--sm" aria-hidden="true"><span class="cds--toggle__switch"></span>' +
+    `<span class="cds--toggle__text"><span class="tgl-on">${on}</span><span class="tgl-off">${off}</span></span></span></span>`;
+}
+
 function inputHtml(secId, r, axisIdx) {
   const id = `f-${secId}-${r.k}-${axisIdx}`;
-  if (r.t === 'chk') return `<input type="checkbox" id="${id}">`;
+  const label = `${r.l}, Motor ${axisIdx + 1}`;
+  const aria = `aria-label="${escAttr(label)}" aria-describedby="note-${id}"`;
+  if (r.t === 'chk') return toggleHtml(id, label, r.on, r.off);
   if (r.t === 'sel') {
     const dflt = r.dflt ?? r.opts[0]?.v ?? 0;
     const opts = r.opts.map(o=>`<option value="${o.v}"${o.v===dflt?' selected':''}>${o.l}</option>`).join('');
-    return `<select id="${id}">${opts}</select>`;
+    return `<span class="cds--select-input__wrapper"><select id="${id}" class="cds--select-input cds--select-input--sm cds--layout--size-sm" ${aria}>${opts}</select>${iconHtml('chevron-down', 'cds--select__arrow')}</span>`;
   }
   const mn = r.min != null ? `min="${r.min}"` : '';
   const mx = r.max != null ? `max="${r.max}"` : '';
   const st = r.step != null ? `step="${r.step}"` : '';
-  return `<input type="number" id="${id}" ${mn} ${mx} ${st} value="0">`;
+  return `<input type="number" id="${id}" class="cds--text-input cds--text-input--sm cds--layout--size-sm mono" ${mn} ${mx} ${st}${r.int ? ' data-int' : ''} value="0" ${aria}>`;
 }
 
 function renderAllTables() {
@@ -427,31 +474,33 @@ function renderAllTables() {
 
 // ── Network section ───────────────────────────────────────────────────────────
 function renderNetwork() {
-  const inp = (id, w) =>
-    `<input type="number" id="${id}" min="0" max="255" value="0" style="width:${w}px;font-family:var(--mono);font-size:13px;padding:2px 3px;text-align:center;border:1px solid var(--border);border-radius:3px;background:var(--input-bg);color:var(--text)">`;
-
-  const tipHtml = t => t ? ` <span class="tip" title="${t}">?</span>` : '';
+  const cls = 'class="cds--text-input cds--text-input--sm cds--layout--size-sm mono"';
+  const row = (key, label, tip, inner, single = true) =>
+    `<div class="frow"><div class="lbl">${single ? `<label for="net-${key}">${label}</label>` : `<span id="lbl-${key}">${label}</span>`}${tipHtml(tip, label)}</div>${fieldHtml('net-' + key, inner)}</div>`;
+  const group = (key, cls, parts) => `<div class="${cls}" role="group" aria-labelledby="lbl-${key}">${parts}</div>`;
 
   function ipRow(key, label, tip) {
-    const parts = [0,1,2,3].map(i => inp(`net-${key}-${i}`, 52) + (i<3?'<span class="sep-dot">.</span>':'')).join('');
-    return `<div class="frow"><label>${label}${tipHtml(tip)}</label><div class="octet-grp">${parts}</div></div>`;
+    const parts = [0,1,2,3].map(i =>
+      `<input type="number" id="net-${key}-${i}" ${cls} min="0" max="255" data-int value="0" aria-label="${label}, octet ${i+1}" aria-describedby="note-net-${key}">`
+      + (i<3?'<span class="sep-dot">.</span>':'')).join('');
+    return row(key, label, tip, group(key, 'octet-grp', parts), false);
   }
 
   function macRow() {
     const parts = [0,1,2,3,4,5].map(i => {
-      return `<input type="text" id="net-mac-${i}" maxlength="3" value="0" style="width:38px;font-family:var(--mono);font-size:13px;padding:2px 2px;text-align:center;border:1px solid var(--border);border-radius:3px;background:var(--input-bg);color:var(--text)">`
+      return `<input type="text" id="net-mac-${i}" ${cls} maxlength="3" value="0" aria-label="MAC address, byte ${i+1}" aria-describedby="note-net-mac">`
         + (i<5?'<span class="sep-dot">:</span>':'');
     }).join('');
     const tip = 'Hardware MAC address of the board. Stored as decimal integers in the JSON. Use "Show Hex" to switch display to hexadecimal.';
-    return `<div class="frow"><label>MAC address${tipHtml(tip)}</label><div class="mac-grp">${parts}<button onclick="toggleMacHex()" id="mac-hex-btn" style="font-size:11px;padding:1px 6px;margin-left:6px">Show Hex</button></div></div>`;
+    return row('mac', 'MAC address', tip, group('mac', 'mac-grp', `${parts}<button type="button" onclick="toggleMacHex()" id="mac-hex-btn" class="cds--btn cds--btn--ghost cds--btn--sm cds--layout--size-sm">Show Hex</button>`), false);
   }
 
   function numRow(key, label, max, tip) {
-    return `<div class="frow"><label>${label}${tipHtml(tip)}</label><input type="number" id="net-${key}" min="0" max="${max}" value="0" style="width:90px;font-family:var(--mono);font-size:13px;padding:2px 5px;border:1px solid var(--border);border-radius:3px;background:var(--input-bg);color:var(--text)"></div>`;
+    return row(key, label, tip, `<input type="number" id="net-${key}" ${cls} min="0" max="${max}" data-int value="0" aria-describedby="note-net-${key}">`);
   }
 
   function chkRow(key, label, tip) {
-    return `<div class="frow"><label>${label}${tipHtml(tip)}</label><input type="checkbox" id="net-${key}"></div>`;
+    return row(key, label, tip, toggleHtml('net-' + key));
   }
 
   document.getElementById('net-fields').innerHTML = `
@@ -466,12 +515,12 @@ function renderNetwork() {
       ${macRow()}
       ${numRow('inPort', 'Incoming OSC port', 65535, 'UDP port the board listens on for incoming OSC messages.')}
       ${numRow('outPort','Outgoing OSC port', 65535, 'UDP port the board sends OSC messages to on the destination IP.')}
-      ${chkRow('isMyIpAddId',          'Add board ID to my IP',          'If checked, the board ID number is added to the last octet of My IP. Useful for assigning unique IPs to multiple boards automatically.')}
-      ${chkRow('isOutPortAddId',       'Add board ID to outgoing port',  'If checked, the board ID is added to the outgoing OSC port number. Allows a host to distinguish messages from multiple boards on separate ports.')}
-      ${chkRow('isMacAddId',           'Add board ID to MAC address',    'If checked, the board ID is added to the last byte of the MAC address to ensure uniqueness when running multiple boards.')}
-      ${chkRow('bootedMsgEnable',      'Send booted message',            'If checked, the board sends an OSC notification message when it has finished booting.')}
-      ${chkRow('canSendMsgBeforeDestIp','Allow send before dest IP set', 'If checked, the board can send OSC messages even before the destination IP has been configured via OSC. Useful for boot-time notifications.')}
-      ${chkRow('reportError',          'Report errors via OSC',          'If checked, the board sends OSC error messages when a configuration or runtime error occurs.')}
+      ${chkRow('isMyIpAddId',          'Add board ID to my IP',          'If on, the board ID number is added to the last octet of My IP. Useful for assigning unique IPs to multiple boards automatically.')}
+      ${chkRow('isOutPortAddId',       'Add board ID to outgoing port',  'If on, the board ID is added to the outgoing OSC port number. Allows a host to distinguish messages from multiple boards on separate ports.')}
+      ${chkRow('isMacAddId',           'Add board ID to MAC address',    'If on, the board ID is added to the last byte of the MAC address to ensure uniqueness when running multiple boards.')}
+      ${chkRow('bootedMsgEnable',      'Send booted message',            'If on, the board sends an OSC notification message when it has finished booting.')}
+      ${chkRow('canSendMsgBeforeDestIp','Allow send before dest IP set', 'If on, the board can send OSC messages even before the destination IP has been configured via OSC. Useful for boot-time notifications.')}
+      ${chkRow('reportError',          'Report errors via OSC',          'If on, the board sends OSC error messages when a configuration or runtime error occurs.')}
     </div>`;
 
   // Measure the first column and adapt label/column widths to avoid overlap.
@@ -482,7 +531,7 @@ function layoutNetworkColumns() {
   const grid = document.getElementById('net-fields');
   if (!grid) return;
 
-  const labels = grid.querySelectorAll('.frow label');
+  const labels = grid.querySelectorAll('.frow .lbl');
   let widestLabel = 210;
   labels.forEach(label => {
     widestLabel = Math.max(widestLabel, Math.ceil(label.scrollWidth));
@@ -543,6 +592,7 @@ function toggleMacHex() {
   }
   const btn = document.getElementById('mac-hex-btn');
   if (btn) btn.textContent = macHex ? 'Show Dec' : 'Show Hex';
+  syncFields(['net-mac']);
 }
 
 // ── Config apply ──────────────────────────────────────────────────────────────
@@ -555,10 +605,12 @@ function applyConfig(cfg) {
   const fixed = document.getElementById('bi-axes-fixed');
   if (cfg.board) {
     sel.style.display = 'none';
+    document.getElementById('bi-axes-fld').hidden = true;
     fixed.style.display = '';
     fixed.textContent = `${numAxes} (from board)`;
   } else {
     sel.style.display = '';
+    document.getElementById('bi-axes-fld').hidden = false;
     sel.value = numAxes;
     fixed.style.display = 'none';
   }
@@ -581,6 +633,7 @@ function applyConfig(cfg) {
 
   renderAllTables();
   fillNetwork(cfg.network);
+  trackFields();
 }
 
 function populateForm(cfg) {
@@ -601,7 +654,7 @@ function populateForm(cfg) {
 
   if (adjustedValues.length) {
     const shown = adjustedValues.slice(0, 6).join(', ') + (adjustedValues.length > 6 ? ` … (${adjustedValues.length} values)` : '');
-    showErr('Values outside the selectable range were moved to the nearest option: ' + shown);
+    showErr('Values outside the selectable range were moved to the nearest option: ' + shown, 'warning');
   }
 }
 
@@ -713,15 +766,25 @@ function assembleConfig() {
 let formProblems = [];
 
 function checkNumber(label, raw, min, max, int) {
+  const problem = numberProblem(raw, min, max, int);
+  if (problem) { formProblems.push(`${label}: ${problem}`); return null; }
+  return Number(String(raw).trim());
+}
+
+// What is wrong with a number, or ''. Also shown under the field while it is edited.
+function numberProblem(raw, min, max, int) {
   const s = String(raw ?? '').trim();
   const n = Number(s);
-  if (s === '' || !isFinite(n)) { formProblems.push(`${label}: not a number`); return null; }
-  if (int && !Number.isInteger(n)) { formProblems.push(`${label}: ${s} is not an integer`); return null; }
-  if ((min != null && n < min) || (max != null && n > max)) {
-    formProblems.push(`${label}: ${s} is out of range (${min ?? '−∞'} to ${max ?? '∞'})`);
-    return null;
-  }
-  return n;
+  if (s === '' || !isFinite(n)) return 'not a number';
+  if (int && !Number.isInteger(n)) return `${s} is not an integer`;
+  if ((min != null && n < min) || (max != null && n > max)) return `${s} is out of range (${min ?? '−∞'} to ${max ?? '∞'})`;
+  return '';
+}
+// The same for a byte of the MAC address, in the notation that is shown.
+function macProblem(raw) {
+  const s = raw.trim();
+  if (macHex ? !/^[0-9a-fA-F]{1,2}$/.test(s) : !/^[0-9]{1,3}$/.test(s)) return `"${s}" is not a ${macHex ? 'hexadecimal' : 'decimal'} byte`;
+  return numberProblem(macHex ? parseInt(s, 16) : s, 0, 255, true);
 }
 
 function assembleSec(secId, rows, origData) {
@@ -758,12 +821,9 @@ function assembleNetwork() {
   net.mac = [0,1,2,3,4,5].map(i => {
     const el = document.getElementById(`net-mac-${i}`);
     if (!el) return 0;
-    const s = el.value.trim();
-    if (macHex ? !/^[0-9a-fA-F]{1,2}$/.test(s) : !/^[0-9]{1,3}$/.test(s)) {
-      formProblems.push(`MAC address (byte ${i+1}): "${s}" is not a ${macHex ? 'hexadecimal' : 'decimal'} byte`);
-      return 0;
-    }
-    return checkNumber(`MAC address (byte ${i+1})`, macHex ? parseInt(s, 16) : s, 0, 255, true) ?? 0;
+    const problem = macProblem(el.value);
+    if (problem) { formProblems.push(`MAC address (byte ${i+1}): ${problem}`); return 0; }
+    return parseInt(el.value.trim(), macHex ? 16 : 10);
   });
   [['inPort','Incoming OSC port'],['outPort','Outgoing OSC port']].forEach(([k, label]) => {
     const el = document.getElementById(`net-${k}`);
@@ -791,7 +851,143 @@ function copyAxis1ToAll(secId) {
       dst[r.t === 'chk' ? 'checked' : 'value'] = src[r.t === 'chk' ? 'checked' : 'value'];
     }
   }
+  syncFields();
 }
+
+// ── Changed fields ────────────────────────────────────────────────────────────
+// configDirty compares what the form shows with what it showed after the last Read from Board or Load
+// JSON, or with what was saved since. It only reads the form: what is saved is still taken from the
+// fields themselves (assembleConfig()). Nothing is tracked until a configuration is loaded.
+const configDirty = new DirtyTracker();
+let dirtyHold = false;
+configDirty.onChange(() => { if (!dirtyHold) renderDirty(); });
+
+const fieldEls = () => [...document.querySelectorAll('#pane-config [data-fld]')].filter(el => !el.hidden);
+const fieldEl = key => document.querySelector(`#pane-config [data-fld="${key}"]`);
+const fieldInputs = el => [...el.querySelectorAll('input, select')];
+
+function inputValue(el) {
+  if (el.type === 'checkbox') return el.checked;
+  const s = el.value.trim();
+  if (el.id.startsWith('net-mac-')) return macProblem(s) ? s : parseInt(s, macHex ? 16 : 10);
+  if (el.type === 'text') return el.value;
+  return s === '' ? '' : Number(s);          // "1000.0" is 1000
+}
+function setInputValue(el, v) {
+  if (el.type === 'checkbox') el.checked = v;
+  else el.value = macHex && typeof v === 'number' && el.id.startsWith('net-mac-') ? v.toString(16).padStart(2, '0') : v;
+}
+function fieldValue(el) {
+  const v = fieldInputs(el).map(inputValue);
+  return v.length === 1 ? v[0] : v;
+}
+
+// Start tracking with what the form shows as the loaded values. keep (the number of axes was changed):
+// the fields that were there before keep the values they are compared with.
+function trackFields(keep = false) {
+  if (!loadedCfg) { validateFields(); return; }
+  const now = Object.fromEntries(fieldEls().map(el => [el.dataset.fld, fieldValue(el)]));
+  const base = Object.fromEntries(Object.keys(now).map(k => [k, keep && configDirty.has(k) ? configDirty.base(k) : now[k]]));
+  dirtyHold = true;
+  configDirty.load(base);
+  dirtyHold = false;
+  syncFields();
+}
+
+// The form was changed: by the user (one field), or by the tool (all, or the keys given).
+function syncFields(keys = null) {
+  const els = keys ? keys.map(fieldEl) : fieldEls();
+  dirtyHold = true;
+  for (const el of els) {
+    const key = el.dataset.fld;
+    if (!configDirty.has(key)) continue;
+    const v = fieldValue(el);
+    if (!DirtyTracker.same(v, configDirty.value(key))) configDirty.set(key, v);
+  }
+  dirtyHold = false;
+  validateFields(els);
+  renderDirty();
+}
+
+function undoField(key) {
+  const el = fieldEl(key), inputs = fieldInputs(el);
+  const v = configDirty.revert(key);
+  inputs.forEach((input, i) => setInputValue(input, inputs.length === 1 ? v : v[i]));
+  if (key === 'bi-axes-sel') onAxesChange(+v); else syncFields([key]);
+  inputs[0].focus();                         // the button that had the focus is hidden now
+}
+
+// The loaded value, for the tooltip of ↺.
+function baseText(el, v) {
+  const input = fieldInputs(el)[0];
+  if (input.type === 'checkbox') return el.querySelector(v ? '.tgl-on' : '.tgl-off').textContent;
+  if (input.tagName === 'SELECT') return [...input.options].find(o => +o.value === v)?.textContent ?? String(v);
+  if (el.dataset.fld === 'net-mac') return v.map(b => macHex && typeof b === 'number' ? b.toString(16).padStart(2, '0') : b).join(':');
+  return Array.isArray(v) ? v.join('.') : v === '' ? '(empty)' : String(v);
+}
+
+function renderDirty() {
+  const perPanel = new Map();
+  for (const el of fieldEls()) {
+    const key = el.dataset.fld;
+    const edited = configDirty.has(key) && configDirty.state(key) !== 'clean';
+    if (edited) {
+      const panel = el.closest('details');
+      perPanel.set(panel, (perPanel.get(panel) ?? 0) + 1);
+      const undo = el.querySelector('.fld-undo');
+      undo.title = 'Undo: back to ' + baseText(el, configDirty.base(key));
+      undo.setAttribute('aria-label', undo.title);
+    }
+    el.classList.toggle('is-edited', edited);
+  }
+  for (const panel of document.querySelectorAll('#pane-config details')) {
+    const tag = panel.querySelector('.panel-count'), n = perPanel.get(panel) ?? 0;
+    tag.textContent = n + ' edited';
+    tag.hidden = !n;
+  }
+  const total = configDirty.count().total;
+  document.getElementById('btn-save').textContent = '↑ Save to SD' + (total ? ` (${total})` : '');
+  document.getElementById('tab-config').innerHTML = 'Config' + (total ? '<span class="tab-dot" title="Unsaved changes"></span><span class="vh"> (unsaved changes)</span>' : '');
+}
+
+// The message under a field. It says what assembleConfig() would refuse; it changes no value.
+function inputProblem(input) {
+  if (input.id === 'bi-cfgname') return /[{}]/.test(input.value) ? '{ and } cannot be used' : '';
+  if (input.id.startsWith('net-mac-')) return macProblem(input.value);
+  if (input.type !== 'number') return '';
+  const limit = a => input.getAttribute(a) == null ? null : +input.getAttribute(a);
+  return numberProblem(input.value, limit('min'), limit('max'), 'int' in input.dataset);
+}
+function validateFields(els = fieldEls()) {
+  for (const el of els) {
+    const problems = fieldInputs(el).map(input => {
+      const p = inputProblem(input);
+      if (p) input.setAttribute('aria-invalid', 'true'); else input.removeAttribute('aria-invalid');
+      return p;
+    });
+    el.querySelector('.fld-err').textContent = problems.find(Boolean) ?? '';
+  }
+}
+
+// Ask before the form is replaced. true: there are no unsaved changes, or they may go.
+async function mayDropChanges() {
+  const n = configDirty.count().total;
+  return !n || confirmDialog(`The form has ${n} unsaved change${n === 1 ? '' : 's'}.\n\nReading the settings of the board replaces ${n === 1 ? 'it' : 'them'}.`,
+    { ok: 'Discard and read', cancel: 'Keep my changes', danger: true });
+}
+
+for (const type of ['input', 'change'])
+  document.getElementById('pane-config').addEventListener(type, e => {
+    const el = e.target.closest('[data-fld]');
+    if (el) syncFields([el.dataset.fld]);
+  });
+document.getElementById('pane-config').addEventListener('click', e => {
+  const undo = e.target.closest('.fld-undo');
+  if (undo) undoField(undo.closest('[data-fld]').dataset.fld);
+});
+window.addEventListener('beforeunload', e => {
+  if (configDirty.count().total) { e.preventDefault(); e.returnValue = ''; }     // the browser's own question
+});
 
 // ── File operations ───────────────────────────────────────────────────────────
 document.getElementById('file-input').addEventListener('change', e => {
@@ -845,20 +1041,24 @@ function bclass(val, thresholds) {
   return thresholds[thresholds.length - 1][1];
 }
 
+const BADGE_TAG = { 'b-ok': 'cds--tag--green', 'b-warn': 'tag-warn', 'b-err': 'cds--tag--red', 'b-off': 'cds--tag--gray' };
+const badge = (cls, text) => `<span class="badge ${cls} cds--tag cds--tag--sm cds--layout--size-sm ${BADGE_TAG[cls]}">${text}</span>`;
+
 function updateStatusPanel(s) {
   const b = s.board || {};
   const motors = s.motors || [];
 
   const ip = Array.isArray(b.myIp) ? b.myIp.join('.') : '—';
   const linkLabel = ['Unknown','● Link ON','● Link OFF'];
-  const linkClass = [' b-off',' b-ok',' b-err'];
+  const linkClass = ['b-off','b-ok','b-err'];
   const li = b.linkStatus ?? 0;
-  document.getElementById('rt-board').innerHTML =
-    `<b>Product:</b> ${b.product||'—'} &nbsp;|&nbsp; ` +
-    `<b>IP:</b> <span style="font-family:var(--mono)">${ip}</span> &nbsp;|&nbsp; ` +
-    `<b>Link:</b> <span class="badge${linkClass[li]||' b-off'}">${linkLabel[li]||li}</span> &nbsp;|&nbsp; ` +
-    `<b>SD:</b> <span class="badge ${b.sdInitialized?'b-ok':'b-err'}">${b.sdInitialized?'OK':'ERR'}</span> &nbsp;|&nbsp; ` +
-    `<b>Config:</b> <span class="badge ${b.configLoaded?'b-ok':'b-warn'}">${b.configLoaded?'Loaded':'Not loaded'}</span>`;
+  document.getElementById('rt-board').innerHTML = [
+    ['Product', b.product||'—'],
+    ['IP', `<span class="mono">${ip}</span>`],
+    ['Link', badge(linkClass[li]||'b-off', linkLabel[li]||li)],
+    ['SD', badge(b.sdInitialized?'b-ok':'b-err', b.sdInitialized?'OK':'ERR')],
+    ['Config', badge(b.configLoaded?'b-ok':'b-warn', b.configLoaded?'Loaded':'Not loaded')],
+  ].map(([k, v]) => `<span class="rt-item"><b>${k}:</b> ${v}</span>`).join(' ');
 
   const MSTATUS = ['Stopped','Accel','Decel','Const'];
   const TSTATUS  = ['Normal','Warn','Bridge SD','Device SD'];
@@ -868,28 +1068,28 @@ function updateStatusPanel(s) {
 
   const v23 = fwAtLeast(b.firmwareVersion, 2, 3);
   const rows = [
-    ['Position',  m => `<span style="font-family:var(--mono)">${m.position ?? 0}</span>`],
-    ['Speed (step/s)', m => `<span style="font-family:var(--mono)">${(m.speed||0).toFixed(1)}</span>`],
-    ['Busy',      m => m.busy ? '<span class="badge b-warn">BUSY</span>' : '<span class="badge b-ok">IDLE</span>'],
-    ['HiZ',       m => m.HiZ  ? '<span class="badge b-warn">HiZ</span>'  : '<span class="badge b-ok">ACTIVE</span>'],
+    ['Position',  m => `<span class="mono">${m.position ?? 0}</span>`],
+    ['Speed (step/s)', m => `<span class="mono">${(m.speed||0).toFixed(1)}</span>`],
+    ['Busy',      m => m.busy ? badge('b-warn', 'BUSY') : badge('b-ok', 'IDLE')],
+    ['HiZ',       m => m.HiZ  ? badge('b-warn', 'HiZ')  : badge('b-ok', 'ACTIVE')],
     ['Direction', m => m.dir  ? 'FWD' : 'REV'],
     ['Motor Status', m => MSTATUS[m.motorStatus] ?? m.motorStatus],
-    ['Thermal',   m => `<span class="badge ${TCLASS[m.thermalStatus??0]}">${TSTATUS[m.thermalStatus??0]}</span>`],
-    ['UVLO',      m => m.uvlo  ? '<span class="badge b-err">UVLO</span>'  : '<span class="badge b-ok">OK</span>'],
+    ['Thermal',   m => badge(TCLASS[m.thermalStatus??0], TSTATUS[m.thermalStatus??0])],
+    ['UVLO',      m => m.uvlo  ? badge('b-err', 'UVLO')  : badge('b-ok', 'OK')],
     // v2.3.0 sends the flags of the last status read of the driver (printStatusAsJson(): ocd, stall).
     // v2.2.0 and earlier send a fixed false, which is not a state: "not reported". The version is the
     // one the board gave in this 'T' reply.
-    ['OCD',       m => v23 ? (m.ocd ? '<span class="badge b-err">OCD</span>' : '<span class="badge b-ok">OK</span>')
-                           : '<span class="badge b-off">not reported</span>'],
-    ['Stall',     m => v23 ? (m.stall ? '<span class="badge b-warn">STALL</span>' : '<span class="badge b-ok">OK</span>')
-                           : '<span class="badge b-off">not reported</span>'],
-    ['Home SW',   m => m.homeSwState ? '<span class="badge b-warn">ON</span>' : '<span class="badge b-off">OFF</span>'],
+    ['OCD',       m => v23 ? (m.ocd ? badge('b-err', 'OCD') : badge('b-ok', 'OK'))
+                           : badge('b-off', 'not reported')],
+    ['Stall',     m => v23 ? (m.stall ? badge('b-warn', 'STALL') : badge('b-ok', 'OK'))
+                           : badge('b-off', 'not reported')],
+    ['Home SW',   m => m.homeSwState ? badge('b-warn', 'ON') : badge('b-off', 'OFF')],
     ['Homing Status', m => m.homingStatus ?? '—'],
-    ['Servo Mode',m => m.isServoMode ? '<span class="badge b-ok">ON</span>' : '<span class="badge b-off">OFF</span>'],
+    ['Servo Mode',m => m.isServoMode ? badge('b-ok', 'ON') : badge('b-off', 'OFF')],
   ];
 
   for (const [label, fn] of rows) {
-    tbl += `<tr><td>${label}</td>${motors.map(m=>`<td>${fn(m)}</td>`).join('')}</tr>`;
+    tbl += `<tr><td role="rowheader">${label}</td>${motors.map(m=>`<td>${fn(m)}</td>`).join('')}</tr>`;
   }
   tbl += '</tbody></table>';
   document.getElementById('rt-motors').innerHTML = tbl;

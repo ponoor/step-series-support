@@ -98,6 +98,7 @@ def test_read_again_restores_board_values(env400):
     env.set('#f-voltage-KVAL_RUN-0', 99)
     env.set('#net-inPort', 1234)
     env.set('#bi-cfgname', 'changed')
+    env.dialogs.answers = [True]                              # drop the unsaved changes
     env.page.click('#btn-read')
     env.wait_status('Config loaded from board')
     time.sleep(0.2)

@@ -89,7 +89,7 @@ async function _openPort(statusMsg) {
   runReadLoop();
   setConnected(true);
   setStatus(statusMsg);
-  await cmdReadConfig();
+  await cmdReadConfig({ connecting: true });
 }
 
 async function runReadLoop() {
@@ -258,11 +258,11 @@ async function handleDisconnect() {
   if (closing) return; // closeConn() (Disconnect, Reboot, a lost device) is already closing the port
   if (intentionalClose) { failWaiters(); return; } // cmdReboot() is managing the close; suppress banner, stop waiting for its reply
   await closeConn();
-  document.getElementById('dc-banner').classList.add('show');
+  document.getElementById('dc-banner').hidden = false;
 }
 
 function dismissDisconnect() {
-  document.getElementById('dc-banner').classList.remove('show');
+  document.getElementById('dc-banner').hidden = true;
 }
 
 // End what is waiting for a line (a save, a read, a reboot reply) with an error now; dropping the
@@ -353,7 +353,7 @@ async function pickReconnectPort() {
 }
 
 async function reconnect() {
-  document.getElementById('dc-banner').classList.remove('show');
+  document.getElementById('dc-banner').hidden = true;
   slog('reconnect: start');
   setStatus('Reconnecting…');
   expectProduct = lastProduct;

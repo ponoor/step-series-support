@@ -16,6 +16,7 @@ A single-file browser-based configuration tool for STEP100/200/400/800 stepper m
 | File | Contents |
 |------|----------|
 | `index.template.html` | The HTML; the CSS and the scripts are put in at `/*{{CSS}}*/` and `/*{{JS}}*/` |
+| `css/ponoor-carbon.subset.css` | IBM Carbon with the ponoor colours, only the parts used; made by `tools/gen_carbon_css.sh` |
 | `css/base.css`, `css/tabs.css` | Styles of the page and the Config tab; of the tabs and the dialog |
 | `js/serial-link.js` | Port, bytes to and from the board, the gate for OSC frames, heartbeat, test-run session, stop |
 | `js/osc.js` | OSC messages, SLIP, splitting what is received into text and frames |
@@ -30,7 +31,22 @@ python tools/gen_commands.py        # after a change of spec/osc-commands.yaml (
 python3 step-config/build.py        # after any change in src/ (standard library only)
 ```
 
-Both have `--check`, which CI and `tools/hooks/pre-commit` run. The scripts are plain scripts that share one scope: no `import` / `export` (Chrome does not load modules from `file://`; the build refuses them). A new file must be added to the list in `build.py`.
+### Look
+
+The tool uses the parts of [IBM Carbon](https://carbondesignsystem.com/) as HTML with its class names, in the colours of ponoor (`vendor/ponoor-design/ponoor-theme.scss`). Own styles use only `var(--cds-…)` and `var(--ponoor-…)` for colours, no rounded corners, and orange only as a fill. There is one theme, the light one. Nothing is loaded from the network, fonts included.
+
+To use another part of Carbon, add it to `vendor/carbon.subset.scss` and make the CSS again. Only this step needs npm; `build.py` reads the finished CSS.
+
+```bash
+tools/gen_carbon_css.sh             # then python3 step-config/build.py
+tools/gen_carbon_css.sh --check     # is the CSS what vendor/ gives? (needs npm; not run by CI or the hook)
+```
+
+Run the `--check` after a change in `vendor/`. The size of a part has to be sent and read by every user: `index.html` stays below 600 KB (a test checks it).
+
+### Checks
+
+`gen_commands.py` and `build.py` have `--check`, which CI and `tools/hooks/pre-commit` run. The scripts are plain scripts that share one scope: no `import` / `export` (Chrome does not load modules from `file://`; the build refuses them). A new file must be added to the list in `build.py`.
 
 **Never write an OSC frame except with `sendOsc()`.** Firmware up to v2.3.0 runs each byte of a frame as a one-letter command (`t` moves all motors). `sendOsc()` sends nothing until the board has said, in its `G` or `T` reply, that it has firmware v2.4.0 or later and `board.oscSerial` 1.
 
@@ -56,6 +72,10 @@ Both have `--check`, which CI and `tools/hooks/pre-commit` run. The scripts are 
 3. The tool auto-reads the current config from the board
 4. Edit values, then click **Save to SD**
 5. Reboot the board to apply changes (offered automatically after save): the saved values take effect after a reboot. With firmware v2.3.0 or later the board keeps running with its current values until then, and lists the values it changed or ignored in the confirmation
+
+### Changed fields
+
+A field that differs from the last **Read from Board** or **Load JSON** is yellow and says "Edited"; ↺ puts the old value back. **Save to SD (3)** and the headings of the panels show how many there are. A successful save makes the saved values the new reference; Download JSON does not. Reading from the board (also when connecting) and closing the page ask first while there are unsaved changes. A value that would be refused is explained under its field.
 
 ### Real-time status
 
@@ -118,6 +138,11 @@ The version of the tool (`TOOL_VERSION` in `src/js/app.js`) is separate from the
 ### Unreleased
 
 - Tabs: Config (as before), Test run and Commands (both empty so far; they show whether the board can be used with them).
+- New look: IBM Carbon in the ponoor colours. The dark theme is gone; the tool is always light.
+- Changed fields are marked, counted and can be undone one by one; the tool asks before unsaved changes are replaced or the page is closed.
+- Values that would be refused are explained under the field while typing. The save and reboot questions are shown in the page instead of the browser's dialog.
+- The explanations (`?`) open with the keyboard and by touch. The text of the MAC address explanation is no longer cut off.
+- A message is shown for its full 9 seconds even when another one came just before it.
 - The source is split into `src/`; the port is read and written as bytes, to make room for OSC frames.
 
 ### v2.2.0 (checked with firmware v2.3.0)

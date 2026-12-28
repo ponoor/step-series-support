@@ -28,9 +28,17 @@ class DirtyTracker {
     for (const k of keys) { const f = this._get(k); f.base = f.board = f.current; }
     this._changed();
   }
+  // The same with the values that were saved ({key: value}): a field changed since then stays changed.
+  savedAs(values) {
+    for (const [k, v] of Object.entries(values)) if (this.fields.has(k)) { const f = this._get(k); f.base = f.board = v; }
+    this._changed();
+  }
+  // What the fields show now: {key: value}.
+  values() { return Object.fromEntries([...this.fields].map(([k, f]) => [k, f.current])); }
   // Back to the saved value, which is returned for the field to show.
   revert(key) { const f = this._get(key); f.current = f.base; this._changed(); return f.base; }
 
+  has(key) { return this.fields.has(key); }
   value(key) { return this._get(key).current; }
   base(key) { return this._get(key).base; }
   state(key) {

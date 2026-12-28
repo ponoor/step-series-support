@@ -91,7 +91,8 @@ def test_built_page_is_one_classic_script_and_loads_nothing(tab):
     env.open()
     assert env.page.evaluate("[document.scripts.length, document.scripts[0].type, document.scripts[0].src, document.querySelectorAll('link').length]") == [1, '', '', 0]
     assert [r for r in reqs if r != TOOL.as_uri()] == []              # Firefox does not report the page itself
-    assert not re.search(r'@import|url\(', pathlib.Path(SRC / 'css/base.css').read_text() + (SRC / 'css/tabs.css').read_text())
+    assert not re.search(r'@import|url\(', ''.join(p.read_text() for p in (SRC / 'css').glob('*.css')))
+    assert TOOL.stat().st_size < 600_000
 
 
 def test_inline_handlers_find_their_functions(env400):
