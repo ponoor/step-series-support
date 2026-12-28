@@ -1897,7 +1897,7 @@ const POLL_MS = 100, POLL_OTHER_TAB_MS = 200, POLL_HIDDEN_MS = 1000;
 const STALE_MS = 2500;                 // older values are not shown
 
 const Monitor = {
-  // One per motor: {statusAt, status (decoded), raw, position, positionAt, speed, limit, brake, profile, stepMode, ocd, stall,
+  // One per motor: {statusAt, askedAt (when the poll with this answer was sent), status (decoded), raw, position, positionAt, speed, limit, brake, profile, stepMode, ocd, stall,
   //   minSpeed, fullStepSpeed, lowSpeedOpt, kval, tval ([hold, run, acc, dec])}
   // ocd, stall: seen since the last motion command. The driver holds these flags only until the firmware reads them,
   // every 5 ms, so a poll can miss one: /overCurrent and /stall (if the settings enable them) count too.
@@ -1909,7 +1909,7 @@ const Monitor = {
   onChange(f) { this.listeners.add(f); return () => this.listeners.delete(f); },
   changed() { for (const f of this.listeners) f(); },
   reset() {
-    this.motors = Array.from({ length: gate.numMotors }, () => ({ statusAt: -Infinity, positionAt: -Infinity }));
+    this.motors = Array.from({ length: gate.numMotors }, () => ({ statusAt: -Infinity, askedAt: -Infinity, positionAt: -Infinity }));
     this._waiting = this._n = 0;
     this.changed();
   },
@@ -1950,13 +1950,15 @@ const Monitor = {
     const now = performance.now();
     const one = (key, value) => { const m = this.motors[args[0] - 1]; if (m) m[key] = value; };
     switch (address) {
-      case '/statusList':
+      case '/statusList': {
+        const asked = this._waiting;
         this._waiting = 0;
         this.motors.forEach((m, i) => {
           if (args[i] === undefined) return;
           m.raw = args[i];
           m.status = decodeStatus(args[i], isL6470Board());
           m.statusAt = now;
+          if (asked) m.askedAt = asked;
           m.ocd ||= m.status.ocd;
           m.stall ||= m.status.stall;
           // HiZ by itself (overcurrent, …), or after a HiZ command of another host
@@ -1964,6 +1966,7 @@ const Monitor = {
           if (mine && m.status.hiz && now - mine.at > 300) mine.stopSent = true;
         });
         break;
+      }
       case '/positionList': this.motors.forEach((m, i) => { if (args[i] !== undefined) { m.position = args[i]; m.positionAt = now; } }); break;
       case '/speed': one('speed', args[1]); break;
       case '/limitSw': one('limit', args[1] === 1); break;
@@ -1987,11 +1990,12 @@ const Monitor = {
 // a motor that is already turning over from the other host when a /move to it is ignored.
 const REFUSALS = ['BrakeEngaged', 'InServoMode', 'HomeSwActivating', 'LimitSwActivating', 'MotorIdNotMatch', 'ArgumentOutOfRange'];
 
-// A motor of the session turns, or was told to and there is no status since then.
+// A motor of the session turns, or was told to and there is no status since then. The time of the answer is not enough:
+// one that was asked for before the command can arrive after it, and says that the motor stands.
 function sessionMoves() {
   for (const [id, { at }] of Session.motors) {
     const m = Monitor.motors[id - 1];
-    if (!m?.status || m.statusAt < at + 50 || !isStandingStatus(m.raw)) return true;
+    if (!m?.status || m.askedAt < at || m.statusAt < at + 50 || !isStandingStatus(m.raw)) return true;
   }
   return false;
 }

@@ -117,6 +117,22 @@ def test_a_first_answer_from_before_the_stop_is_not_enough(env400):
     assert res == [True, 6]                  # the old answer, running x 3 , stopped x 2
 
 
+def test_a_status_that_was_asked_for_before_the_start_does_not_count(tab):
+    env = tab(**FW24).open().connect()
+    env.page.evaluate("Monitor.pause(1e9)")
+    time.sleep(0.2)
+    res = env.page.evaluate("""(async () => {
+        const wait = ms => new Promise(f => setTimeout(f, ms)), out = [];
+        const standing = () => deliverOsc({ address: '/statusList', types: 'iiii', args: Array(4).fill(0b1110011000000011) });
+        Monitor._waiting = performance.now();            // a poll is on its way
+        await wait(5);
+        Session.start(); Session.willMove(1);
+        await wait(100); standing(); out.push(sessionMoves());
+        Monitor._waiting = performance.now(); standing(); out.push(sessionMoves());
+        return out; })()""")
+    assert res == [True, False]
+
+
 @pytest.mark.parametrize('button', ['#btn-connect', 'reboot'])
 def test_disconnect_and_reboot_stop_the_motors_first(make_env, button):
     env = make_env('STEP400', stop_time=0.4, **FW24).open().connect()
