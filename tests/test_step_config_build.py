@@ -1,0 +1,90 @@
+"""The generated files of the browser tool: step-config/src/commands.json and step-config/index.html."""
+import json
+import re
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "tools"))
+
+import gen_commands  # noqa: E402
+from spec import Spec  # noqa: E402
+
+DATA = json.loads(gen_commands.OUT.read_text(encoding="utf-8"))
+
+
+def test_commands_json_is_up_to_date():
+    assert gen_commands.main(["--check"]) == 0
+
+
+def test_commands_json_has_every_command_and_no_japanese_or_history():
+    spec = Spec.load()
+    assert [c["address"] for c in DATA["commands"]] == [c["address"] for c in spec.commands]
+    text = json.dumps(DATA, ensure_ascii=False)
+    assert '"ja"' not in text and '"changes"' not in text and '"use"' not in text
+    assert not re.search(r"[\u3040-\u30ff\u4e00-\u9fff]", text)
+    for c in DATA["commands"]:
+        timing = c["timing"] if isinstance(c["timing"], list) else [c["timing"]]
+        assert c["group"] in DATA["groups"] and set(timing) <= set(DATA["timings"]) and c["description"]["en"]
+        for r in c["response"]:
+            assert r["message"] in DATA["messages"] or any(r["message"] == x["address"] for x in DATA["commands"])
+
+
+def test_commands_json_arguments():
+    by = {c["address"]: c for c in DATA["commands"]}
+    motor, speed = by["/run"]["args"]
+    assert motor["name"] == "motorID" and motor["range"] == {"STEP400": [1, 4], "STEP800": [1, 8]} and motor["all"] == 255
+    assert (speed["type"], speed["range"], speed["unit"]) == ("float", [-15625, 15625], "step/s")
+    spec = Spec.load()
+    acc = by["/setSpeedProfile"]["args"][1]
+    assert acc["default"] == spec.setting("speedProfile.acc")["default"]
+
+
+def test_ja_can_be_added(monkeypatch):
+    monkeypatch.setattr(gen_commands, "LANGS", ("en", "ja"))
+    d = json.loads(gen_commands.generate(Spec.load()))
+    assert d["commands"][0]["description"].keys() == {"en", "ja"}
+
+
+@pytest.fixture
+def tool(tmp_path):
+    shutil.copytree(ROOT / "step-config", tmp_path / "t", ignore=shutil.ignore_patterns("tests", "__pycache__"))
+    return tmp_path / "t"
+
+
+def run(tool, *args):      # -I: only the standard library
+    return subprocess.run([sys.executable, "-I", str(tool / "build.py"), *args], capture_output=True, text=True, encoding="utf-8")
+
+
+def test_index_html_is_up_to_date_and_built_the_same_again(tool):
+    first = (tool / "index.html").read_bytes()
+    assert run(tool, "--check").returncode == 0
+    assert run(tool).returncode == 0 and (tool / "index.html").read_bytes() == first
+
+
+def test_check_finds_a_change(tool):
+    src = tool / "src/js/osc.js"
+    src.write_text(src.read_text(encoding="utf-8") + "// changed\n", encoding="utf-8")
+    r = run(tool, "--check")
+    assert r.returncode == 1 and "// changed" in r.stderr
+    assert run(tool).returncode == 0 and run(tool, "--check").returncode == 0
+
+
+@pytest.mark.parametrize("line", ["import x from './y.js';", "import './y.js';", "import{a} from 'b';", "  export const a = 1;",
+                                  "export default 1;", "export { a };", "const a = '</script>';", "const a = '</SCRIPT x';", "// <!-- x"])
+def test_build_refuses(tool, line):
+    src = tool / "src/js/osc.js"
+    src.write_text(src.read_text(encoding="utf-8") + line + "\n", encoding="utf-8")
+    before = (tool / "index.html").read_bytes()
+    r = run(tool)
+    assert r.returncode != 0 and "js/osc.js:" in r.stderr and (tool / "index.html").read_bytes() == before
+
+
+def test_build_refuses_a_source_that_is_not_listed(tool):
+    (tool / "src/js/new.js").write_text("// x\n", encoding="utf-8")
+    r = run(tool)
+    assert r.returncode != 0 and "js/new.js" in r.stderr

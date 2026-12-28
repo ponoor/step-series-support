@@ -1,7 +1,8 @@
 # Tests of the browser configuration tool (no hardware)
 
 Playwright tests that open the real `step-config/index.html` and talk to a **fake board**
-through a **Web Serial shim**. `index.html` is not modified.
+through a **Web Serial shim**. `index.html` is not modified. After a change in `step-config/src/` run
+`python3 step-config/build.py` first: the tests open the built file.
 
 What they check: the UI behaviour of the checklist `CHECKLIST_config_tool_v220.md` that needs no
 board (rows are tagged with `@pytest.mark.checklist("4.2")` = section 4, 2nd `[ ]`).
@@ -39,6 +40,10 @@ index.html ── serial_shim.js ──WebSocket── serial_backend.py ─┬�
   (each function names its source in the firmware), with the table of the saved items of
   `configItems.cpp` (ranges, warnings). `fw=(2, 2, 0)` makes it behave as v2.2.0 did. It cuts lines
   at random places, can delay answers, and can change the firmware version, card state and contents.
+- With `fw=(2, 4, 0)` the fake board also takes OSC in SLIP frames (the plan for that firmware) and stops
+  its motors when no frame arrives for 1 s. With an older version it runs each byte of a frame as a
+  command, as real boards do; `test_gate.py` checks that the tool never sends one.
+- `chrome_pipe.js` makes `write()` behave as in Chrome when the board does not read (`test_backpressure.py`).
 - `check_config_files.py` reads the files of `configGenerator/` the way the board does and lists
   the values it would clamp or ignore (`--fix` writes the clamped values back);
   `test_config_files.py` checks that there are none.

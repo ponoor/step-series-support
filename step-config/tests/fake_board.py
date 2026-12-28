@@ -25,6 +25,12 @@ for `ocd` and `stall`, and `G` of a board that read no configuration file says [
 It is a stand-in for tests of the browser tool. A pass against it says nothing about the
 firmware: the places where it guesses are listed in `GUESSES` at the end of this file.
 
+With `fw` (2, 4, 0) or later the board has the entry for OSC over USB serial that is planned for that
+version (claude_docs/TASK_fw_serial_osc.md; there is no firmware to compare with yet): `board.oscSerial`
+in `G` and `T`, SLIP frames, the replies of a few commands, and the stop of the motors when no frame
+arrives for `link_timeout` s. Older versions run every byte of a frame as a one-letter command, as the real
+ones do; `commands` lists what was run (`t` = testMotion(): moves all motors).
+
 The board runs as a coroutine on the backend's event loop. Like the firmware main loop it reads
 the commands from a byte buffer, one at a time; while it sleeps (a save, a reboot) the bytes
 the host sends pile up in the buffer.
@@ -34,6 +40,9 @@ import copy
 import json
 import os
 import random
+
+from pythonosc.osc_message import OscMessage, ParseError
+from pythonosc.osc_message_builder import OscMessageBuilder
 
 FIRMWARE_DEFAULT = (2, 3, 0)
 APPLICABLE_CONFIG_VERSION = [1, 2]  # boardsDef.h applicableConfigVersion
@@ -392,6 +401,15 @@ class Card:
         return [k for k in self.files if k.count('/') == 1]
 
 
+SLIP_END, SLIP_ESC, SLIP_ESC_END, SLIP_ESC_ESC = 0xC0, 0xDB, 0xDC, 0xDD
+OTHER_COMMANDS = 'mcstp'      # diagnosisCommand(): menu, configurations, state, testMotion(), perfStats
+
+
+def slip(data):
+    return (bytes([SLIP_END]) + data.replace(b'\xdb', b'\xdb\xdd').replace(b'\xc0', b'\xdb\xdc')
+            + bytes([SLIP_END]))
+
+
 class FakeBoard:
     def __init__(self, product='STEP400', fw=FIRMWARE_DEFAULT, card=None, my_id=0, seed=1,
                  chunk='random', noise=False, emit_boot_lines=True, boot_time=0.8, **attrs):
@@ -431,6 +449,17 @@ class FakeBoard:
         self._rx_evt = None
         self._task = None
         self.history = []               # (command, detail) of what the board did
+        self.commands = []              # one-letter commands in the order they were run
+        self.silent = False             # answers nothing (its version cannot be read)
+        self.board_patch = {}           # changes to `board` in G and T; None removes the key
+        # OSC over USB serial (v2.4.0)
+        self.frames = []                # (loop time, address, args) of every frame
+        self.link_timeout = 1.0         # SERIAL_LINK_TIMEOUT_MS
+        self.link_stops = []            # (loop time, [motor IDs], why) of the stops by a lost link
+        self.stop_time = 0.05           # s from /softStop to standing
+        self._serial_motors = set()     # motors started by a frame
+        self._last_frame = None         # loop time; None: no session
+        self._link_task = None
         for k, v in attrs.items():     # delay_G, delay_T, delay_F, delay_save, reboot_brake_wait, ...
             if not hasattr(self, k):
                 raise TypeError(f'unknown FakeBoard attribute {k}')
@@ -597,12 +626,26 @@ class FakeBoard:
         out['servoMode'] = self._section('servoMode', SERVO_KEYS, c)
         return copy.deepcopy(out)
 
+    @property
+    def osc_entry(self):
+        return self.fw >= (2, 4, 0)
+
+    def _board_json(self, board):
+        if self.osc_entry:
+            board['oscSerial'] = 1
+        for k, v in self.board_patch.items():
+            if v is None:
+                board.pop(k, None)
+            else:
+                board[k] = v
+        return board
+
     # ---------------------------------------------------------------- responses
     def config_json(self):
         """printConfigAsJson(). v2.3.0: the saved settings (cfg), not the running values."""
         board = {'product': self.product, 'numMotors': self.n,
                  'firmwareVersion': list(self.fw), 'configFilename': self.config_filename}
-        d = {'board': board}
+        d = {'board': self._board_json(board)}
         d.update(self.config_sections())
         return json.dumps(d, separators=(',', ':'))
 
@@ -628,7 +671,7 @@ class FakeBoard:
             o['homingStatus'] = m['homingStatus']
             o['isServoMode'] = m['isServoMode']
             motors.append(o)
-        return json.dumps({'board': board, 'motors': motors}, separators=(',', ':'))
+        return json.dumps({'board': self._board_json(board), 'motors': motors}, separators=(',', ':'))
 
     def write_fixtures(self, directory, prefix=None):
         """Write the `G` and `T` responses to files (to compare with the real board's)."""
@@ -654,6 +697,7 @@ class FakeBoard:
 
     def detach(self):
         self.io = None
+        self._link_lost('disconnected')          # DTR low
 
     def feed(self, data: bytes):
         self.rx.extend(data)
@@ -702,8 +746,12 @@ class FakeBoard:
         """Start the main loop on the running event loop."""
         self._rx_evt = asyncio.Event()
         self._task = asyncio.ensure_future(self._main())
+        self._link_task = asyncio.ensure_future(self._watch_link())
 
     async def stop(self):
+        if self._link_task:
+            self._link_task.cancel()
+            self._link_task = None
         if self._task:
             self._task.cancel()
             try:
@@ -719,7 +767,14 @@ class FakeBoard:
             b = await self._byte(None)
             if b is None:
                 continue
+            if self.osc_entry and b == SLIP_END:
+                await self._frame()
+                continue
             c = chr(b)
+            if c in 'GT{FR' or c in OTHER_COMMANDS:
+                self.commands.append(c)
+            if self.silent:
+                continue
             if c == 'G':
                 await self._cmd_G()
             elif c == 'T':
@@ -730,7 +785,104 @@ class FakeBoard:
                 await self._cmd_F()
             elif c == 'R':
                 await self._cmd_R()
-            # 'm' 'c' 's' 't' 'p' ...: not imitated
+            # 'm' 'c' 's' 't' 'p' ...: only noted in `commands`
+            if c in 'G{' and self._last_frame is not None:
+                self._last_frame = asyncio.get_running_loop().time()     # the board was busy: count again
+
+    # ---------------------------------------------------------------- OSC over USB serial (v2.4.0)
+    async def _frame(self):
+        """The rest of a SLIP frame after its END. Only END + '/' starts one."""
+        while not self.rx:
+            if self.io is None:
+                return
+            await asyncio.sleep(0.001)
+        if self.rx[0] != 0x2F:
+            return                               # a stray END: the next byte is read as usual
+        buf, esc = bytearray(), False
+        while True:
+            b = await self._byte(1.0)
+            if b is None:
+                return
+            if b == SLIP_END:
+                break
+            if esc:
+                buf.append({SLIP_ESC_END: SLIP_END, SLIP_ESC_ESC: SLIP_ESC}.get(b, b))
+                esc = False
+            elif b == SLIP_ESC:
+                esc = True
+            else:
+                buf.append(b)
+        now = asyncio.get_running_loop().time()
+        self._last_frame = now
+        if len(buf) > 512:
+            return await self.send_osc('/error/osc', 's', 'OscSyntaxError')
+        try:
+            m = OscMessage(bytes(buf))
+        except ParseError:
+            return await self.send_osc('/error/osc', 's', 'OscSyntaxError')
+        self.frames.append((now, m.address, m.params))
+        await self._dispatch(m.address, m.params)
+
+    async def _dispatch(self, address, args):
+        if address == '/getVersion':
+            await self.send_osc('/version', 's', f"{self.product}_{'.'.join(map(str, self.fw))}")
+        elif address in ('/getStatus', '/run', '/softStop'):
+            ids = range(1, self.n + 1) if args[0] == 255 else [args[0]]
+            for i in ids:
+                if not 1 <= i <= self.n:
+                    await self.send_osc('/error/command', 'si', 'MotorIdNotMatch', i)
+                elif address == '/getStatus':
+                    await self.send_osc('/status', 'ii', i, self.status_register(i))
+                elif address == '/run':
+                    m = self.motors[i - 1]
+                    m.update(speed=abs(args[1]), dir=args[1] > 0, HiZ=False, busy=False, motorStatus=3)
+                    self._serial_motors.add(i)
+                else:
+                    self._soft_stop(i)
+        else:
+            await self.send_osc('/error/osc', 's', 'MessageNotMatch')
+
+    def status_register(self, i):
+        """STATUS: HiZ (bit 0), BUSY (bit 1, active low), DIR (bit 4), MOT_STATUS (bits 5-6)."""
+        m = self.motors[i - 1]
+        return int(m['HiZ']) | int(not m['busy']) << 1 | int(m['dir']) << 4 | m['motorStatus'] << 5
+
+    def _soft_stop(self, i):
+        m = self.motors[i - 1]
+        self._serial_motors.discard(i)
+        m['HiZ'] = False
+        if m['motorStatus']:
+            m.update(motorStatus=2, busy=True)
+            asyncio.get_running_loop().call_later(
+                self.stop_time, lambda: m.update(motorStatus=0, busy=False, speed=0.0))
+
+    def _link_lost(self, why):
+        if self._serial_motors:
+            ids = sorted(self._serial_motors)
+            self.link_stops.append((asyncio.get_running_loop().time(), ids, why))
+            for i in ids:
+                self._soft_stop(i)
+        self._last_frame = None
+
+    async def _watch_link(self):
+        while True:
+            await asyncio.sleep(0.01)
+            if self._last_frame is not None and \
+                    asyncio.get_running_loop().time() - self._last_frame > self.link_timeout:
+                self._link_lost('timeout')
+
+    async def send_osc(self, address, types='', *args):
+        """A frame to the page, in two pieces cut at a random place."""
+        b = OscMessageBuilder(address)
+        for typ, a in zip(types, args):
+            b.add_arg(a, typ)
+        data = slip(b.build().dgram)
+        k = self.rng.randint(1, len(data) - 1)
+        for part in (data[:k], data[k:]):
+            if self.io is None:
+                return
+            await self.io.write(part)
+            await asyncio.sleep(0.001)
 
     async def _cmd_G(self):          # printConfigAsJson()
         self.log('G')
@@ -956,7 +1108,10 @@ GUESSES = [
     "section that fails to parse is the one that reports it). Python accepts NaN / Infinity and "
     "duplicate keys; ArduinoJson may differ. The text is taken as UTF-8.",
     "`s` (printCurrentState) is not imitated: the tool does not use it. Neither are `m`, `c`, "
-    "`t`, `p`.",
+    "`t`, `p`; they are only noted in `commands`.",
+    "OSC over USB serial (v2.4.0) follows the plan (claude_docs/TASK_fw_serial_osc.md), not a firmware: "
+    "the name `oscSerial`, the time-out, what is counted again after `G` and `{`. Motors have no "
+    "acceleration, and stop `stop_time` s after /softStop.",
     "The write/rename of the SD save is modelled as: not initialised -> 'No SD card'; "
     "card gone / put back / full / folder missing -> 'SD open failed'. The temporary file "
     "(.name.tmp) is not modelled; the file is replaced at once.",

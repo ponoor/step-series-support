@@ -1,0 +1,139 @@
+:root {
+  --bg: #f0f0f0;
+  --surface: #ffffff;
+  --border: #cccccc;
+  --text: #1a1a1a;
+  --text-muted: #666666;
+  --accent: #0066cc;
+  --accent-hover: #004ea3;
+  --ok: #1a7f37;
+  --warn: #9a6700;
+  --err: #cf222e;
+  --err-hover: #a40e26;
+  --panel-hd: #e8e8e8;
+  --input-bg: #ffffff;
+  --mono: 'Courier New', Courier, monospace;
+  --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #161b22;
+    --surface: #21262d;
+    --border: #30363d;
+    --text: #c9d1d9;
+    --text-muted: #8b949e;
+    --accent: #58a6ff;
+    --accent-hover: #79c0ff;
+    --ok: #3fb950;
+    --warn: #d29922;
+    --err: #f85149;
+    --err-hover: #ff7b72;
+    --panel-hd: #2d333b;
+    --input-bg: #2d333b;
+  }
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:var(--sans);font-size:14px;background:var(--bg);color:var(--text);line-height:1.5}
+#app{max-width:1600px;margin:0 auto;padding:10px 12px}
+
+/* ── Toolbar ── */
+#toolbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 12px;background:var(--surface);border:1px solid var(--border);border-radius:6px;margin-bottom:8px}
+#toolbar h1{font-size:15px;font-weight:700;margin-right:6px;white-space:nowrap}
+.sep{width:1px;height:22px;background:var(--border);margin:0 2px}
+button{font-family:var(--sans);font-size:13px;padding:4px 11px;border:1px solid var(--border);border-radius:4px;background:var(--surface);color:var(--text);cursor:pointer;white-space:nowrap;line-height:1.4}
+button:hover:not(:disabled){background:var(--panel-hd)}
+button:disabled{opacity:.4;cursor:not-allowed}
+button.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+button.primary:hover:not(:disabled){background:var(--accent-hover);border-color:var(--accent-hover)}
+button.danger{background:var(--err);color:#fff;border-color:var(--err)}
+button.danger:hover:not(:disabled){background:var(--err-hover);border-color:var(--err-hover)}
+/* dark mode: white on the accent / error colours is below 4.5:1 */
+@media (prefers-color-scheme: dark) {
+  button.primary, button.danger { color: #0d1117; }
+}
+
+/* ── Status bar ── */
+#status-bar{display:flex;align-items:center;gap:10px;padding:5px 12px;background:var(--surface);border:1px solid var(--border);border-radius:6px;margin-bottom:8px;font-size:13px}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--border);flex-shrink:0}
+.dot.on{background:var(--ok)}
+#status-msg{color:var(--text-muted);flex:1}
+
+/* ── Panels ── */
+details{background:var(--surface);border:1px solid var(--border);border-radius:6px;margin-bottom:6px;overflow:hidden}
+details summary{font-weight:600;font-size:13px;padding:7px 12px;background:var(--panel-hd);cursor:pointer;user-select:none;display:flex;align-items:center;gap:6px}
+details summary::-webkit-details-marker{display:none}
+details summary::before{content:'▶';font-size:9px;transition:transform .15s;display:inline-block}
+details[open] summary::before{transform:rotate(90deg)}
+.panel-body{padding:10px 12px;overflow-x:auto}
+
+/* ── Per-axis table ── */
+.ax-tbl{border-collapse:collapse;font-size:13px;min-width:100%}
+.ax-tbl th,.ax-tbl td{padding:3px 8px;border:1px solid var(--border);vertical-align:middle}
+.ax-tbl thead th{background:var(--panel-hd);font-weight:600;text-align:center;white-space:nowrap}
+.ax-tbl td:first-child{font-weight:500;white-space:nowrap;min-width:200px;text-align:left}
+.ax-tbl td{text-align:center}
+
+/* ── Inputs ── */
+input[type=number],input[type=text],select{
+  font-family:var(--mono);font-size:13px;padding:2px 5px;
+  border:1px solid var(--border);border-radius:3px;
+  background:var(--input-bg);color:var(--text);width:80px}
+input[type=number]:focus,input[type=text]:focus,select:focus{
+  outline:2px solid var(--accent);outline-offset:-1px}
+input[type=checkbox]{width:15px;height:15px;cursor:pointer;accent-color:var(--accent)}
+select{width:auto;min-width:80px}
+#sd-filename{width:30ch;min-width:30ch}
+
+/* ── Network layout ── */
+.net-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:24px;row-gap:4px;align-items:start}
+.net-grid .net-col{min-width:0}
+.frow{display:grid;grid-template-columns:var(--net-label-width,210px) minmax(0,1fr);align-items:center;column-gap:8px;padding:2px 0;min-width:0}
+.frow label{font-weight:500;min-width:0;white-space:normal;line-height:1.25;font-size:13px}
+.octet-grp,.mac-grp{display:flex;align-items:center;gap:2px;min-width:0;flex-wrap:wrap}
+.octet-grp input,.mac-grp input{width:52px;text-align:center}
+.sep-dot{color:var(--text-muted);padding:0 1px}
+@media (max-width:1120px){
+  .net-grid{grid-template-columns:1fr}
+}
+
+/* ── Board info ── */
+.bi-grid{display:grid;grid-template-columns:auto 1fr;gap:4px 16px;align-items:center;max-width:480px}
+.bi-grid .lbl{font-weight:500;white-space:nowrap;font-size:13px}
+.bi-grid .val{font-family:var(--mono);font-size:13px}
+
+/* ── Tooltips ── */
+.tip{display:inline-block;width:14px;height:14px;line-height:14px;text-align:center;border-radius:50%;background:var(--text-muted);color:var(--surface);font-size:10px;font-weight:700;cursor:help;margin-left:4px;flex-shrink:0;position:relative}
+.tip[title]{vertical-align:middle}
+
+/* ── Section copy button ── */
+.copy-btn{font-size:12px;padding:2px 8px;margin-bottom:7px}
+
+/* ── Scalar row below axis table ── */
+.scalar-row{display:flex;align-items:center;gap:8px;padding:5px 0;margin-top:4px;border-top:1px solid var(--border);font-size:13px}
+.scalar-row label{font-weight:500;min-width:240px}
+
+/* ── Badges ── */
+.badge{display:inline-block;padding:1px 6px;border-radius:3px;font-size:11px;font-family:var(--mono);font-weight:700;line-height:1.4}
+.b-ok{background:#d1f0d8;color:#1a7f37}
+.b-warn{background:#fff3cd;color:#9a6700}
+.b-err{background:#ffd6d6;color:#cf222e}
+.b-off{background:var(--panel-hd);color:var(--text-muted)}
+@media(prefers-color-scheme:dark){
+  .b-ok{background:#1a3a22;color:#3fb950}
+  .b-warn{background:#3a2800;color:#d29922}
+  .b-err{background:#3a1416;color:#f85149}
+}
+
+/* ── Error banner ── */
+#err-banner{display:none;background:#ffd6d6;border:1px solid #f5a0a0;border-radius:4px;padding:7px 12px;margin-bottom:8px;font-size:13px;color:#cf222e}
+@media(prefers-color-scheme:dark){#err-banner{background:#3a1416;color:#f85149;border-color:#7a2020}}
+
+/* ── No serial warning ── */
+#no-serial{display:none;background:#fff3cd;border:1px solid #d4a000;border-radius:4px;padding:7px 12px;margin-bottom:8px;font-size:13px;color:#9a6700}
+@media(prefers-color-scheme:dark){#no-serial{background:#3a2800;color:#d29922;border-color:#664d00}}
+
+/* ── Disconnected banner ── */
+#dc-banner{display:none;background:#fff3cd;border:1px solid #d4a000;border-radius:4px;padding:7px 12px;margin-bottom:8px;font-size:13px;color:#9a6700;align-items:center;gap:10px}
+#dc-banner.show{display:flex}
+#dc-banner .dc-msg{flex:1}
+@media(prefers-color-scheme:dark){#dc-banner{background:#3a2800;color:#d29922;border-color:#664d00}}

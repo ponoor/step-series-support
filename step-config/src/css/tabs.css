@@ -1,0 +1,14 @@
+
+/* ── Tabs ── */
+#tabs{display:flex;gap:2px;margin-bottom:8px;border-bottom:1px solid var(--border)}
+#tabs a{padding:5px 14px;color:var(--text);text-decoration:none;border-bottom:3px solid transparent}
+#tabs a:hover{background:var(--panel-hd)}
+#tabs a[aria-current]{border-bottom-color:var(--accent);font-weight:600}
+.pane{padding:10px 12px;background:var(--surface);border:1px solid var(--border);border-radius:6px}
+[inert]{opacity:.4}
+
+/* ── Dialog ── */
+.dlg{margin:auto;padding:16px;max-width:min(560px,90vw);background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:6px}
+.dlg::backdrop{background:rgba(0,0,0,.4)}
+.dlg p{white-space:pre-line;overflow-wrap:anywhere}
+.dlg-buttons{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}

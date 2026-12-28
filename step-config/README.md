@@ -4,10 +4,35 @@ A single-file browser-based configuration tool for STEP100/200/400/800 stepper m
 
 ## Where this tool lives
 
-- **This folder is the source of truth** (`index.html`). Edit it here.
+- **This folder is the source of truth.** Edit the files in `src/`, then run `python3 step-config/build.py` (see Source below). `index.html` is generated, and committed.
 - The published tool is at **<https://ponoor.com/tools/step-config/>**. It is uploaded by hand: after a change here, upload `index.html` to that address.
 - Firmware: works with **v2.1.0 or later**. Checked against the source of **v2.3.0** (USB serial commands `G`, `T`, `{`, `F`, `R`, the configuration keys and their ranges). Tool version: **2.2.0**.
 - The copy of `index.html` in the firmware repository (`step-series-unified-firmware`) was removed in firmware v2.3.0; the firmware README links to the URL above.
+
+## Source
+
+`index.html` is one file without any other file to load, so that it also works when it is opened from a folder (`file://`), offline. It is put together from `src/`:
+
+| File | Contents |
+|------|----------|
+| `index.template.html` | The HTML; the CSS and the scripts are put in at `/*{{CSS}}*/` and `/*{{JS}}*/` |
+| `css/base.css`, `css/tabs.css` | Styles of the page and the Config tab; of the tabs and the dialog |
+| `js/serial-link.js` | Port, bytes to and from the board, the gate for OSC frames, heartbeat, test-run session, stop |
+| `js/osc.js` | OSC messages, SLIP, splitting what is received into text and frames |
+| `js/app.js` | Versions, status line, tabs (`#config`, `#testrun`, `#commands`, `#commands/run`), toolbar, start |
+| `js/tab-config.js`, `js/tab-testrun.js`, `js/tab-commands.js` | One file per tab |
+| `js/i18n.js` | Texts of the Test run and Commands tabs |
+| `js/components/` | `dirty.js` changed fields, `msg-log.js` record of messages, `dialog.js` questions |
+| `commands.json` | Commands of `spec/osc-commands.yaml`, made by `tools/gen_commands.py` |
+
+```bash
+python tools/gen_commands.py        # after a change of spec/osc-commands.yaml (needs PyYAML)
+python3 step-config/build.py        # after any change in src/ (standard library only)
+```
+
+Both have `--check`, which CI and `tools/hooks/pre-commit` run. The scripts are plain scripts that share one scope: no `import` / `export` (Chrome does not load modules from `file://`; the build refuses them). A new file must be added to the list in `build.py`.
+
+**Never write an OSC frame except with `sendOsc()`.** Firmware up to v2.3.0 runs each byte of a frame as a one-letter command (`t` moves all motors). `sendOsc()` sends nothing until the board has said, in its `G` or `T` reply, that it has firmware v2.4.0 or later and `board.oscSerial` 1.
 
 ## Requirements
 
@@ -88,7 +113,12 @@ Baud rate is specified as 9600 for Web Serial API compliance. The SAMD21 native 
 
 ## Changelog
 
-The version of the tool (`TOOL_VERSION` in `index.html`) is separate from the firmware version, because the tool is fixed and published at a different time. Major: the configuration file format changes. Minor: a feature is added. Patch: a fix only. The firmware it was checked with is `TESTED_FIRMWARE`; the oldest supported is `MIN_FIRMWARE`.
+The version of the tool (`TOOL_VERSION` in `src/js/app.js`) is separate from the firmware version, because the tool is fixed and published at a different time. Major: the configuration file format changes. Minor: a feature is added. Patch: a fix only. The firmware it was checked with is `TESTED_FIRMWARE`; the oldest supported is `MIN_FIRMWARE`.
+
+### Unreleased
+
+- Tabs: Config (as before), Test run and Commands (both empty so far; they show whether the board can be used with them).
+- The source is split into `src/`; the port is read and written as bytes, to make room for OSC frames.
 
 ### v2.2.0 (checked with firmware v2.3.0)
 

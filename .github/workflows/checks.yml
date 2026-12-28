@@ -30,6 +30,10 @@ jobs:
         run: python tools/generate.py --check --defaults both --coverage
       - name: The .htaccess redirects are up to date
         run: python tools/gen_htaccess.py --check
+      - name: The command list of the browser tool is up to date
+        run: python tools/gen_commands.py --check
+      - name: The browser tool is what its sources give
+        run: python step-config/build.py --check
       - name: Tests
         run: pytest -q tests
       - name: Build the site

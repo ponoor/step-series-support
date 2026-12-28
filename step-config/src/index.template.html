@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>STEP Series Config Tool</title>
+<style>
+/*{{CSS}}*/
+</style>
+</head>
+<body>
+<div id="app">
+
+<div id="no-serial">⚠ Web Serial API is not available in this browser. Use Chrome or Edge (Firefox 151 or later should work too, but has not been tested). Serial features disabled — Load JSON / Download JSON still work.</div>
+<div id="dc-banner">
+  <span>⚠ Serial connection lost.</span>
+  <span class="dc-msg">You can unplug the USB cable, or reconnect to resume.</span>
+  <button class="primary" onclick="reconnect()">↺ Reconnect</button>
+  <button onclick="dismissDisconnect()">✕ Dismiss</button>
+</div>
+<div id="err-banner"></div>
+
+<div id="toolbar">
+  <h1>STEP Series Config Tool <span id="tool-ver" style="font-weight:400;color:var(--text-muted);font-size:12px"></span></h1>
+  <div class="sep"></div>
+  <button id="btn-connect" class="primary">⬡ Connect</button>
+  <button id="btn-read" disabled title="With firmware v2.3.0 or later, reads the board's copy of the settings (what /saveConfig writes). This includes values changed by OSC set commands, but not values the firmware changes by itself (e.g. KVAL_HOLD raised for the brake). With v2.2.0 or earlier, reads the running values.">↓ Read from Board</button>
+  <input type="text" id="sd-filename" value="/config.txt" size="24" placeholder="/config.txt" title="SD card save filename" style="font-family:var(--mono);font-size:12px;padding:3px 6px;border:1px solid var(--border);border-radius:4px;background:var(--input-bg);color:var(--text)">
+  <button id="btn-save" disabled>↑ Save to SD</button>
+  <button id="btn-reboot" class="danger" disabled>↺ Reboot</button>
+  <button id="btn-poll" disabled>▶ Start Status</button>
+  <div class="sep"></div>
+  <button id="btn-load">📂 Load JSON</button>
+  <button id="btn-download">💾 Download JSON</button>
+  <input type="file" id="file-input" accept=".json,.txt" style="display:none">
+</div>
+
+<div id="save-note" style="font-size:12px;color:var(--text-muted);margin:-4px 2px 8px">Save to SD: the board stops processing for about 0.1–0.7 s while it saves. Stop the motors first. The saved values take effect after a reboot (firmware v2.3.0 or later).</div>
+
+<div id="status-bar">
+  <div class="dot" id="conn-dot"></div>
+  <span id="status-msg">Disconnected — use Load JSON for offline work, or Connect for serial access</span>
+</div>
+
+<nav id="tabs" aria-label="Tabs">
+  <a id="tab-config" href="#config">Config</a>
+  <a id="tab-testrun" href="#testrun">Test run</a>
+  <a id="tab-commands" href="#commands">Commands</a>
+</nav>
+
+<div id="pane-config">
+<!-- Board Info -->
+<details open>
+  <summary>Board Info</summary>
+  <div class="panel-body">
+    <div class="bi-grid">
+      <span class="lbl">Product</span><span class="val" id="bi-product">—</span>
+      <span class="lbl">Firmware Version</span><span class="val" id="bi-fw">—</span>
+      <span class="lbl">Config Version</span><span class="val" id="bi-cfgver">—</span>
+      <span class="lbl">Config Name</span>
+      <span><input type="text" id="bi-cfgname" maxlength="32" value="" placeholder="(empty)" style="width:200px;font-family:var(--mono);font-size:13px"></span>
+      <span class="lbl">Target Product</span><span class="val" id="bi-target">—</span>
+      <span class="lbl">Axes</span>
+      <span>
+        <select id="bi-axes-sel" onchange="onAxesChange(+this.value)">
+          <option value="1">1 — STEP100</option>
+          <option value="2">2 — STEP200</option>
+          <option value="4" selected>4 — STEP400</option>
+          <option value="8">8 — STEP800</option>
+        </select>
+        <span class="val" id="bi-axes-fixed" style="display:none"></span>
+      </span>
+    </div>
+  </div>
+</details>
+
+<!-- Network -->
+<details>
+  <summary>Network</summary>
+  <div class="panel-body">
+    <div class="net-grid" id="net-fields"></div>
+  </div>
+</details>
+
+<!-- Alarm & Report -->
+<details>
+  <summary>Alarm &amp; Report</summary>
+  <div class="panel-body">
+    <button class="copy-btn" id="copy-alarm" onclick="copyAxis1ToAll('alarm')">Copy Motor 1 → All</button>
+    <div id="alarm-tbl"></div>
+    <div class="scalar-row">
+      <label>Report position list interval (ms) <span class="tip" title="Interval in milliseconds at which all motor positions are reported as a list in a single OSC message. 0 = disabled.">?</span></label>
+      <input type="number" id="f-rpl-interval" min="0" max="65535" value="0" style="width:90px">
+    </div>
+  </div>
+</details>
+
+<!-- Driver Settings -->
+<details>
+  <summary>Driver Settings</summary>
+  <div class="panel-body">
+    <button class="copy-btn" id="copy-driver" onclick="copyAxis1ToAll('driver')">Copy Motor 1 → All</button>
+    <div id="driver-tbl"></div>
+  </div>
+</details>
+
+<!-- Speed Profile -->
+<details>
+  <summary>Speed Profile</summary>
+  <div class="panel-body">
+    <button class="copy-btn" id="copy-speed" onclick="copyAxis1ToAll('speed')">Copy Motor 1 → All</button>
+    <div id="speed-tbl"></div>
+  </div>
+</details>
+
+<!-- Voltage Mode -->
+<details>
+  <summary>Voltage Mode</summary>
+  <div class="panel-body">
+    <button class="copy-btn" id="copy-voltage" onclick="copyAxis1ToAll('voltage')">Copy Motor 1 → All</button>
+    <div id="voltage-tbl"></div>
+  </div>
+</details>
+
+<!-- Current Mode (PowerSTEP01 boards only — shown when currentMode key present) -->
+<details id="current-panel" style="display:none">
+  <summary>Current Mode (PowerSTEP01)</summary>
+  <div class="panel-body">
+    <button class="copy-btn" id="copy-current" onclick="copyAxis1ToAll('current')">Copy Motor 1 → All</button>
+    <div id="current-tbl"></div>
+  </div>
+</details>
+
+<!-- Servo Mode -->
+<details>
+  <summary>Servo Mode</summary>
+  <div class="panel-body">
+    <button class="copy-btn" id="copy-servo" onclick="copyAxis1ToAll('servo')">Copy Motor 1 → All</button>
+    <div id="servo-tbl"></div>
+  </div>
+</details>
+
+<!-- Real-time Status -->
+<details id="rt-panel">
+  <summary>Real-time Status</summary>
+  <div class="panel-body">
+    <div id="rt-board" style="margin-bottom:10px;font-size:13px"></div>
+    <div id="rt-motors" style="overflow-x:auto"></div>
+  </div>
+</details>
+
+</div><!-- #pane-config -->
+
+<div id="pane-testrun" class="pane" hidden>
+  <p class="gate" id="testrun-gate" role="status"></p>
+  <div id="testrun-body"></div>
+</div>
+
+<div id="pane-commands" class="pane" hidden>
+  <p class="gate" id="commands-gate" role="status"></p>
+  <div id="commands-body"></div>
+</div>
+
+</div><!-- #app -->
+
+<script>
+/*{{JS}}*/
+</script>
+</body>
+</html>
