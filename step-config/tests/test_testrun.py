@@ -94,6 +94,22 @@ def test_space_in_a_field_is_typed_and_in_other_tabs_it_stops(run):
     assert poll_until(lambda: ('/hardStop', [255]) in cmds(env))
 
 
+def test_space_stops_while_a_question_is_open(run):
+    """The dialog covers the emergency stop button, and has the focus."""
+    env = run(card=make_card('STEP400'))
+    env.page.click('#btn-run')
+    assert poll_until(lambda: turning(env, 1))
+    env.page.click('#btn-save')
+    dlg = env.page.locator('dialog.dlg')
+    expect(dlg).to_be_visible()
+    env.page.keyboard.press('Space')
+    assert poll_until(lambda: ('/hardStop', [255]) in cmds(env) and not turning(env, 1))
+    expect(dlg).to_be_visible()                                              # and it answered nothing
+    dlg.evaluate("d => { d.dataset.answered = 1; }")
+    dlg.locator('button').first.click()
+    assert 'F' not in env.board.commands
+
+
 def test_space_works_as_usual_on_a_button_of_config_while_nothing_runs(run):
     env = run()
     env.page.click('#tab-config')
