@@ -6302,6 +6302,9 @@
    "timing": "always",
    "category": "brake",
    "safety": "setting",
+   "note": {
+    "en": "1 energizes the motor and releases the brake. 0 de-energizes it (HiZ) and engages the brake."
+   },
    "description": {
     "en": "Switches motor excitation / release when the electromagnetic brake is enabled. The electromagnetic brake (EM) also works conjunction with the motor. You cannot send motor movement command when the motor is not excited by this command.\nIf the electromagnetic brake is disabled, this command is ignored: only `CommandIgnored` is sent, and pending motion is not cancelled.\n\n`/activate 1` while the brake is released does nothing. From the engaged state it energizes the driver and releases the brake after `brakeTransitionDuration`, but only if a status read after the command shows the driver energized (during the engaging it goes back to the release sequence (the transition time starts again), during the stopping it only cancels the engaging, after [[/free]] it releases at once). If the driver stays HiZ (for example without motor power), the brake stays engaged and `BrakeReleaseFailed` is sent.\n\n`/activate 0` on a turning motor decelerates it and engages the brake when it has stopped, like [[/softHiZ]]; on a stopped motor the brake is engaged at the next status read (up to 5 ms later). The driver goes HiZ after `brakeTransitionDuration`. The brake state can be read with [[/getBrakeStatus]]."
    },
@@ -6359,6 +6362,10 @@
    "timing": "always",
    "category": "brake",
    "safety": "stop",
+   "confirm": "brake",
+   "note": {
+    "en": "De-energizes the motor and releases the brake. A load may move or fall."
+   },
    "description": {
     "en": "Releases motor axis when the electromagnetic brake is enabled. It releases motor excitation and keep EM brake in release state.\nBe cautious when sending this command. If some load is hanged to the motor, it will loose the hold and the load may fall down.\nIf the electromagnetic brake is disabled, this command is ignored: only `CommandIgnored` is sent, and pending motion is not cancelled.\n\nAfter `/free`, a stop of the motor no longer engages the brake (when `/free` was sent during the deceleration of [[/softHiZ]]). A motion command (`/run`, `/move`, `/goTo`, ...) or `/activate 1` energizes the motor again and returns it to the released state. `/activate 0`, `/softHiZ` and `/hardHiZ` engage the brake at once."
    },

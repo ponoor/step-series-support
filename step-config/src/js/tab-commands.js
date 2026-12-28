@@ -75,6 +75,14 @@ function showCommand(address) {
   byId('cmd-page').scrollIntoView({ block: 'nearest' });
 }
 
+// A Node.append() of null would write "null", so a command without a note gets an empty text.
+function noteBox(cmd) {
+  if (!cmd.note) return '';
+  const c = 'cds--inline-notification';
+  return el('div', { id: 'cmd-note', class: `note ${c} ${c}--low-contrast ${c}--info`, role: 'note' }, el('div', { class: c + '__details' },
+    fromHtml(iconHtml('info', c + '__icon')), el('div', { class: c + '__text-wrapper' }, el('div', { class: c + '__subtitle' }, inLang(cmd.note)))));
+}
+
 function renderPage() {
   stopWatching?.();
   const page = byId('cmd-page'), cmd = COMMAND.get(shownCommand);
@@ -95,6 +103,7 @@ function renderPage() {
       cmdTag(cmd.boards ? t('cmd.only', { boards: cmd.boards.join(', ') }) : t('cmd.allBoards')),
       ...timings.map(k => cmdTag(TIMINGS[k][0](), k === 'always' ? undefined : 'tag-warn', TIMINGS[k][1]()))),
     ...timings.filter(k => k !== 'always').map(k => el('p', { class: 'run-note cmd-timing' }, TIMINGS[k][0]() + ': ' + TIMINGS[k][1]())),
+    noteBox(cmd),
     el('div', { id: 'cmd-text' }, ...textNodes(inLang(cmd.description))),
     el('section', { 'aria-labelledby': 'cmd-args-title' }, el('h3', { class: 'cds--type-heading-01', id: 'cmd-args-title' }, t('cmd.args')), argumentFields(cmd)),
     ...(CURVE_OF[cmd.address] ? [curveSection()] : []),

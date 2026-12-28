@@ -77,6 +77,7 @@ def longest_silence(env, open_box, close_box):
     return max(b - a for a, b in zip(ts, ts[1:]))
 
 
+@pytest.mark.timing
 def test_the_heartbeat_goes_on_behind_the_dialog_but_not_behind_confirm(make_env):
     env = make_env('STEP400', fw=(2, 4, 0)).open().connect()
     gap = longest_silence(env, lambda: env.page.evaluate(ASK), lambda: (time.sleep(1.5), env.page.keyboard.press('Escape')))

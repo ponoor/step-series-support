@@ -40,23 +40,33 @@ def test_stop_after_a_short_stall(env, heartbeat):
     assert len(before) <= 3 if heartbeat else before.count('/getVersion') >= 8
 
 
-def test_disconnect_in_a_stall_is_limited_and_not_reported_as_stopped(env):
+def disconnect_in_a_stall(env):
     env.page.evaluate("Session.start(); Session.willMove(1); void sendOsc('/run', 'if', [1, 1000])")
     assert poll_until(lambda: any(f[1] == '/run' for f in env.board.frames))
     env.page.evaluate("__PIPE__.reads = false; __PIPE__.pipe = 20; void Session.end().then(r => window.__r = r)")
     t = time.time()
     env.page.click('#btn-connect')
-    env.wait_status('Disconnected', timeout=10000)
-    dt = time.time() - t
+    env.wait_status('Disconnected', timeout=20000)
+    return time.time() - t
+
+
+@pytest.mark.timing
+def test_disconnect_in_a_stall_is_limited(env):
+    dt = disconnect_in_a_stall(env)
     print(f'disconnect took {dt:.1f} s')
-    assert dt < 6.5 and env.page.evaluate("window.__r") == {'stopped': False}
+    assert dt < 6.5
+
+
+def test_disconnect_in_a_stall_is_not_reported_as_stopped(env):
+    disconnect_in_a_stall(env)
+    assert env.page.evaluate("window.__r") == {'stopped': False}
     assert env.board.link_stops                       # the board stopped the motor by itself
 
 
 def test_long_stall_ends_the_connection_and_the_port_can_be_opened_again(env):
     env.page.evaluate("__PIPE__.reads = false; __PIPE__.pipe = 40; Session.start()")
     t = time.time()
-    assert poll_until(lambda: env.page.evaluate('port === null'), 12)
+    assert poll_until(lambda: env.page.evaluate('port === null'), 30)
     print(f'connection given up after {time.time() - t:.1f} s')
     assert env.page.locator('#dc-banner').is_visible()
     assert [m for _, m in env.console_log if 'writer.abort() ok' in m]

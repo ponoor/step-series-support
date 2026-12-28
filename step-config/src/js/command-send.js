@@ -217,6 +217,17 @@ async function saveOnBoard(cmd, show) {
   } finally { isSaving = false; }
 }
 
+// `confirm: brake`: asks when the brake of one of the motors is enabled, and also when that cannot be read. The board
+// itself says -1 for a motor without one (/getBrakeStatus, as in the Test run tab), so it is asked now.
+async function mayRelease(ids) {
+  if (gate.hasBrake === false) return true;              // a board without the brake output
+  const status = await askAll('/getBrakeStatus');
+  const braked = ids.filter(n => status?.[n]?.[1] !== -1);
+  if (!braked.length) return true;
+  const n = braked.join(', ');
+  return confirmDialog(braked.length === 1 ? t('cmd.free', { n }) : t('cmd.freeMany', { n }), { ok: t('cmd.freeOk'), danger: true, safe: true });
+}
+
 // Sends a command with checked arguments. view: {show(messages, done), problem(text), sent()}.
 async function sendCommand(cmd, types, args, view) {
   const ids = commandMotors(cmd, args), show = view.show;
@@ -229,6 +240,7 @@ async function sendCommand(cmd, types, args, view) {
     if (problem) return view.problem(problem);
   }
   if (!await mayRaise(cmd, args, ids)) return;
+  if (cmd.confirm === 'brake' && !await mayRelease(ids)) return;
   if (gate.state !== 'ready' || isSaving || !view.stillThere()) return;
   if (moves) for (const n of ids) Monitor.clearAlarms(n);
   const takeBack = noteSettings(cmd, args, ids);

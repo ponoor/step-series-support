@@ -96,6 +96,18 @@ def test_every_command_has_to_be_in_one_category():
     assert errors(lambda cats: first(cats).append({"address": "/nothing", "safety": "stop"})) == ["command_categories: /nothing is not in commands"]
     assert "is not one of" in errors(lambda cats: first(cats)[0].update(safety="harmless"))[0]
     assert "reason" in errors(lambda cats: first(cats)[0].update(serial=False))[0]
+    assert "is not one of" in errors(lambda cats: first(cats)[0].update(confirm="always"))[0]
+    assert errors(lambda cats: first(cats)[0].update(confirm="brake", note={"en": "A note."})) == []
+    assert errors(lambda cats: first(cats)[0].update(note="A note."))
+
+
+def test_the_confirmation_and_the_notes_are_in_commands_json():
+    from spec import load_categories
+    listed = {c["address"]: c for cat in load_categories()["categories"] for c in cat["commands"]}
+    assert {a for a, c in listed.items() if "confirm" in c} == {"/free"}
+    assert {a for a, c in listed.items() if "note" in c} == {"/activate", "/free"}
+    for c in DATA["commands"]:
+        assert {k: c.get(k) for k in ("confirm", "note")} == {k: listed[c["address"]].get(k) for k in ("confirm", "note")}
 
 
 def test_ja_can_be_added(monkeypatch):

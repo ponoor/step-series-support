@@ -21,6 +21,17 @@ python3 -m venv ~/.venvs/step-config-test          # keep it outside Dropbox
 ~/.venvs/step-config-test/bin/pytest step-config/tests
 ```
 
+This runs them one after the other, about 13 minutes. In parallel, about 3 minutes:
+
+```bash
+~/.venvs/step-config-test/bin/python step-config/tests/run_parallel.py        # -n 10: how many at a time
+```
+
+It runs everything except the tests marked `timing` in parallel, and those afterwards, one at a time. **`timing`** marks a test
+that has an upper limit of a time, or a rate ("seen within 1 s", "a heartbeat every 250 ms"). Such a limit finds a tool that is
+really slow, but a busy computer goes over it too; do not raise it for that. Put the limit into a `timing` test of its own, and
+let the test of what happens wait until it does (10 s or more): a lower limit is safe in both.
+
 `-m "not hw"` is the default; tests marked `hw` need a real board (stage 2). Output goes to
 `step-config/tests/out/` (ignored by git): `logs/*.jsonl` (every byte between page and board),
 `screens/*.png`, `downloads/`, `checklist_results.json`.

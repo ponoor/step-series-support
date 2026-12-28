@@ -20,6 +20,7 @@
 .cmd-head h2{margin-right:.5rem;overflow-wrap:anywhere}
 .cmd-head .cds--tag{margin:0}
 .cmd-timing{padding:.25rem 0 0 !important}
+#cmd-note{margin:.75rem 0 0}
 #cmd-text{max-width:52rem;padding:.75rem 0}
 #cmd-text > * + *{margin-top:.75rem}
 #cmd-text :is(ul,ol){padding-left:1.5rem}

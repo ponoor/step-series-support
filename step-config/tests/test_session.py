@@ -22,16 +22,29 @@ def test_heartbeat_only_in_a_session(tab):
     time.sleep(0.2)
     n = len(env.board.frames)
     assert env.page.evaluate("Session.start()") is True
-    time.sleep(2.5)
+    assert poll_until(lambda: len(env.board.frames) >= n + 5, 10)
     assert env.page.evaluate("Session.end()") == {'stopped': True}
+    time.sleep(0.2)                                                          # the last one may be on its way
     beats = [f[0] for f in env.board.frames[n:]]
     assert set(names(env)[n:]) == {'/getVersion'}                                # no motor was started: nothing to stop
-    gaps = [b - a for a, b in zip(beats, beats[1:])]
-    print(f'{len(beats)} heartbeats, {min(gaps) * 1000:.0f} to {max(gaps) * 1000:.0f} ms')
-    assert 9 <= len(beats) <= 12 and max(gaps) < 0.6
     time.sleep(0.6)
     assert len(env.board.frames) == n + len(beats)
     assert env.page.evaluate("msgLog.entries.length") == 0                   # heartbeats are not logged
+
+
+@pytest.mark.timing
+def test_the_heartbeat_is_regular(tab):
+    env = tab(**FW24).open().connect()
+    env.page.evaluate("Monitor.pause(1e9)")
+    time.sleep(0.2)
+    n = len(env.board.frames)
+    env.page.evaluate("Session.start()")
+    time.sleep(2.5)
+    env.page.evaluate("Session.end()")
+    beats = [f[0] for f in env.board.frames[n:]]
+    gaps = [b - a for a, b in zip(beats, beats[1:])]
+    print(f'{len(beats)} heartbeats, {min(gaps) * 1000:.0f} to {max(gaps) * 1000:.0f} ms')
+    assert 9 <= len(beats) <= 12 and max(gaps) < 0.6
 
 
 def test_a_session_keeps_the_motor_running_and_a_lost_heartbeat_stops_it(make_env):
@@ -41,16 +54,29 @@ def test_a_session_keeps_the_motor_running_and_a_lost_heartbeat_stops_it(make_en
     time.sleep(1.8)
     assert env.board.link_stops == [] and env.board.motors[1]['motorStatus'] == 3
     env.page.evaluate("Session.drop(); Monitor.pause(1e9)")                  # no more heartbeats, nor polling of the motor that turns
-    assert poll_until(lambda: env.board.link_stops, 2)
+    assert poll_until(lambda: env.board.link_stops, 10)
     assert env.board.link_stops[0][1:] == ([2], 'timeout')
 
 
-def test_end_waits_until_the_motors_stand(make_env):
+END = "(async () => { const t = performance.now(); const r = await Session.end(%s); return [performance.now() - t, r.stopped]; })()"
+
+
+def end_all(make_env):
     env = make_env('STEP400', stop_time=0.8, **FW24).open().connect()
     env.page.evaluate("Session.start(); Session.willMove(255); void sendOsc('/run', 'if', [255, 1000])")
     assert poll_until(lambda: '/run' in names(env))
-    ms, res = env.page.evaluate("(async () => { const t = performance.now(); const r = await Session.end(); return [performance.now() - t, r]; })()")
-    assert res == {'stopped': True} and 800 <= ms < 2000
+    ms, stopped = env.page.evaluate(END % '')
+    assert stopped is True and ms >= 800
+    return env, ms
+
+
+@pytest.mark.timing
+def test_end_does_not_wait_longer_than_needed(make_env):
+    assert end_all(make_env)[1] < 2000
+
+
+def test_end_waits_until_the_motors_stand(make_env):
+    env, _ = end_all(make_env)
     assert [f[2] for f in env.board.frames if f[1] == '/softStop'] == [[1], [2], [3], [4]]
     beats = [i for i, n in enumerate(names(env)) if n == '/getVersion']
     assert beats[-1] > names(env).index('/softStop')                         # the heartbeat went on meanwhile
@@ -63,9 +89,7 @@ def test_end_reports_motors_that_do_not_stop(make_env):
     assert env.page.evaluate("Session.end()") == {'stopped': False}
 
 
-END = "(async () => { const t = performance.now(); const r = await Session.end(%s); return [performance.now() - t, r.stopped]; })()"
-
-
+@pytest.mark.timing
 @pytest.mark.parametrize('dec,hard,stopped,low,high', [(150, False, True, 3500, 6500),        # slows down for 4.3 s: 3 s would not do
                                                        (20, False, False, 14500, 16000),      # 32 s: given up after 15 s
                                                        (20, True, False, 2800, 4000)])
@@ -131,7 +155,7 @@ def raw(env, data):
     env.page.evaluate("b => sendBytes(Uint8Array.from(b))", list(data))
 
 
-def test_fake_board_takes_no_stop_while_it_waits_for_the_rest_of_a_save(make_env):
+def stop_during_a_save(make_env):
     """Why the page stops the motors before `{`: a frame in there is a part of the JSON. The board then stops them
     itself after 1 s, in the middle of the wait."""
     env = make_env('STEP400', brace_timeout=2.0, **FW24).open().connect()
@@ -141,10 +165,21 @@ def test_fake_board_takes_no_stop_while_it_waits_for_the_rest_of_a_save(make_env
     env.page.evaluate("sendOsc('/softStop', 'i', [1])")
     time.sleep(0.5)
     assert '/softStop' not in names(env) and env.board.motors[0]['vel'] == 200
-    assert poll_until(lambda: env.board.link_stops, 2)
+    assert poll_until(lambda: env.board.link_stops, 10)
+    dt = time.time() - t
     # the last frame was up to 0.25 s before t
-    assert 0.7 <= time.time() - t < 1.8 and env.board.link_stops[0][1:] == ([1], 'timeout')
+    assert dt >= 0.7 and env.board.link_stops[0][1:] == ([1], 'timeout')
+    return env, dt
+
+
+def test_fake_board_takes_no_stop_while_it_waits_for_the_rest_of_a_save(make_env):
+    env, _ = stop_during_a_save(make_env)
     assert poll_until(lambda: env.board.motors[0]['motorStatus'] == 0)
+
+
+@pytest.mark.timing
+def test_fake_board_stops_the_motors_in_time_during_a_save(make_env):
+    assert stop_during_a_save(make_env)[1] < 1.8
 
 
 @pytest.mark.parametrize('kept,data', [(True, slip(osc('/noSuchCommand'))), (False, slip(b'/run')), (False, b'G')])

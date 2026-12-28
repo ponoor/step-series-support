@@ -14,7 +14,8 @@ Contents:
   safety     {id: text}            categories  [{id, title, summary, commands: [address]}] in the order to show
   commands   address, group, category, safety, timing, description, args, response [{message, when}], see_also, boards,
              notifies (the reports it switches on);
-             serial: false and reason for a command that cannot be used over USB serial
+             serial: false and reason for a command that cannot be used over USB serial,
+             confirm: brake for a command that asks when the brake of the motor is enabled, note (shown above the description)
   messages   {address: {args}} of every message a board can send (to label the values of a reply)
   An argument: name, type, range, unit, values, default, all (the ID that means all motors), repeat,
   setting (the key of the configuration file, e.g. speedProfile.maxSpeed), description. `use:` of the spec is
@@ -63,9 +64,10 @@ def argument(spec: Spec, arg: dict) -> dict:
 
 def command(spec: Spec, cmd: dict, listed: dict) -> dict:
     out = {k: cmd[k] for k in ("address", "group", "timing", "boards") if k in cmd}
-    out.update({k: listed[k] for k in ("category", "safety", "serial") if k in listed})
-    if "reason" in listed:
-        out["reason"] = text(listed["reason"])
+    out.update({k: listed[k] for k in ("category", "safety", "serial", "confirm") if k in listed})
+    for k in ("reason", "note"):
+        if k in listed:
+            out[k] = text(listed[k])
     out["description"] = text(cmd["description"])
     out["args"] = [argument(spec, a) for a in spec.args(cmd)]
     out["response"] = [

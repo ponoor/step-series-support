@@ -14,6 +14,9 @@
 #                /enableServoMode 0 stops the motor.
 #       serial   false: cannot be used over USB serial (OSC over USB, firmware 2.4.0). Left out: can be used
 #       reason   why not, only with `serial: false`
+#       confirm  brake: a tool asks before it sends the command to a motor whose electromagnetic brake is enabled (or when
+#                it cannot find that out), because a load may fall. Left out: no question because of the brake
+#       note     {en: text}, what a user has to know before sending it; a tool shows it above the description
 #
 # Every command of osc-commands.yaml is here exactly once; tools/validate_spec.py checks it (in CI and in the commit hook).
 # A new command: add its line here, then run
@@ -165,8 +168,13 @@ categories:
     summary: {en: "Using a brake together with the motor: energize and release, switch off and engage."}
     commands:
       - {address: /enableElectromagnetBrake, safety: setting}
-      - {address: /activate, safety: setting}
-      - {address: /free, safety: stop}
+      - address: /activate
+        safety: setting
+        note: {en: "1 energizes the motor and releases the brake. 0 de-energizes it (HiZ) and engages the brake."}
+      - address: /free
+        safety: stop
+        confirm: brake
+        note: {en: "De-energizes the motor and releases the brake. A load may move or fall."}
       - {address: /getBrakeStatus, safety: query}
       - {address: /setBrakeTransitionDuration, safety: setting}
       - {address: /getBrakeTransitionDuration, safety: query}

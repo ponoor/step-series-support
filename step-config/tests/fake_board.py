@@ -975,8 +975,11 @@ class FakeBoard:
         elif address == '/setTargetPosition':
             self._target(i, args[0])
         elif address == '/free':
-            self.brake_state[i - 1] = 2 if self.brake_state[i - 1] != -1 else -1
+            if self.brake_state[i - 1] == -1:
+                return await self.command_error('CommandIgnored', i)
+            self._brake_due.pop(i, None)
             self._stop_command('/hardHiZ', i)
+            self.brake_state[i - 1] = 5
         elif address in ('/setPosition', '/resetPos'):
             m['position'] = int(args[0]) if args else 0
             m['pos'] = float(m['position'])

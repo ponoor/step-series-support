@@ -135,6 +135,14 @@
         },
         "reason": {
           "$ref": "#/$defs/text"
+        },
+        "confirm": {
+          "enum": [
+            "brake"
+          ]
+        },
+        "note": {
+          "$ref": "#/$defs/text"
         }
       },
       "dependentRequired": {

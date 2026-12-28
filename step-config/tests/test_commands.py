@@ -482,6 +482,87 @@ def test_reset_driver(com1):
     assert until(env, lambda: frames(env, '/resetMotorDriver') == [[1]])
 
 
+# the state of the brakes (-1: not enabled), the motor that is sent, the motors in the question
+@pytest.mark.parametrize('brakes, motor, asked', [
+    ([0, -1, -1, -1], 1, 'motor 1'), ([2, -1, -1, -1], 1, 'motor 1'), ([0, -1, -1, -1], 2, None), ([-1] * 4, 255, None),
+    ([-1, 0, -1, -1], 255, 'motor 2'), ([-1, 0, 2, -1], 255, 'motors 2, 3')])
+def test_free_asks_when_the_brake_is_enabled(com1, brakes, motor, asked):
+    env = com1('/free')
+    env.board.brake_state = list(brakes)
+    env.dialogs.answers = [False, True] if asked else []
+    env.page.select_option('#arg-motorID', str(motor))
+    if asked:
+        send(env)
+        env.page.wait_for_function('!commandPage.busy')
+        assert env.dialogs.messages == [f'Release the brake and de-energize {asked}? A load on the shaft may move or fall.']
+        assert frames(env, '/free') == []
+    send(env)
+    assert until(env, lambda: frames(env, '/free') == [[motor]])
+    assert len(env.dialogs.messages) == (2 if asked else 0)
+
+
+def test_free_question_starts_at_cancel(com):
+    env = com('/free')
+    env.board.brake_state = [0] * 4
+    send(env)
+    expect(env.page.locator('dialog button')).to_have_text(['Cancel', 'Release'])
+    expect(env.page.locator('dialog button').first).to_be_focused()
+    env.page.keyboard.press('Enter')
+    env.page.wait_for_function('!commandPage.busy')
+    assert frames(env, '/free') == []
+
+
+@pytest.mark.parametrize('why', ['no answer', 'no G reply'])
+def test_free_asks_when_the_brake_is_not_known(com1, why):
+    env = com1('/free')
+    env.dialogs.answers = [False]
+    if why == 'no answer':
+        env.page.evaluate("void REPLY_OF.set('/getBrakeStatus', '/noSuchMessage')")
+    else:                                                # the kind of the board is not known: the motors are asked
+        env.page.evaluate("gate.hasBrake = null")
+        env.board.brake_state = [0] * 4
+    send(env)
+    env.page.wait_for_function('!commandPage.busy')
+    assert len(env.dialogs.messages) == 1 and frames(env, '/free') == []
+
+
+def test_free_does_not_ask_on_a_board_without_a_brake(com1):
+    env = com1('/free')
+    env.page.evaluate("gate.hasBrake = false")
+    send(env)
+    assert poll_until(lambda: frames(env, '/free') == [[1]])
+    assert frames(env, '/getBrakeStatus') == []
+
+
+def test_whether_there_is_a_brake_is_not_kept_from_the_last_board(com1):
+    env = com1('/free')
+    assert env.page.evaluate('gate.hasBrake') is True
+    env.page.click('#btn-connect')
+    env.wait_status('Disconnected')
+    assert env.page.evaluate('gate.hasBrake') is None
+
+
+def test_activate_and_hiz_do_not_ask(com1):
+    env = com1('/activate')
+    env.board.brake_state = [0] * 4
+    for address in ('/activate', '/softHiZ', '/hardHiZ'):
+        go(env, address)
+        send(env)
+        assert until(env, lambda: len(frames(env, address)) == 1), address
+        env.page.wait_for_function('!commandPage.busy')
+    assert env.dialogs.messages == []
+
+
+@pytest.mark.parametrize('address', ['/activate', '/free', '/run'])
+def test_note(com1, address):
+    page = com1(address).page
+    note = COMMANDS[address].get('note')
+    assert page.locator('#cmd-note').count() == (1 if note else 0) and 'null' not in page.inner_text('#cmd-page')
+    if note:
+        assert page.inner_text('#cmd-note').strip() == note['en']
+        assert page.evaluate("document.getElementById('cmd-note').compareDocumentPosition(document.getElementById('cmd-text')) & 4") == 4
+
+
 def test_not_over_usb(com):
     env = com('/setDestIp')
     expect(env.page.locator('#cmd-send')).to_be_disabled()

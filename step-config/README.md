@@ -110,6 +110,7 @@ All OSC commands by category, with a search and a page for each (`#commands/run`
 - The fields come from the specification. A value outside the range of the connected board is not sent. The reply is shown with the names of its arguments, an error in red. A command without a reply says "Sent". For a command that switches a report on, the last report and their number are shown.
 - **Motion commands follow the limits of the Test run tab**, and start the same session. There is no way to send above the limits except to change them there. The distance of `/goTo`, `/goHome`, `/goMark` and the like, and the speed of `/homing`, are checked with values that are read from the board just before.
 - A setting runs on the board but is not saved; the Config tab and the Test run tab show that. A large KVAL or TVAL asks as in the Test run tab.
+- `/free` asks when the electromagnetic brake of the motor is enabled, or when the board does not say whether it is: the motor is switched off and the brake released, so a load can fall. A note above the description says what `/free` and `/activate` do to the motor and the brake.
 - `/saveConfig` asks, and stops the motors of the test run first. `/resetDevice` and `/resetMotorDriver` ask. `/setDestIp` cannot be sent over USB (the board needs the address of a network host).
 - For `/run`, `/move`, `/goTo` and `/goToDir` the expected speed is drawn from the entered values.
 

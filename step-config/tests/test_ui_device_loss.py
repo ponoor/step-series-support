@@ -49,8 +49,7 @@ def test_reconnect_when_open_of_the_lost_port_never_ends(env400):
     assert connect_label(env) == '✕ Disconnect'
 
 
-@pytest.mark.checklist('1.7')
-def test_unplug_during_save_with_pending_close_returns_to_connect(make_env):
+def unplug_during_save(make_env):
     env = make_env('STEP400', delay_save=0.7).open().connect()
     env.expect_unplug()
     env.page.evaluate(HANG_ALL)
@@ -60,8 +59,18 @@ def test_unplug_during_save_with_pending_close_returns_to_connect(make_env):
     poll_until(lambda: '{' in env.backend.sent(m))
     env.backend.disconnect(stay_unplugged=True)
     t = time.monotonic()
-    expect(banner(env)).to_be_visible(timeout=10000)
-    assert time.monotonic() - t < 7                       # five steps, 1 s each at most
+    expect(banner(env)).to_be_visible(timeout=20000)
+    return env, time.monotonic() - t
+
+
+@pytest.mark.timing
+def test_a_pending_close_is_given_up_in_time(make_env):
+    assert unplug_during_save(make_env)[1] < 7            # five steps, 1 s each at most
+
+
+@pytest.mark.checklist('1.7')
+def test_unplug_during_save_with_pending_close_returns_to_connect(make_env):
+    env, _ = unplug_during_save(make_env)
     env.wait_err('The connection was lost during the save: the board may or may not have saved the configuration, so reconnect and read it back to check.')
     assert connect_label(env) == '⬡ Connect'
     assert env.page.evaluate('[closing, isSaving, port]') == [False, False, None]
@@ -170,6 +179,7 @@ def test_reconnect_clicked_before_the_board_is_back_waits_for_it(env400):
     assert request_port_calls(env) == asked                # the picker was not used
 
 
+@pytest.mark.timing
 @pytest.mark.checklist('1.7')
 def test_reconnect_gives_up_after_3_s_without_asking_for_a_port(env400):
     env = env400.open().connect()

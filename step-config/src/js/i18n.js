@@ -270,6 +270,9 @@ const TEXTS = {
     'cmd.resetDevice': 'Restart the board (/resetDevice)?\n\nAll motors are switched off, also those that hold a load. The board starts again with the settings on its microSD card, and the connection ends.',
     'cmd.resetDriver': 'Reset the motor driver (/resetMotorDriver)?\n\nThe motor is switched off at once and does not hold its load any more; a load can fall if there is no brake. The board then writes its present settings to the driver again.',
     'cmd.resetOk': 'Reset',
+    'cmd.free': 'Release the brake and de-energize motor {n}? A load on the shaft may move or fall.',
+    'cmd.freeMany': 'Release the brake and de-energize motors {n}? A load on the shaft may move or fall.',
+    'cmd.freeOk': 'Release',
 
     'log.title': 'Log',
     'log.hideReports': 'Hide reports',

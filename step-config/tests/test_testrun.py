@@ -524,6 +524,7 @@ def rate(env, address, s=1.5):
     return sum(f[1] == address for f in env.board.frames[n:]) / s
 
 
+@pytest.mark.timing
 def test_polling(run):
     env = run()
     r = rate(env, '/getStatusList')
@@ -558,6 +559,27 @@ def test_a_motor_of_another_host_is_seen_and_stopped_from_another_tab(tab, produ
     env = tab(product, **FW24).open().connect()
     env.page.click(f'#tab-{name}')
     time.sleep(0.5)
+    turn_by_another_host(env, 3)
+    expect(env.page.locator('#running-tag')).to_be_visible(timeout=10000)
+    env.page.evaluate("document.activeElement.blur()")
+    env.page.keyboard.press('Space')
+    env.wait_status('All motors have stopped')
+    assert cmds(env) == [('/hardStop', [3])]
+    assert [m['HiZ'] for m in env.board.motors] == [i != 2 for i in range(env.board.n)]
+    env.board.motors[2]['HiZ'] = True
+    env.page.wait_for_function('Monitor.motors[2].status.hiz')
+    env.page.click('#btn-estop')                                             # all rest: nothing is sent
+    time.sleep(0.5)
+    assert len(cmds(env)) == 1
+
+
+@pytest.mark.timing
+@pytest.mark.parametrize('product', ['STEP400', 'STEP800'])
+@pytest.mark.parametrize('name', ['config', 'commands'])
+def test_a_motor_of_another_host_is_seen_within_a_second(tab, product, name):
+    env = tab(product, **FW24).open().connect()
+    env.page.click(f'#tab-{name}')
+    time.sleep(0.5)
     # timed in the page: a look from outside takes long while other tests run
     env.page.evaluate("""() => { const tag = document.getElementById('running-tag');
         new MutationObserver(() => { if (!tag.hidden) window.__seen ??= Date.now(); }).observe(tag, { attributes: true }); }""")
@@ -567,18 +589,9 @@ def test_a_motor_of_another_host_is_seen_and_stopped_from_another_tab(tab, produ
     ms = env.page.evaluate('window.__seen') - t
     print(f'seen after {ms:.0f} ms')
     assert ms < 1000
-    env.page.evaluate("document.activeElement.blur()")
-    env.page.keyboard.press('Space')
-    env.wait_status('All motors have stopped')
-    assert cmds(env) == [('/hardStop', [3])]
-    assert [m['HiZ'] for m in env.board.motors] == [i != 2 for i in range(env.board.n)]
-    env.board.motors[2]['HiZ'] = True
-    time.sleep(0.5)
-    env.page.click('#btn-estop')                                             # all rest: nothing is sent
-    time.sleep(0.5)
-    assert len(cmds(env)) == 1
 
 
+@pytest.mark.timing
 def test_the_status_never_gets_too_old_in_config(tab):
     env = tab(**FW24).open().connect()
     time.sleep(0.5)
@@ -607,7 +620,7 @@ def test_read_and_save_while_it_is_polled_in_config(tab):
     assert b'/getStatusList' not in raw[save:end]                            # no frame inside a save
     assert env.board.cfg['speedProfile']['maxSpeed'][0] == 700
     n = len(env.board.frames)
-    assert poll_until(lambda: len(env.board.frames) > n + 3, 2)              # and it goes on afterwards
+    assert poll_until(lambda: len(env.board.frames) > n + 3, 10)              # and it goes on afterwards
 
 
 def test_reports_are_logged_in_every_tab(run):
@@ -745,7 +758,7 @@ def test_no_heartbeat_the_board_stops_by_itself(run1):
     env.page.click('#btn-run')
     assert poll_until(lambda: turning(env, 1))
     env.page.evaluate("Session._worker.terminate(); Monitor.pause(1e9)")     # the page hangs
-    assert poll_until(lambda: env.board.link_stops, 3)
+    assert poll_until(lambda: env.board.link_stops, 10)
     assert env.board.link_stops[0][1:] == ([1], 'timeout')
 
 

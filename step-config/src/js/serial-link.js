@@ -136,14 +136,14 @@ async function runReadLoop() {
 //   unsupported  the last reply does not say that the board takes frames
 // The state is separate from `lastFw`, which every Read from Board clears for a moment.
 const OSC_MIN_FW = [2, 4];
-const gate = { state: 'none', numMotors: 0, product: '', hasLimit: false, hasBrake: false };
+const gate = { state: 'none', numMotors: 0, product: '', hasLimit: false, hasBrake: null };        // hasBrake null: no `G` reply yet
 const gateListeners = new Set();
 function onGateChange(f) { gateListeners.add(f); return () => gateListeners.delete(f); }
 function setGate(state, numMotors = 0) {
   const changed = gate.state !== state;
   gate.state = state;
   gate.numMotors = numMotors;
-  if (state !== 'ready') Session.drop();
+  if (state !== 'ready') { Session.drop(); gate.hasBrake = null; }
   if (changed) for (const f of gateListeners) f(gate);
 }
 
