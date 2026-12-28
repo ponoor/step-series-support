@@ -224,7 +224,8 @@ def test_no_innerhtml_with_the_text_of_the_specification():
     js = re.sub(r'//.*', '', (src / 'tab-commands.js').read_text())
     assert re.findall(r'innerHTML[^;]*;|insertAdjacentHTML[^;]*;', js) == ['innerHTML = html;', "insertAdjacentHTML('beforeend', curveBox('cc'));"]
     assert set(re.findall(r'fromHtml\((\w+\([^)]*\))\)', js)) == {
-        "iconHtml('chevron', 'cmd-arrow')", "iconHtml('chevron-down', 'cds--select__arrow')", "toggleHtml(id, '', '', '')"}
+        "iconHtml('chevron', 'cmd-arrow')", "iconHtml('chevron-down', 'cds--select__arrow')", "iconHtml('info', c + '__icon')",
+        "toggleHtml(id, '', '', '')"}
 
 
 # ------------------------------------------------------------------ replies
