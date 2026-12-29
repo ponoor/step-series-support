@@ -67,6 +67,16 @@ Use Chrome or Edge, a USB cable for data, and check the list of the serial ports
 - **A switch prohibits the motion.** See [Switches that prohibit a motion](../guides/alarms-and-protection.md#switches).
 - **The driver went HiZ by itself** (overcurrent, overtemperature, undervoltage). See [When the driver goes HiZ by itself](../guides/alarms-and-protection.md#hiz-by-itself).
 
+### The Test run tab does not open {#test-run}
+
+- **The firmware is older than v2.4.0.** The tab says that the board runs an older firmware and links to the update. Update the firmware ([Firmware update](firmware-update.md#updating)). The tool does not send anything to such a board.
+- **`oscSerial` is not in the reply of the board.** The tool opens the tab only when `board.oscSerial` of the reply of `T` or `G` is 1 or more. Check it by hand with a serial monitor ([OSC over USB serial](../guides/osc-over-usb-serial.md#check)).
+- **The browser is not Chrome or Edge.** The Web Serial API is needed. See [Troubleshooting](../connections/browser-config-tool.md#test-run-closed) of the tool.
+
+### The motor stops by itself after about 1 s when I drive it over USB serial {#serial-stop}
+
+Motors that were started by an OSC message over USB serial are stopped by the board, as by `/softStop`, when no valid message comes for 1 s or when the host closes the port. Send a message (for example `/getVersion`) about every 250 ms while the motor runs. A message that is not a valid frame, and the bytes of `{` or `F`, do not count. The motors that you moved over UDP are not stopped. See [Motors stop when the host is gone](../guides/osc-over-usb-serial.md#stop).
+
 ### Homing runs in the other direction after a restart (firmware v2.1.0 and v2.2.0) {#homing-direction}
 
 With firmware v2.1.0 and v2.2.0, the forward homing direction (`homingDirection` `true` in the file, as `/saveConfig` and the browser configuration tool write it) was read as the reverse direction at the next start. The value set with [`/setHomingDirection`](../reference/homing.md#sethomingdirection) worked until the restart. This is fixed in v2.3.0: update the firmware. With the older firmware, write `1` instead of `true` in the file, or send `/setHomingDirection` after each start.

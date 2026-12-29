@@ -67,6 +67,16 @@ ChromeまたはEdgeと、データ通信ができるUSBケーブルを使い、�
 - **スイッチが動作を禁止している。** [スイッチによる動作の禁止](../guides/alarms-and-protection.md#switches)をご覧ください。
 - **ドライバが自分で無励磁になった**（過電流、過熱、電源電圧の低下）。[ドライバが自分で無励磁になったとき](../guides/alarms-and-protection.md#hiz-by-itself)をご覧ください。
 
+### Test runタブが開かない {#test-run}
+
+- **ファームウェアがv2.4.0より古い。** タブに、ボードのファームウェアが古いと出て、更新へのリンクが出ます。ファームウェアを更新してください（[ファームウェアの更新](firmware-update.md#updating)）。ツールは、そのボードに何も送りません。
+- **ボードの返信に`oscSerial`がない。** ツールは、`T`か`G`の返信の`board.oscSerial`が1以上のときだけ、タブを開きます。シリアルモニタで、手で確かめてください（[USBシリアルでのOSC](../guides/osc-over-usb-serial.md#check)）。
+- **ブラウザがChromeでもEdgeでもない。** Web Serial APIが必要です。ツールの[トラブルシューティング](../connections/browser-config-tool.md#test-run-closed)をご覧ください。
+
+### USBシリアルで動かしたモータが、約1sで勝手に止まる {#serial-stop}
+
+USBシリアルのOSCメッセージで始めたモータは、有効なメッセージが1s届かないとき、またはホストがポートを閉じたときに、ボードが`/softStop`と同じ処理で止めます。モータが動いている間は、約250msごとにメッセージ（たとえば`/getVersion`）を送ってください。有効なフレームでないメッセージや、`{`と`F`のバイトは数えません。UDPで動かしたモータは止まりません。[ホストがいなくなるとモータが止まる](../guides/osc-over-usb-serial.md#stop)をご覧ください。
+
 ### 再起動すると原点復帰が逆の方向に動く（ファームウェアv2.1.0とv2.2.0） {#homing-direction}
 
 ファームウェアv2.1.0とv2.2.0では、原点復帰の方向の正転（ファイルの`homingDirection`が`true`。`/saveConfig`とブラウザ設定ツールはこの形で書きます）が、次の起動で逆転方向として読まれていました。[`/setHomingDirection`](../reference/homing.md#sethomingdirection)で設定した値は、再起動までは効きます。v2.3.0で直っているので、ファームウェアを更新してください。古いファームウェアでは、ファイルに`true`の代わりに`1`と書くか、起動のたびに`/setHomingDirection`を送ってください。
