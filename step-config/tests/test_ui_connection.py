@@ -300,11 +300,13 @@ def test_status_polling_pauses_during_save(make_env):
     env = make_env('STEP400', card=make_card('STEP400'), delay_save=0.7).open().connect()
     env.page.click('#btn-poll')
     expect(env.page.locator('#rt-board')).to_contain_text('STEP400')
-    env.dialogs.answers = [False]
     m = env.backend.mark()
     env.page.click('#btn-save')
     env.wait_status('Saved to SD', timeout=6000)
+    env.page.wait_for_selector('dialog.dlg')                                 # left open: the polling goes on after the answer
     texts = [e.text for e in env.backend.since(m, 'tx')]
+    env.page.click('dialog.dlg button >> nth=0')
+    expect(env.page.locator('dialog.dlg')).to_have_count(0)
     i = next(k for k, t in enumerate(texts) if t.startswith('F'))
     assert not any(t == 'T' for t in texts[i:]), texts[i:]
 
