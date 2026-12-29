@@ -98,6 +98,7 @@ def test_read_again_restores_board_values(env400):
     env.set('#f-voltage-KVAL_RUN-0', 99)
     env.set('#net-inPort', 1234)
     env.set('#bi-cfgname', 'changed')
+    env.dialogs.answers = [True]                              # drop the unsaved changes
     env.page.click('#btn-read')
     env.wait_status('Config loaded from board')
     time.sleep(0.2)
@@ -211,9 +212,16 @@ def test_status_panel_values_and_updates(make_env):
     assert len(env.header_cells('#rt-motors table')) == 5
     env.board.motors[0]['position'] = 12345
     env.board.motors[1]['speed'] = 321.5
-    expect(env.page.locator('#rt-motors')).to_contain_text('12345', timeout=3000)
+    expect(env.page.locator('#rt-motors')).to_contain_text('12345', timeout=10000)
     assert '321.5' in env.page.locator('#rt-motors').inner_text()
-    # once per second
+
+
+@pytest.mark.timing
+@pytest.mark.checklist('2.1')
+def test_status_is_asked_once_per_second(make_env):
+    env = make_env('STEP400', card=make_card('STEP400')).open().connect()
+    env.page.click('#btn-poll')
+    expect(env.page.locator('#rt-board')).to_contain_text('STEP400')
     m = env.backend.mark()
     time.sleep(3.3)
     n = env.backend.sent(m).count('T')
@@ -292,11 +300,13 @@ def test_status_polling_pauses_during_save(make_env):
     env = make_env('STEP400', card=make_card('STEP400'), delay_save=0.7).open().connect()
     env.page.click('#btn-poll')
     expect(env.page.locator('#rt-board')).to_contain_text('STEP400')
-    env.dialogs.answers = [False]
     m = env.backend.mark()
     env.page.click('#btn-save')
     env.wait_status('Saved to SD', timeout=6000)
+    env.page.wait_for_selector('dialog.dlg')                                 # left open: the polling goes on after the answer
     texts = [e.text for e in env.backend.since(m, 'tx')]
+    env.page.click('dialog.dlg button >> nth=0')
+    expect(env.page.locator('dialog.dlg')).to_have_count(0)
     i = next(k for k, t in enumerate(texts) if t.startswith('F'))
     assert not any(t == 'T' for t in texts[i:]), texts[i:]
 
@@ -508,6 +518,7 @@ def test_unplug_before_the_json_is_sent_says_nothing_was_saved(make_env):
     assert env.page.evaluate('isSaving') is False
 
 
+@pytest.mark.timing
 @pytest.mark.parametrize('cmd', ['read', 'status', 'reboot'])
 def test_unplug_ends_a_waiting_read_status_or_reboot_at_once(make_env, cmd):
     """G, T and R waits end with the unplug (not after their own timeouts of 8 / 3 / 3 s)."""

@@ -6,22 +6,39 @@ from testlib import make_card
 
 
 NOTICE_OLD = 'This tool requires firmware v2.1.0 or later (this board: v{v}).'
-NOTICE_NEW = 'This tool was checked with firmware v2.3.0. Some settings of firmware v{v} may not be shown.'
+NOTICE_NEW = 'This tool was checked with firmware v2.4.0. Some settings of firmware v{v} may not be shown.'
 
 
 @pytest.mark.checklist('13.1')
 def test_version_text_in_the_heading(env400):
     env400.open()
-    assert env400.page.locator('#tool-ver').inner_text() == 'v2.2.0 · checked with firmware v2.3.0'
+    assert env400.page.locator('#tool-ver').inner_text() == 'v2.3.0 · checked with firmware v2.4.0'
     assert env400.page.locator('h1').inner_text().startswith('STEP Series Config Tool')
 
 
 @pytest.mark.checklist('13.2')
 @pytest.mark.parametrize('product', ['STEP400', 'STEP800'])
-def test_no_notice_for_v230(make_env, product):
-    env = make_env(product).open().connect()      # the fake board is v2.3.0 by default
+def test_no_notice_for_v240(make_env, product):
+    env = make_env(product, fw=(2, 4, 0)).open().connect()
+    assert env.err() == ''
+    assert env.page.locator('#bi-fw').inner_text() == '2.4.0'
+    env.page.click('#tab-testrun')
+    expect(env.page.locator('.gate:visible')).to_have_text('Ready')
+
+
+@pytest.mark.checklist('13.2')
+@pytest.mark.parametrize('product', ['STEP400', 'STEP800'])
+def test_v230_works_in_the_config_tab_only(make_env, product):
+    env = make_env(product, card=make_card(product)).open().connect()      # the fake board is v2.3.0 by default
     assert env.err() == ''
     assert env.page.locator('#bi-fw').inner_text() == '2.3.0'
+    env.dialogs.answers = [False]
+    env.page.click('#btn-save')
+    env.wait_status('Saved to SD')
+    for tab in ('testrun', 'commands'):
+        env.page.click('#tab-' + tab)
+        expect(env.page.locator('.gate:visible')).to_contain_text('This board runs firmware v2.3.0.')
+        expect(env.page.locator('.gate:visible a')).to_have_attribute('href', 'https://ponoor.com/docs/step-series/en/maintenance/firmware-update/')
 
 
 @pytest.mark.checklist('13.2')
@@ -47,10 +64,10 @@ def test_notice_for_older_firmware(make_env, fw):
 
 
 @pytest.mark.checklist('13.3', '13.4')
-@pytest.mark.parametrize('fw', [(2, 4, 0), (3, 0, 0)])
+@pytest.mark.parametrize('fw', [(2, 5, 0), (3, 0, 0)])
 def test_notice_for_newer_firmware_from_a_board(make_env, fw):
     env = make_env('STEP800', fw=fw).open().connect()
-    env.wait_err('This tool was checked with firmware v2.3.0')
+    env.wait_err('This tool was checked with firmware v2.4.0')
     assert NOTICE_NEW.format(v='.'.join(map(str, fw))) in env.err()
 
 
@@ -58,7 +75,9 @@ def test_notice_for_newer_firmware_from_a_board(make_env, fw):
 def test_firmware_notice_function(env400):
     env = env400.open()
     f = lambda fw: env.page.evaluate('fw => firmwareNotice(fw)', fw)
-    assert f([2, 4, 0]) == NOTICE_NEW.format(v='2.4.0')
+    assert f([2, 5, 0]) == NOTICE_NEW.format(v='2.5.0')
+    assert f([2, 4, 5]) == ''
+    assert f([2, 4, 0]) == ''
     assert f([2, 3, 5]) == ''
     assert f([2, 3, 0]) == ''
     assert f([2, 2, 5]) == ''
@@ -77,7 +96,7 @@ def test_firmware_notice_function(env400):
 def test_firmware_notice_called_in_the_page_console_way(env400):
     """The checklist calls firmwareNotice() from the developer console."""
     env = env400.open()
-    assert 'v2.4.0 may not be shown' in env.page.evaluate('firmwareNotice([2,4,0])')
+    assert 'v2.5.0 may not be shown' in env.page.evaluate('firmwareNotice([2,5,0])')
     assert env.page.evaluate('firmwareNotice([2,3,5])') == ''
 
 

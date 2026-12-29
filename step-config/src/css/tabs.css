@@ -1,0 +1,16 @@
+/* The tabs, the state of the gate, and the dialog. */
+#tabs.cds--tabs{margin-bottom:.5rem;border-bottom:1px solid var(--cds-border-subtle);max-block-size:none}
+#tabs a{display:inline-flex;align-items:center;color:var(--cds-text-secondary);text-decoration:none;padding:.625rem 1rem;border-bottom:2px solid transparent}
+#tabs a:hover{color:var(--cds-text-primary);border-bottom-color:var(--cds-border-strong)}
+#tabs a:focus-visible{outline:2px solid var(--cds-focus);outline-offset:-2px}
+#tabs a[aria-current]{color:var(--cds-text-primary);font-weight:600;border-bottom-color:var(--cds-border-interactive)}
+.tab-dot{width:.5rem;height:.5rem;margin-left:.5rem;border-radius:50%;background:var(--ponoor-orange)}
+.pane{padding:1rem 0}
+.gate{padding:.75rem 1rem;background:var(--cds-layer);border-left:3px solid var(--cds-border-strong)}
+.gate[data-gate=ready]{border-left-color:var(--cds-support-success)}
+
+.dlg{margin:auto;padding:0;width:min(560px,92vw);max-height:90vh;background:var(--cds-background);color:var(--cds-text-primary);border:0;border-top:4px solid var(--ponoor-brown)}
+.dlg::backdrop{background:var(--cds-overlay)}
+.dlg p{padding:1.5rem 1rem 2.5rem;white-space:pre-line;overflow-wrap:anywhere}
+.dlg-buttons{display:flex;position:sticky;bottom:0}
+.dlg-buttons .cds--btn{flex:1;width:auto}

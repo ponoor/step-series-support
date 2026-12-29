@@ -1,0 +1,66 @@
+/* The stop buttons in the header, the Test run tab, and the log. */
+#app-header{background:var(--cds-background)}
+#app-header:has(#stop-bar:not([hidden])){position:sticky;top:0;z-index:5}
+html:has(#stop-bar:not([hidden])){scroll-padding-top:calc(var(--header-height,4rem) + .5rem)}
+#stop-bar{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem}
+#btn-estop{font-weight:600}
+
+.run-session{display:flex;align-items:center;justify-content:space-between;gap:.5rem 1rem;min-height:3.75rem;margin:1rem 0;padding:.5rem 1rem;border:1px solid var(--cds-border-subtle);border-left:3px solid var(--cds-support-warning);color:var(--cds-text-secondary)}
+.run-main{display:grid;grid-template-columns:18rem minmax(0,1fr);gap:1.5rem;align-items:start}
+
+/* Carbon's fields and buttons, in a row whose boxes stand on one line */
+.run-fld{display:flex;flex-direction:column;width:min-content;min-width:8.5rem}
+.run-fld .cds--label{margin-block-end:.25rem;white-space:nowrap;font-size:.75rem;line-height:1rem;color:var(--cds-text-secondary)}
+.run-fld :is(.cds--text-input,.cds--select-input){width:100%;min-width:8.5rem}
+.run-fld .cds--select-input__wrapper{width:10.5rem}
+.run-fld .fld-err{font-size:.75rem;line-height:1rem;padding-top:.125rem}
+.run-fld [aria-invalid=true]{outline:2px solid var(--cds-support-error);outline-offset:-2px}
+
+.mot-row{display:grid;grid-template-columns:4.5rem 1fr auto;align-items:center;gap:.25rem;width:100%;min-height:2.75rem;padding:.25rem .75rem;border:0;border-bottom:1px solid var(--cds-border-subtle);border-left:3px solid transparent;background:none;color:var(--cds-text-primary);font:inherit;text-align:left;cursor:pointer}
+.mot-row:hover{background:var(--cds-layer-hover)}
+.mot-row[aria-pressed=true]{background:var(--cds-highlight);border-left-color:var(--cds-border-interactive);font-weight:600}
+.mot-row:focus-visible,.log-list:focus-visible{outline:2px solid var(--cds-focus);outline-offset:-2px}
+.mot-state{display:flex;flex-wrap:wrap}
+.mot-state .cds--tag{margin:0 .25rem 0 0}
+
+/* Over the panel, not in it: nothing moves when it comes or goes */
+#run-refused-place{position:sticky;top:var(--header-height,4rem);z-index:4;height:0}
+#run-refused{position:absolute;inset:0 0 auto}
+.run-head{display:flex;flex-wrap:wrap;align-items:center;gap:0 1rem;min-height:2.5rem;margin-bottom:.5rem}
+.run-status{display:grid;grid-template-columns:repeat(auto-fill,minmax(12rem,1fr));gap:.75rem 1.5rem;padding:1rem;background:var(--cds-layer)}
+.run-status dt{font-size:.75rem;line-height:1rem}
+.run-status dd{font-weight:600;font-variant-numeric:tabular-nums}
+.run-status dd{min-height:1.25rem}
+.run-status [data-status=alarms]{display:grid;grid-column:1/-1;grid-template-columns:auto minmax(0,1fr);align-items:center;column-gap:1rem}
+.run-status [data-status=alarms] dt{grid-column:1/-1}
+.run-status [data-status=alarms] dd{max-height:2.5rem;overflow:auto}
+.run-status [data-status=profile]{grid-column:span 2}
+.run-status .is-alarm{color:var(--cds-text-error)}
+.is-alarm::before{content:'⚠ '}
+#run-move-title{margin:1.5rem 0 0}
+.run-row{display:grid;grid-template-columns:6rem minmax(0,1fr);gap:.5rem 1rem;padding:.75rem 0;border-bottom:1px solid var(--cds-border-subtle)}
+.run-row h3{display:flex;align-items:center;height:2rem;margin-top:1.25rem}
+.run-ctl{display:flex;flex-wrap:wrap;align-items:flex-start;gap:.5rem}
+.run-ctl > .cds--btn,.run-ctl > .run-note{margin-top:1.25rem}
+.run-note{color:var(--cds-text-secondary);font-size:.75rem;line-height:1rem}
+.run-ctl > .run-note{align-self:center}
+p.run-note{padding:.75rem 0}
+.run-ctl > .run-stop{margin-top:.25rem}
+.run-row:has(.run-stop) h3{margin-top:.25rem}
+.run-stop{display:flex;flex-direction:column;gap:.25rem;margin-right:.5rem}
+.jog{touch-action:none;user-select:none;-webkit-user-select:none;min-width:8rem;justify-content:center}
+.jog.is-held{background:var(--cds-button-primary-active)}
+
+.log{margin-top:2rem}
+.log-bar{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem}
+.log-bar h2{margin-right:auto}
+.log-filter{display:flex;align-items:center}
+.log-as{margin-left:1rem;color:var(--cds-text-secondary)}
+.log-bar .cds--select-input__wrapper{width:auto}
+.log-bar .cds--select-input{width:auto}
+.log-list{height:14rem;margin-top:.5rem;overflow:auto;padding:.5rem 1rem;background:var(--cds-layer);font-size:.75rem;line-height:1.25rem}
+.log-hidden{display:flex;align-items:center;gap:.5rem;padding:.25rem 1rem;color:var(--cds-text-secondary)}
+.log-row{display:flex;gap:1ch;white-space:pre}
+.log-dir{width:2ch;text-align:center}
+.log-error{color:var(--cds-text-error);font-weight:600}
+@media (max-width:900px){.run-main{grid-template-columns:minmax(0,1fr)}.run-row{grid-template-columns:minmax(0,1fr)}.run-row h3{margin-top:0}.run-ctl > .cds--btn{margin-top:1.25rem}}

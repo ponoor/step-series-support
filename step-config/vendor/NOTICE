@@ -1,0 +1,8 @@
+src/css/ponoor-carbon.subset.css, and so index.html, contain parts of the IBM Carbon Design System:
+  @carbon/styles 1.121.0 and the packages it uses (compiled to CSS; the brand colours are changed)
+  @carbon/icons 11.94.0 (the shapes of the icons in src/index.template.html)
+Copyright IBM Corp. Licensed under the Apache License, Version 2.0: LICENSE-APACHE-2.0.txt
+https://github.com/carbon-design-system/carbon
+
+The definitions of the ponoor brand colours in ponoor-design/ponoor-theme.scss (from the brand manual) belong to
+PONOOR Experiments inc. and are not under the Apache License.

@@ -28,7 +28,7 @@ The repository started as the place for the forum and the configuration files. I
 | Path | What | Edit by hand? |
 |---|---|---|
 | [`docs/`](docs/) | The pages of the documentation site (Markdown, Japanese in `docs/ja/`, English in `docs/en/`), images and PDFs. See [`docs/README.md`](docs/README.md) | Yes, except the generated blocks |
-| [`spec/`](spec/) | The OSC command specification (`osc-commands.yaml`, checked against `osc-commands.schema.json`) and the Japanese glossary. **The single source** for the OSC reference pages and the Python library's command classes | Yes |
+| [`spec/`](spec/) | The OSC command specification (`osc-commands.yaml`, checked against `osc-commands.schema.json`), the categories and safety classes of the commands for tools that list them (`command_categories.yaml`), and the Japanese glossary. **The single source** for the OSC reference pages and the Python library's command classes | Yes |
 | [`configGenerator/`](configGenerator/) | Configuration templates, example `config.txt` files per motor, the generator script, and the browser configuration tool. See [`configGenerator/README.md`](configGenerator/README.md) | Yes |
 | [`tools/`](tools/) | Scripts: page generation, checks, site build and upload, Python library generation (list below) | Yes |
 | [`tests/`](tests/) | Tests of the generated pages, links, redirects and tools (`pytest`) | Yes |
@@ -46,7 +46,7 @@ Not in git (ignored): `site/`, `site-preview/` (build output), `wp_export/` (the
 | Script | What |
 |---|---|
 | `generate.py` | Writes the OSC reference blocks in `docs/{ja,en}/reference/` and `docs/llms*.txt` from `spec/` |
-| `validate_spec.py` | Checks `spec/osc-commands.yaml` against the schema; `--ja` also checks the Japanese terms |
+| `validate_spec.py` | Checks `spec/osc-commands.yaml` and `spec/command_categories.yaml` against their schemas; `--ja` also checks the Japanese terms |
 | `spec.py` | Shared code that reads `spec/osc-commands.yaml` (used by the other scripts) |
 | `check_firmware.py` | Compares the spec with the firmware source at a given tag |
 | `build_site.sh` | `production` → `site/`, `preview` → `site-preview/` (runs `generate.py`, then `mkdocs build --strict`) |

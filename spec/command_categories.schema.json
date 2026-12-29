@@ -1,0 +1,158 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ponoor.com/schemas/step-series/command_categories.schema.json",
+  "title": "Categories of the STEP series OSC commands",
+  "description": "Format of spec/command_categories.yaml. That every command is there exactly once is checked by tools/validate_spec.py, because JSON Schema cannot refer to osc-commands.yaml.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "safety",
+    "categories"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "safety": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "motion",
+        "stop",
+        "setting",
+        "query",
+        "report",
+        "sd_write",
+        "reset",
+        "debug"
+      ],
+      "properties": {
+        "motion": {
+          "$ref": "#/$defs/text"
+        },
+        "stop": {
+          "$ref": "#/$defs/text"
+        },
+        "setting": {
+          "$ref": "#/$defs/text"
+        },
+        "query": {
+          "$ref": "#/$defs/text"
+        },
+        "report": {
+          "$ref": "#/$defs/text"
+        },
+        "sd_write": {
+          "$ref": "#/$defs/text"
+        },
+        "reset": {
+          "$ref": "#/$defs/text"
+        },
+        "debug": {
+          "$ref": "#/$defs/text"
+        }
+      }
+    },
+    "categories": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "title",
+          "summary",
+          "commands"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]*$"
+          },
+          "title": {
+            "$ref": "#/$defs/text"
+          },
+          "summary": {
+            "$ref": "#/$defs/text"
+          },
+          "commands": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "$ref": "#/$defs/command"
+            }
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "text": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "en"
+      ],
+      "properties": {
+        "en": {
+          "type": "string",
+          "minLength": 1
+        },
+        "ja": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "command": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "address",
+        "safety"
+      ],
+      "properties": {
+        "address": {
+          "type": "string",
+          "pattern": "^/[A-Za-z0-9_/]+$"
+        },
+        "safety": {
+          "enum": [
+            "motion",
+            "stop",
+            "setting",
+            "query",
+            "report",
+            "sd_write",
+            "reset",
+            "debug"
+          ]
+        },
+        "serial": {
+          "const": false
+        },
+        "reason": {
+          "$ref": "#/$defs/text"
+        },
+        "confirm": {
+          "enum": [
+            "brake"
+          ]
+        },
+        "note": {
+          "$ref": "#/$defs/text"
+        }
+      },
+      "dependentRequired": {
+        "serial": [
+          "reason"
+        ],
+        "reason": [
+          "serial"
+        ]
+      }
+    }
+  }
+}

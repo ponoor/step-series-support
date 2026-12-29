@@ -95,6 +95,7 @@ def test_connect_and_read(real, hw, product):
     first = state(env)
     env.set('#f-voltage-KVAL_RUN-0', 99)
     env.set('#bi-cfgname', 'changed')
+    env.dialogs.answers = [True]                              # drop the unsaved changes
     env.page.click('#btn-read')
     env.wait_status('Config loaded from board')
     time.sleep(0.3)
@@ -195,6 +196,7 @@ def test_save_cancel_reboot_read_and_new_ip(real, hw, product):
     # 3.4: Read shows the saved values
     env.set('#net-myIp-3', 5)
     env.set('#bi-cfgname', 'x')
+    env.dialogs.answers = [True]                              # drop the unsaved changes
     env.page.click('#btn-read')
     env.wait_status('Config loaded from board')
     time.sleep(0.3)

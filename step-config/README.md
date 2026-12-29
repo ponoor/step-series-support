@@ -4,10 +4,58 @@ A single-file browser-based configuration tool for STEP100/200/400/800 stepper m
 
 ## Where this tool lives
 
-- **This folder is the source of truth** (`index.html`). Edit it here.
+- **This folder is the source of truth.** Edit the files in `src/`, then run `python3 step-config/build.py` (see Source below). `index.html` is generated, and committed.
 - The published tool is at **<https://ponoor.com/tools/step-config/>**. It is uploaded by hand: after a change here, upload `index.html` to that address.
-- Firmware: works with **v2.1.0 or later**. Checked against the source of **v2.3.0** (USB serial commands `G`, `T`, `{`, `F`, `R`, the configuration keys and their ranges). Tool version: **2.2.0**.
+- Firmware: works with **v2.1.0 or later**. Checked against the source of **v2.4.0** (USB serial commands `G`, `T`, `{`, `F`, `R`, the configuration keys and their ranges, OSC over USB serial). The Test run and Commands tabs need **v2.4.0 or later**. Tool version: **2.3.0**.
 - The copy of `index.html` in the firmware repository (`step-series-unified-firmware`) was removed in firmware v2.3.0; the firmware README links to the URL above.
+
+## Source
+
+`index.html` is one file without any other file to load, so that it also works when it is opened from a folder (`file://`), offline. It is put together from `src/`:
+
+| File | Contents |
+|------|----------|
+| `index.template.html` | The HTML; the CSS and the scripts are put in at `/*{{CSS}}*/` and `/*{{JS}}*/` |
+| `css/ponoor-carbon.subset.css` | IBM Carbon with the ponoor colours, only the parts used; made by `tools/gen_carbon_css.sh` |
+| `css/base.css`, `css/tabs.css`, `css/testrun.css`, `css/values.css`, `css/commands.css` | Styles of the page and the Config tab; of the tabs and the dialog; of the stop buttons, the Test run tab and the log; of the speed profile, the motor drive and the curve; of the Commands tab |
+| `js/serial-link.js` | Port, bytes to and from the board, the gate for OSC frames, heartbeat, test-run session, stop |
+| `js/motor-monitor.js` | Polling of the motors, the STATUS register |
+| `js/stop-bar.js` | Emergency stop, the other stop buttons of the header, the Space key |
+| `js/osc.js` | OSC messages, SLIP, splitting what is received into text and frames |
+| `js/app.js` | Versions, status line, tabs (`#config`, `#testrun`, `#commands`, `#commands/run`), toolbar, start |
+| `js/tab-config.js`, `js/tab-testrun.js`, `js/tab-commands.js` | One file per tab |
+| `js/run-values.js` | Test run tab: fields of the speed profile and the motor drive, sending them, the way into the Config tab |
+| `js/profile-curve.js` | Rounding of the driver registers, speed over time (calculation only, with the sources) |
+| `js/curve-view.js` | The drawing of the curve |
+| `js/command-text.js` | Commands tab: the descriptions as DOM nodes; they never go through `innerHTML` |
+| `js/command-send.js` | Commands tab: ranges of the arguments, what each `safety` class of command needs before it is sent, replies |
+| `js/i18n.js` | Texts of the Test run and Commands tabs |
+| `js/components/` | `dirty.js` changed fields, `msg-log.js` record of messages, `log-view.js` the log on the page and its copy formats, `dialog.js` questions |
+| `commands.json` | Commands of `spec/osc-commands.yaml` with the categories and the safety of `spec/command_categories.yaml`, made by `tools/gen_commands.py` |
+
+```bash
+python tools/gen_commands.py        # after a change of the two files in spec/ (needs PyYAML)
+python3 step-config/build.py        # after any change in src/ (standard library only)
+```
+
+### Look
+
+The tool uses the parts of [IBM Carbon](https://carbondesignsystem.com/) as HTML with its class names, in the colours of ponoor (`vendor/ponoor-design/ponoor-theme.scss`). Own styles use only `var(--cds-…)` and `var(--ponoor-…)` for colours, no rounded corners, and orange only as a fill. There is one theme, the light one. Nothing is loaded from the network, fonts included.
+
+To use another part of Carbon, add it to `vendor/carbon.subset.scss` and make the CSS again. Only this step needs npm; `build.py` reads the finished CSS.
+
+```bash
+tools/gen_carbon_css.sh             # then python3 step-config/build.py
+tools/gen_carbon_css.sh --check     # is the CSS what vendor/ gives? (needs npm; not run by CI or the hook)
+```
+
+Run the `--check` after a change in `vendor/`. The size of a part has to be sent and read by every user: `index.html` stays below 750 KB (a test checks it).
+
+### Checks
+
+`gen_commands.py` and `build.py` have `--check`, which CI and `tools/hooks/pre-commit` run. The scripts are plain scripts that share one scope: no `import` / `export` (Chrome does not load modules from `file://`; the build refuses them). A new file must be added to the list in `build.py`.
+
+**Never write an OSC frame except with `sendOsc()`.** Firmware up to v2.3.0 runs each byte of a frame as a one-letter command (`t` moves all motors). `sendOsc()` sends nothing until the board has said, in its `G` or `T` reply, that it has firmware v2.4.0 or later and an integer `board.oscSerial` of 1 or more. **Start a motor only with `sendMotion()`**: it starts the test-run session, whose heartbeat keeps the board from stopping the motor, and notes which motors have to be stopped before a save, a reboot or a disconnect.
 
 ## Requirements
 
@@ -32,9 +80,41 @@ A single-file browser-based configuration tool for STEP100/200/400/800 stepper m
 4. Edit values, then click **Save to SD**
 5. Reboot the board to apply changes (offered automatically after save): the saved values take effect after a reboot. With firmware v2.3.0 or later the board keeps running with its current values until then, and lists the values it changed or ignored in the confirmation
 
+### Changed fields
+
+A field that differs from the last **Read from Board** or **Load JSON** is yellow and says "Edited"; ↺ puts the old value back. **Save to SD (3)** and the headings of the panels show how many there are. A successful save makes the saved values the new reference; Download JSON does not. Reading from the board (also when connecting) and closing the page ask first while there are unsaved changes. A value that would be refused is explained under its field.
+
 ### Real-time status
 
 Click **▶ Start Status** to poll motor status at 1 Hz. Status appears in the **Real-time Status** panel.
+
+### Test run
+
+Needs firmware v2.4.0 or later (`board.oscSerial`); with an older one the tab is disabled and nothing is sent. It then names the version of the board and links to the page about the firmware update.
+
+- **Emergency stop** is in the header of every tab: `/hardStop` to each motor that turns or is energized, also those that another host moves. Motors in HiZ stay off, so that a mechanism moved by hand does not lock. When the last status is older than 0.3 s (the board did not answer), `/hardStop 255` goes to all, which also switches on the current of motors that were in HiZ. **HiZ all** switches all of them off.
+- **Space** does the same as the button, except while typing in a field. In the Test run tab it never presses a button (Enter does), except that it jogs on a Jog button. In the other tabs it stops only while "Motors running" is shown; otherwise it scrolls or presses a button as usual, but it never presses **Send** of a motion command.
+- **Jog** turns while the button is held. **Run** turns until it is stopped; press it again to change the speed. **Move** and **GoTo** use the speed profile of the motor: they turn at its maximum speed. A value outside the range of the board is not sent.
+- **Speed profile** and **Motor drive** (KVAL, and TVAL and the drive mode on STEP400) of the selected motor: a value is sent with Enter or when the field is left. The field shows what the driver makes of it, which is rounded: 650 step/s is 656.12. **Edited** is typed but not sent. **Applied** runs on the board but is not saved: a restart takes it back. "Saved" is the value in the Config tab. **→ Config** writes the value into the Config tab, where Save to SD saves it. Acc, dec and min speed can be changed only while the motor stands, the drive mode only in HiZ. A KVAL or TVAL above 1.5 times the larger one of the running and the saved value asks first (if both are 0: a KVAL above 16, a TVAL above 4).
+- **Curve**: the speed over time of a Run, Move or GoTo with these values, calculated from the formulas of the driver data sheets. The load is not part of it: a motor that loses steps does not follow it.
+- **Release brake** is shown when the brake of the motor is engaged (`/activate`): the motor is energized first, then the brake is released.
+- **Test run on**: the first motion command starts a session. If the page stops answering (closed, crashed, cable pulled), the board stops the motors of the session after about 1 second. Save to SD, Reboot and Disconnect stop them first, and wait until the board confirms it; without that, a save or a reboot is not done. They wait for 3 seconds, or longer when the speed and the deceleration of the motors need it, up to 15 seconds.
+- An error that the board reports is shown with its meaning, if `reportError` is on in the settings (default); otherwise the board refuses silently. The board does not say which command it was, so the page names the last one sent to that motor ("Probably caused by /free").
+- Nothing in the tab moves when a motor starts or stops or a value is read: what comes and goes has its place all the time, or lies over the page. A field that cannot be changed now has a lock; its hint (mouse or keyboard focus) says why.
+- **Log**: what was sent and received, without the polling and the heartbeat. **Hide reports** is on in this tab and off in the Commands tab. Copy it as text, as messages for Max, or as a Python script (python-osc). The address in the script, 10.0.0.101, is the default of the board.
+
+### Commands
+
+All OSC commands by category, with a search and a page for each (`#commands/run` is a link to one). They can be read, filled in and copied without a board; **Send** needs firmware v2.4.0 or later.
+
+- The fields come from the specification. A value outside the range of the connected board is not sent. The reply is shown with the names of its arguments, an error in red. A command without a reply says "Sent". For a command that switches a report on, the last report and their number are shown.
+- Motion commands start the same session as those of the Test run tab. The values that are filled in at first are small; there is no other limit than the range of the board.
+- A setting runs on the board but is not saved; the Config tab and the Test run tab show that. A large KVAL or TVAL asks as in the Test run tab.
+- `/free` asks when the electromagnetic brake of the motor is enabled, or when the board does not say whether it is: the motor is switched off and the brake released, so a load can fall. A note above the description says what `/free` and `/activate` do to the motor and the brake.
+- `/saveConfig` asks, and stops the motors of the test run first. `/resetDevice` and `/resetMotorDriver` ask. `/setDestIp` cannot be sent over USB (the board needs the address of a network host).
+- For `/run`, `/move`, `/goTo` and `/goToDir` the expected speed is drawn from the entered values.
+
+Polling: every 100 ms `/getStatusList` and `/getPositionList` (one message each for all motors) and `/getSpeed` of the selected motor; the switches and the brake every 0.5 s, the speed profile, the step mode, KVAL and TVAL every 2 s. In the other tabs only `/getStatusList`, every 0.2 s from the connection on, so that the emergency stop knows which motors rest and "Motors running" also shows motors that another host moves; every 1 s in the background. Nothing is polled during a save. While it is polled the board also sends its reports over USB; the log takes them in every tab.
 
 ## Sections
 
@@ -84,11 +164,26 @@ Baud rate is specified as 9600 for Web Serial API compliance. The SAMD21 native 
 - **goUntilTimeout**: older config files may contain the misspelling `goUnitlTimeout`. The tool reads both; the firmware uses `goUntilTimeout`.
 - **MAC addresses**: stored as decimal integers in JSON. Use the "Show Hex" toggle for hex display.
 - **slewRate**: the stored value is an index (0–5) mapping to actual slew rates (114–980 V/µs), not the raw V/µs value.
-- Config changes require a reboot to take effect. Firmware v2.3.0 keeps the values that were set over OSC and not saved (`/saveConfig`) out of **Read from Board**: it sends the saved settings.
+- Config changes require a reboot to take effect. **Read from Board** gets the settings in the memory of the board: values that were set over OSC are in them even if they were not saved (`/saveConfig`). The tool marks those it sent itself as edited, until the page is loaded again; it cannot know those of another host.
 
 ## Changelog
 
-The version of the tool (`TOOL_VERSION` in `index.html`) is separate from the firmware version, because the tool is fixed and published at a different time. Major: the configuration file format changes. Minor: a feature is added. Patch: a fix only. The firmware it was checked with is `TESTED_FIRMWARE`; the oldest supported is `MIN_FIRMWARE`.
+The version of the tool (`TOOL_VERSION` in `src/js/app.js`) is separate from the firmware version, because the tool is fixed and published at a different time. Major: the configuration file format changes. Minor: a feature is added. Patch: a fix only. The firmware it was checked with is `TESTED_FIRMWARE`; the oldest supported is `MIN_FIRMWARE`.
+
+### v2.3.0 (checked with firmware v2.4.0)
+
+- Tabs: Config (as before), Test run, and Commands.
+- Test run (firmware v2.4.0 or later): state of the motors, jog, run, move, go to, stop; emergency stop in every tab and with the Space key; a log that can be copied for Max or Python.
+- Test run: speed profile, KVAL, TVAL and drive mode can be changed while testing and written into the Config tab; the curve of the speed is drawn; the brake can be released.
+- Commands (firmware v2.4.0 or later to send): every OSC command with its description, fields and replies.
+- With an older firmware the Config tab works as before; the two new tabs name the version of the board and link to the page about the firmware update.
+- Save to SD, Reboot and Disconnect stop the motors of a test run first.
+- New look: IBM Carbon in the ponoor colours. The dark theme is gone; the tool is always light.
+- Changed fields are marked, counted and can be undone one by one; the tool asks before unsaved changes are replaced or the page is closed.
+- Values that would be refused are explained under the field while typing. The save and reboot questions are shown in the page instead of the browser's dialog.
+- The explanations (`?`) open with the keyboard and by touch. The text of the MAC address explanation is no longer cut off.
+- A message is shown for its full 9 seconds even when another one came just before it.
+- The source is split into `src/`; the port is read and written as bytes, to make room for OSC frames.
 
 ### v2.2.0 (checked with firmware v2.3.0)
 

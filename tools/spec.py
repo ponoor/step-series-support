@@ -22,11 +22,19 @@ import yaml
 REPO_ROOT = Path(__file__).resolve().parent.parent
 SPEC_PATH = REPO_ROOT / "spec" / "osc-commands.yaml"
 SCHEMA_PATH = REPO_ROOT / "spec" / "osc-commands.schema.json"
+CATEGORIES_PATH = REPO_ROOT / "spec" / "command_categories.yaml"
+CATEGORIES_SCHEMA_PATH = REPO_ROOT / "spec" / "command_categories.schema.json"
 
 # `[[/address]]` in a description links to a command or message.
 LINK_RE = re.compile(r"\[\[(/[^\]\s]+)\]\]")
 # `[[network.destIp]]` links to a setting (the `key` of `settings`; it does not start with "/").
 SETTING_LINK_RE = re.compile(r"\[\[([A-Za-z_]\w*(?:\.\w+)+)\]\]")
+
+
+def load_categories(path: str | Path = CATEGORIES_PATH) -> dict:
+    """spec/command_categories.yaml: the categories of the commands for the tools that list them."""
+    with Path(path).open(encoding="utf-8") as f:
+        return yaml.safe_load(f)
 
 
 class Spec:

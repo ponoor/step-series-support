@@ -230,7 +230,7 @@ def test_dark_mode_is_readable(make_env, product):
     data = page.evaluate("""() => {
       const rgb = s => s.match(/[\\d.]+/g).slice(0, 3).map(Number);
       const bg = e => { while (e) { const c = getComputedStyle(e).backgroundColor; if (!c.endsWith(', 0)') && c !== 'transparent') return c; e = e.parentElement; } return 'rgb(255,255,255)'; };
-      const sel = ['body', '#toolbar h1', '#status-msg', '.ax-tbl td', '.ax-tbl thead th', 'summary',
+      const sel = ['body', '#app-header h1', '#status-msg', '.ax-tbl td', '.ax-tbl thead th', 'summary',
                    '#err-banner', '#save-note', 'select', 'input[type=number]', '#sd-filename',
                    '#rt-board .badge', '.bi-grid .lbl', '.bi-grid .val', '#btn-read'];
       return sel.map(s => { const e = document.querySelector(s); const cs = getComputedStyle(e);

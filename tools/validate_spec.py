@@ -10,6 +10,7 @@ Checks
     settings.*.commands (-> commands), errors (-> values of /error/command)
   - duplicated addresses and setting keys
   - keys of board-specific values are boards defined in `boards`
+  - spec/command_categories.yaml: the format (command_categories.schema.json), and every command is there exactly once
   - Japanese wording (spec/glossary_ja.yaml), in two levels:
       error   words that are never used (level omitted in the glossary), and a space between an ASCII
               letter/digit and a Japanese character, between two Japanese characters, or between a number
@@ -51,7 +52,7 @@ import yaml
 from jsonschema import Draft202012Validator
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from spec import REPO_ROOT, SCHEMA_PATH, SPEC_PATH, Spec  # noqa: E402
+from spec import CATEGORIES_SCHEMA_PATH, REPO_ROOT, SCHEMA_PATH, SPEC_PATH, Spec, load_categories  # noqa: E402
 
 GLOSSARY_PATH = REPO_ROOT / "spec" / "glossary_ja.yaml"
 MKDOCS_PATH = REPO_ROOT / "mkdocs.yml"
@@ -251,6 +252,30 @@ def check_references(spec: Spec, rep: Report):
         for link in spec.setting_links(text):
             if link not in setting_keys:
                 rep.error(f"{where} ({lang}): link [[{link}]] is not in settings")
+
+
+def check_categories(spec: Spec, rep: Report, data: dict | None = None):
+    """spec/command_categories.yaml: its format, and every command of the spec exactly once."""
+    data = load_categories() if data is None else data
+    schema = json.loads(CATEGORIES_SCHEMA_PATH.read_text(encoding="utf-8"))
+    errors = sorted(Draft202012Validator(schema).iter_errors(data), key=lambda e: [str(p) for p in e.absolute_path])
+    for err in errors:
+        rep.error(f"command_categories: {'/'.join(str(p) for p in err.absolute_path)}: {err.message[:300]}")
+    if errors:
+        return
+    for name, n in Counter(c["id"] for c in data["categories"]).items():
+        if n > 1:
+            rep.error(f"command_categories: duplicated category: {name}")
+    listed = Counter(c["address"] for cat in data["categories"] for c in cat["commands"])
+    known = {c["address"] for c in spec.commands}
+    for address, n in listed.items():
+        if n > 1:
+            rep.error(f"command_categories: {address} is listed {n} times")
+        if address not in known:
+            rep.error(f"command_categories: {address} is not in commands")
+    for c in spec.commands:
+        if c["address"] not in listed:
+            rep.error(f"command_categories: {c['address']} is in no category")
 
 
 def check_warnings(spec: Spec, rep: Report):
@@ -585,6 +610,7 @@ def main() -> int:
     if not rep.errors:
         check_board_keys(spec, rep)
         check_references(spec, rep)
+        check_categories(spec, rep)
     check_warnings(spec, rep)
     check_japanese_wording(spec, rep)
 

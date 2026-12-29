@@ -13,10 +13,10 @@ SHIM = (HERE / 'serial_shim.js').read_text()
 
 from fake_board import Card, FakeBoard  # noqa: E402,F401
 
-# computed colours of the tool's CSS variables (light theme)
-RED = 'rgb(207, 34, 46)'        # --err  #cf222e
-ORANGE = 'rgb(154, 103, 0)'     # --warn #9a6700
-NORMAL = 'rgb(204, 204, 204)'   # --border #cccccc
+# computed colours of the Carbon tokens the tool uses
+RED = 'rgb(218, 30, 40)'        # --cds-support-error    #da1e28
+ORANGE = 'rgb(241, 194, 27)'    # --cds-support-warning  #f1c21b
+NORMAL = 'rgb(141, 141, 141)'   # --cds-border-strong    #8d8d8d
 
 
 def tmpl(product):

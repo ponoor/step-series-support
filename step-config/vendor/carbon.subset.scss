@@ -1,0 +1,27 @@
+// The source of ../src/css/ponoor-carbon.subset.css: Carbon with the ponoor theme, only the parts the tool uses.
+// Build it with tools/gen_carbon_css.sh. All of Carbon would be about 1.2 MB.
+//
+// Not here, because of their size: data-table (+50 KB) and toggletip; base.css draws them with Carbon's tokens.
+// For the Test run and Commands tabs, add what is needed (measured: slider +12 KB, number-input +20 KB,
+// content-switcher +25 KB, checkbox +12 KB).
+@use 'ponoor-design/ponoor-theme';      // before Carbon
+@use '@carbon/styles/scss/reset';
+@use '@carbon/styles/scss/layout';       // --cds-layout-…: the heights of buttons and fields
+@use '@carbon/styles/scss/theme';
+@use '@carbon/styles/scss/type';
+@use '@carbon/styles/scss/components/accordion';
+@use '@carbon/styles/scss/components/button';
+@use '@carbon/styles/scss/components/select';
+@use '@carbon/styles/scss/components/tabs';
+@use '@carbon/styles/scss/components/tag';
+@use '@carbon/styles/scss/components/text-input';
+@use '@carbon/styles/scss/components/toggle';
+
+// Of the notifications only the inline one (not toast and actionable).
+@use '@carbon/styles/scss/components/notification/tokens' as notification;
+@use '@carbon/styles/scss/components/notification/inline-notification';
+@include theme.add-component-tokens(notification.$notification-tokens);
+@include inline-notification.inline-notification;
+
+// .cds--type-heading-02 and so on
+@include type.type-classes();

@@ -72,6 +72,7 @@ def test_cancel_reboot_ip_unchanged_read_shows_saved(make_env):
     env.page.click('#btn-poll')
     env.set('#net-myIp-3', 5)
     env.set('#bi-cfgname', 'x')
+    env.dialogs.answers = [True]                              # drop the unsaved changes
     env.page.click('#btn-read')
     env.wait_status('Config loaded from board')
     time.sleep(0.2)

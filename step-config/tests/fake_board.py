@@ -25,6 +25,17 @@ for `ocd` and `stall`, and `G` of a board that read no configuration file says [
 It is a stand-in for tests of the browser tool. A pass against it says nothing about the
 firmware: the places where it guesses are listed in `GUESSES` at the end of this file.
 
+With `fw` (2, 4, 0) or later the board has the entry for OSC over USB serial (the firmware's branch
+feature/serial-osc at 1f94e9e: serialOsc.cpp, serialLink.cpp, oscListeners.cpp, brakeControl.cpp):
+`board.oscSerial` in `G` and `T`, SLIP frames, all commands (those of the Test run tab as in the firmware,
+the others only in outline, from src/commands.json), and the stop of the motors
+that frames moved when no valid frame arrives for `link_timeout` s, also while `{` or `F` waits for its bytes.
+The motors follow the speed profile in time (acc, dec, maxSpeed, minSpeed), with the values that fit into the
+registers of the driver (`Registers`: the conversions of the driver libraries). `running` holds the values the board
+runs with; the OSC commands change them and, like the firmware, `cfg` too, which is what `G` sends. Older versions run every
+byte of a frame as a one-letter command, as the real ones do; `commands` lists what was run (`t` =
+testMotion(): moves all motors).
+
 The board runs as a coroutine on the backend's event loop. Like the firmware main loop it reads
 the commands from a byte buffer, one at a time; while it sleeps (a save, a reboot) the bytes
 the host sends pile up in the buffer.
@@ -32,8 +43,13 @@ the host sends pile up in the buffer.
 import asyncio
 import copy
 import json
+import math
 import os
 import random
+import struct
+
+from pythonosc.osc_message import OscMessage, ParseError
+from pythonosc.osc_message_builder import OscMessageBuilder
 
 FIRMWARE_DEFAULT = (2, 3, 0)
 APPLICABLE_CONFIG_VERSION = [1, 2]  # boardsDef.h applicableConfigVersion
@@ -42,6 +58,8 @@ CONFIG_WARNING_MAX = 24           # configItems.h
 BUF_SIZE = 4096                   # receiveConfigJson()
 HERE = os.path.dirname(os.path.abspath(__file__))
 import pathlib
+_SPEC = json.loads((pathlib.Path(HERE).parent / 'src' / 'commands.json').read_text(encoding='utf-8'))
+SPEC, MESSAGES = {c['address']: c for c in _SPEC['commands']}, _SPEC['messages']
 REAL_DIR = pathlib.Path(HERE) / 'fixtures' / 'real'
 TEMPLATE_DIR = os.path.normpath(os.path.join(HERE, '..', '..', 'configGenerator'))
 
@@ -303,6 +321,37 @@ def filename_allowed(raw):
     return path[1:2] != b'.' and dot >= 0 and low[dot:] == b'.json'
 
 
+def f32(x):
+    """The nearest 32-bit float: the firmware calculates with those."""
+    return struct.unpack('<f', struct.pack('<f', x))[0]
+
+
+class Registers:
+    """Speed profile values in the registers of the driver and back: accCalc(), accParse(), … of
+    Ponoor_PowerSTEP01LibrarySupport.cpp and Ponoor_L6470Support.cpp."""
+
+    @staticmethod
+    def code(key, v, l6470=False):
+        v = f32(v)
+        if key in ('acc', 'dec'):
+            t = f32(v * f32(0.068719477))
+            top = 4094 if key == 'acc' or l6470 else 4095
+            return top if t >= top + 0.5 else max(1, int(f32(t + 0.5)) if t > 0 else 0)
+        if key == 'maxSpeed':
+            return min(max(math.ceil(f32(v * f32(0.065536))), 0 if l6470 else 1), 1023)
+        if key == 'minSpeed':
+            return min(int(f32(v * f32(4.194304))), 4095)
+        return min(max(int(f32(f32(v * f32(0.065536)) - 0.5)), 0), 1023)            # fullStepSpeed
+
+    @staticmethod
+    def value(key, n):
+        if key in ('acc', 'dec'):
+            return f32(n * f32(14.551915))
+        if key == 'minSpeed':
+            return f32(n * f32(0.23841858))
+        return f32((n + 0.5 if key == 'fullStepSpeed' else n) * f32(15.258789))
+
+
 def default_config(product):
     """Default configuration: the template of configGenerator/, adjusted to what the board
     reports in `G` (correct spelling of goUntilTimeout, slewRate present, key set of the product)."""
@@ -392,6 +441,15 @@ class Card:
         return [k for k in self.files if k.count('/') == 1]
 
 
+SLIP_END, SLIP_ESC, SLIP_ESC_END, SLIP_ESC_ESC = 0xC0, 0xDB, 0xDC, 0xDD
+OTHER_COMMANDS = 'mcstp'      # diagnosisCommand(): menu, configurations, state, testMotion(), perfStats
+
+
+def slip(data):
+    return (bytes([SLIP_END]) + data.replace(b'\xdb', b'\xdb\xdd').replace(b'\xc0', b'\xdb\xdc')
+            + bytes([SLIP_END]))
+
+
 class FakeBoard:
     def __init__(self, product='STEP400', fw=FIRMWARE_DEFAULT, card=None, my_id=0, seed=1,
                  chunk='random', noise=False, emit_boot_lines=True, boot_time=0.8, **attrs):
@@ -431,6 +489,26 @@ class FakeBoard:
         self._rx_evt = None
         self._task = None
         self.history = []               # (command, detail) of what the board did
+        self.commands = []              # one-letter commands in the order they were run
+        self.silent = False             # answers nothing (its version cannot be read)
+        self.board_patch = {}           # changes to `board` in G and T; None removes the key
+        # OSC over USB serial (v2.4.0)
+        self.frames = []                # (loop time, address, args) of every frame
+        self.link_timeout = 1.0         # SERIAL_LINK_TIMEOUT_MS
+        self.link_stops = []            # (loop time, [motor IDs], why) of the stops by a lost link
+        self.stop_time = None           # s from /softStop to standing; None: by the speed profile
+        self.brake_state = [-1] * self.n    # /getBrakeStatus: -1 not enabled, 0 engaged, 2 released, ...
+        self.motor_power = True         # False: the driver stays HiZ, so /activate 1 cannot release the brake
+        self.takes_drive_mode = True    # False: the driver does not take /setCurrentMode or /setVoltageMode
+        self._brake_due = {}            # motor index -> loop time at which the brake is released
+        self.report_errors = True
+        self.send_reports = False                # True: what the board sends by itself, as the settings say (/busy, /position, …)
+        self._reported, self._report_due, self._out_lock = {}, {}, asyncio.Lock()
+        self.osc_serial = 1             # the value of board.oscSerial
+        self.held = False               # the loop stands still (SD card, G): no time-out is judged
+        self._serial_motors = set()     # motors started by a frame
+        self._last_frame = None         # loop time; None: no session
+        self._link_task = None
         for k, v in attrs.items():     # delay_G, delay_T, delay_F, delay_save, reboot_brake_wait, ...
             if not hasattr(self, k):
                 raise TypeError(f'unknown FakeBoard attribute {k}')
@@ -441,7 +519,8 @@ class FakeBoard:
     def _motor(self):
         m = dict(position=0, speed=0.0, busy=False, HiZ=True, dir=False, motorStatus=0,
                  homeSwState=False, uvlo=False, thermalStatus=0, homingStatus=0,
-                 isServoMode=False, ocd=False, stall=False)   # ocd / stall: sent by v2.3.0 only
+                 isServoMode=False, ocd=False, stall=False,   # ocd / stall: sent by v2.3.0 only
+                 pos=0.0, vel=0.0, goal=None, off=False)      # the motion: see _step()
         if self.spec['limit']:
             m['limitSwState'] = False
         return m
@@ -495,6 +574,7 @@ class FakeBoard:
             read_sections(self.cfg, self.product, doc, self.boot_warnings)
         elif isinstance(doc, dict):
             self._apply_sections(doc, boot=True)      # v2.2.0
+        self.load_running()
         # running values: myIp / outPort / mac are the config values plus the board ID
         net = self.cfg['network']
         ip = list(net['myIp'])
@@ -506,6 +586,12 @@ class FakeBoard:
             self.running_out_port = net['outPort'] + self.my_id
         self.rx.clear()
         self._boot_lines_pending = self.emit_boot_lines
+
+    def load_running(self):
+        """loadConfig(): the board runs with the values of cfg. For a test that has changed `cfg`."""
+        self.store = {}                                      # what has no place in cfg (MARK, …): (reply, motor) -> values
+        self.running = {sec: copy.deepcopy(self.cfg[sec])
+                        for sec in ('driverSettings', 'speedProfile', 'voltageMode', 'currentMode') if sec in self.cfg}
 
     def _first_valid_json(self):
         """loadConfig.cpp findFirstValidJson(): the alphabetically first *.json in the root
@@ -597,12 +683,26 @@ class FakeBoard:
         out['servoMode'] = self._section('servoMode', SERVO_KEYS, c)
         return copy.deepcopy(out)
 
+    @property
+    def osc_entry(self):
+        return self.fw >= (2, 4, 0)
+
+    def _board_json(self, board):
+        if self.osc_entry:
+            board['oscSerial'] = self.osc_serial
+        for k, v in self.board_patch.items():
+            if v is None:
+                board.pop(k, None)
+            else:
+                board[k] = v
+        return board
+
     # ---------------------------------------------------------------- responses
     def config_json(self):
         """printConfigAsJson(). v2.3.0: the saved settings (cfg), not the running values."""
         board = {'product': self.product, 'numMotors': self.n,
                  'firmwareVersion': list(self.fw), 'configFilename': self.config_filename}
-        d = {'board': board}
+        d = {'board': self._board_json(board)}
         d.update(self.config_sections())
         return json.dumps(d, separators=(',', ':'))
 
@@ -628,7 +728,7 @@ class FakeBoard:
             o['homingStatus'] = m['homingStatus']
             o['isServoMode'] = m['isServoMode']
             motors.append(o)
-        return json.dumps({'board': board, 'motors': motors}, separators=(',', ':'))
+        return json.dumps({'board': self._board_json(board), 'motors': motors}, separators=(',', ':'))
 
     def write_fixtures(self, directory, prefix=None):
         """Write the `G` and `T` responses to files (to compare with the real board's)."""
@@ -654,6 +754,7 @@ class FakeBoard:
 
     def detach(self):
         self.io = None
+        self._link_lost('disconnected')          # DTR low
 
     def feed(self, data: bytes):
         self.rx.extend(data)
@@ -702,8 +803,12 @@ class FakeBoard:
         """Start the main loop on the running event loop."""
         self._rx_evt = asyncio.Event()
         self._task = asyncio.ensure_future(self._main())
+        self._link_task = asyncio.ensure_future(self._watch_link())
 
     async def stop(self):
+        if self._link_task:
+            self._link_task.cancel()
+            self._link_task = None
         if self._task:
             self._task.cancel()
             try:
@@ -719,7 +824,14 @@ class FakeBoard:
             b = await self._byte(None)
             if b is None:
                 continue
+            if self.osc_entry and b == SLIP_END:
+                await self._frame()
+                continue
             c = chr(b)
+            if c in 'GT{FR' or c in OTHER_COMMANDS:
+                self.commands.append(c)
+            if self.silent:
+                continue
             if c == 'G':
                 await self._cmd_G()
             elif c == 'T':
@@ -730,12 +842,479 @@ class FakeBoard:
                 await self._cmd_F()
             elif c == 'R':
                 await self._cmd_R()
-            # 'm' 'c' 's' 't' 'p' ...: not imitated
+            # 'm' 'c' 's' 't' 'p' ...: only noted in `commands`
+            if c in 'GF{' and self._last_frame is not None:
+                self._last_frame = asyncio.get_running_loop().time()     # the board was busy: count again
+
+    # ---------------------------------------------------------------- OSC over USB serial (v2.4.0)
+    async def _frame(self):
+        """The rest of a SLIP frame after its END. Only END + '/' starts one."""
+        while not self.rx:
+            if self.io is None:
+                return
+            await asyncio.sleep(0.001)
+        if self.rx[0] != 0x2F:
+            return                               # a stray END: the next byte is read as usual
+        buf, esc = bytearray(), False
+        while True:
+            b = await self._byte(1.0)
+            if b is None:
+                return
+            if b == SLIP_END:
+                break
+            if esc:
+                buf.append({SLIP_ESC_END: SLIP_END, SLIP_ESC_ESC: SLIP_ESC}.get(b, b))
+                esc = False
+            elif b == SLIP_ESC:
+                esc = True
+            else:
+                buf.append(b)
+        now = asyncio.get_running_loop().time()
+        if len(buf) > 512:
+            return await self.send_osc('/error/osc', 's', 'OscSyntaxError')
+        try:
+            m = OscMessage(bytes(buf))
+        except ParseError:
+            return await self.send_osc('/error/osc', 's', 'OscSyntaxError')
+        self._last_frame = now                   # only a valid message keeps the link
+        self.frames.append((now, m.address, m.params))
+        await self._dispatch(m.address, m.params)
+
+    MOTION = ('/run', '/move', '/goTo', '/goToDir')
+    STOPS = ('/softStop', '/hardStop', '/softHiZ', '/hardHiZ')
+
+    async def _dispatch(self, address, args):
+        if address == '/getVersion':
+            await self.send_osc('/version', 's', f"{self.product}_{'.'.join(map(str, self.fw))}")
+        elif address == '/getStatusList':
+            await self.send_osc('/statusList', 'i' * self.n, *[self.status_register(i + 1) for i in range(self.n)])
+        elif address == '/getPositionList':
+            await self.send_osc('/positionList', 'i' * self.n, *[m['position'] for m in self.motors])
+        elif address in ('/getStatus', '/getSpeed', '/getSpeedProfile', '/getMicrostepMode', '/getBrakeStatus', '/activate',
+                         '/getMinSpeed', '/getFullstepSpeed', '/getKval', '/getLowSpeedOptimizeThreshold', '/setSpeedProfile',
+                         '/setKval', *self.SET_ONE, '/setMicrostepMode', *self.MOTION, *self.STOPS) or (
+                address == '/getLimitSw' and self.spec['limit']) or (
+                address in ('/getTval', '/getTval_mA', '/setTval', '/setVoltageMode', '/setCurrentMode', *self.SET_TVAL)
+                and self.spec['current']):
+            for i in range(1, self.n + 1) if args[0] == 255 else [args[0]]:
+                if not 1 <= i <= self.n:
+                    await self.command_error('MotorIdNotMatch', i)
+                else:
+                    await self._motor_command(address, i, args[1:])
+        else:
+            await self._other_command(address, args)
+
+    # ---- the commands without a handler of their own: from the specification (src/commands.json)
+    async def _other_command(self, address, args):
+        cmd = SPEC.get(address)
+        if cmd is None or self.product not in cmd.get('boards', [self.product]):
+            return await self.send_osc('/error/osc', 's', 'MessageNotMatch')
+        want = [a['type'] for a in cmd['args'] for _ in range(self.n if a.get('repeat') else 1)]
+        if len(args) < len(want):
+            return await self.send_osc('/error/osc', 's', 'MissingArgument')
+        if any(isinstance(v, str) != (t == 'string') for v, t in zip(args, want)):
+            return await self.send_osc('/error/osc', 's', 'WrongDataType')
+        name = address.replace('/combine', '')
+        if address.startswith('/combine/'):                              # the command for the one, then for the other
+            for i in args[:2]:
+                await self._dispatch(name, [i, *args[2:]])
+        elif address == '/setDestIp':
+            await self.command_error('CommandIgnored', 255)               # not over the serial port
+        elif address == '/saveConfig':
+            self.held = True
+            try:
+                await asyncio.sleep(self.delay_save)
+            finally:
+                self._release()
+            err = self._sd_save()
+            self.log('save', err or 'ok', self.config_filename)
+            await self.send_osc('/error/saveConfig' if err else '/saveConfig', 's', err or 'Saved to SD. Reboot to apply.')
+        elif address == '/resetDevice':
+            await asyncio.sleep(self.reboot_min_wait + self.reboot_brake_wait)
+            await self.reboot()
+        elif address == '/getConfigName':
+            await self.send_osc('/configName', 'siiis', self.config_name, int(self.sd_initialized), int(self.config_file_open),
+                                int(self.config_file_parse), self.config_filename)
+        elif address == '/setConfigName':
+            self.config_name = args[0]
+        elif address == '/reportError':
+            self.report_errors = bool(args[0])
+        elif address == '/setPositionListReportInterval':
+            self.cfg['alarmAndReport']['reportPositionListInterval'] = args[0]
+        elif address == '/setTargetPositionList':
+            for i, v in enumerate(args, 1):
+                self._target(i, v)
+        else:
+            for i in range(1, self.n + 1) if args[0] == 255 else [args[0]]:
+                if not 1 <= i <= self.n:
+                    await self.command_error('MotorIdNotMatch', i)
+                elif address.startswith('/get'):
+                    await self._query(cmd, i)
+                else:
+                    await self._simple_command(cmd, i, args[1:])
+
+    def _target(self, i, position):
+        if self.motors[i - 1]['isServoMode']:
+            self.motors[i - 1].update(goal=('position', float(position)), HiZ=False)
+
+    async def _simple_command(self, cmd, i, args):
+        address, m = cmd['address'], self.motors[i - 1]
+        raw = 2 ** -28 / 250e-9
+        run = {'/runRaw': lambda: args[0] * raw, '/goUntil': lambda: args[1], '/goUntilRaw': lambda: args[1] * raw,
+               '/releaseSw': lambda: 5.0 if args[1] else -5.0, '/homing': lambda: -self.setting('driverSettings.homingSpeed', i, 50.0)}
+        if address in run:
+            await self._motion_command('/run', i, [run[address]()])
+            if address == '/homing' and m['goal']:
+                await self.send_osc('/homingStatus', 'ii', i, 1)
+        elif address in ('/goHome', '/goMark'):
+            await self._motion_command('/goTo', i, [0 if address == '/goHome' else self.store.get(('/mark', i), [0])[0]])
+        elif address == '/enableServoMode':
+            if args[0]:
+                self._serial_motors.add(i)
+                m.update(isServoMode=True, HiZ=False, goal=None, vel=0.0)
+            elif m['isServoMode']:
+                self._stop_command('/softStop', i)
+        elif address == '/setTargetPosition':
+            self._target(i, args[0])
+        elif address == '/free':
+            if self.brake_state[i - 1] == -1:
+                return await self.command_error('CommandIgnored', i)
+            self._brake_due.pop(i, None)
+            self._stop_command('/hardHiZ', i)
+            self.brake_state[i - 1] = 5
+        elif address in ('/setPosition', '/resetPos'):
+            m['position'] = int(args[0]) if args else 0
+            m['pos'] = float(m['position'])
+        elif address == '/resetMotorDriver':
+            self._stop_command('/hardHiZ', i)
+        else:
+            settings = [(a.get('setting'), v) for a, v in zip(cmd['args'][1:], args)]
+            for setting, v in settings:
+                if setting:
+                    section, name = setting.split('.')
+                    for values in (self.cfg, self.running):
+                        old = values.get(section, {}).get(name)
+                        if old is not None:
+                            old[i - 1] = bool(v) if isinstance(old[i - 1], bool) else v
+            if not all(s for s, _ in settings):
+                self.store['/' + address[4].lower() + address[5:], i] = args
+            for r in cmd['response']:
+                await self.send_osc(r['message'], 'if', i, 1000.0)
+
+    def setting(self, name, i, default=0):
+        section, key = name.split('.')
+        values = self.cfg.get(section, {}).get(key)
+        return default if values is None else values[i - 1]
+
+    async def _query(self, cmd, i):
+        m, reply = self.motors[i - 1], cmd['response'][0]['message']
+        out = MESSAGES[reply]['args'][1:]
+        now = {'/position': ['position'], '/busy': ['busy'], '/HiZ': ['HiZ'], '/dir': ['dir'], '/motorStatus': ['motorStatus'],
+               '/homeSw': ['homeSwState', 'dir'], '/thermalStatus': ['thermalStatus'], '/uvlo': ['uvlo']}.get(reply)
+        setter = SPEC.get(cmd['address'].replace('/get', '/set'), {'args': []})['args'][1:]
+        if now:
+            values = [m[k] for k in now]
+        elif (reply, i) in self.store:
+            values = self.store[reply, i]
+        elif len(setter) == len(out) and all('setting' in a for a in setter):
+            values = [self.setting(a['setting'], i) for a in setter]
+        else:
+            values = [0] * len(out)
+        types = ''.join('f' if a['type'] == 'float' else 'i' for a in out)
+        await self.send_osc(reply, 'i' + types, i, *[float(v) if t == 'f' else int(v) for t, v in zip(types, values)])
+
+    PARTS = ('Hold', 'Run', 'Acc', 'Dec')
+    SET_ONE = {'/setAcc': ('speedProfile', 'acc'), '/setDec': ('speedProfile', 'dec'), '/setMaxSpeed': ('speedProfile', 'maxSpeed'),
+               '/setMinSpeed': ('speedProfile', 'minSpeed'), '/setFullstepSpeed': ('speedProfile', 'fullStepSpeed'),
+               **{f'/set{p}Kval': ('voltageMode', 'KVAL_' + p.upper()) for p in PARTS}}
+    SET_TVAL = {f'/set{p}Tval': ('currentMode', 'TVAL_' + p.upper()) for p in PARTS}
+    TOP = {'acc': CFG_MAX_ACC, 'dec': CFG_MAX_DEC, 'maxSpeed': CFG_MAX_SPEED, 'minSpeed': CFG_MAX_MIN_SPEED, 'fullStepSpeed': CFG_MAX_FS_SPEED}
+
+    def _set(self, sec, key, i, v):
+        """The running value and cfg (`x[i] = cfg.x[i] = v` in oscListeners.cpp), limited to the range of the item."""
+        v = max(0, min(v, self.TOP.get(key, 255 if sec == 'voltageMode' else 64)))
+        self.running[sec][key][i - 1] = v
+        self.cfg[sec][key][i - 1] = v
+
+    def register(self, key, i):
+        """What the driver holds of a value of the speed profile."""
+        if key == 'minSpeed' and self.running['voltageMode']['lowSpeedOptimizeEnable'][i - 1]:
+            return 0.0
+        return Registers.value(key, Registers.code(key, self.running['speedProfile'][key][i - 1], self.spec['driver'] == 'L6470'))
+
+    async def _setting_command(self, address, i, args):
+        m, run = self.motors[i - 1], self.running
+        four = lambda sec, name: [run[sec][f'{name}_{p.upper()}'][i - 1] for p in self.PARTS]
+        if address == '/getMinSpeed':
+            return await self.send_osc('/minSpeed', 'if', i, self.register('minSpeed', i))
+        if address == '/getFullstepSpeed':
+            return await self.send_osc('/fullstepSpeed', 'if', i, self.register('fullStepSpeed', i))
+        if address == '/getLowSpeedOptimizeThreshold':
+            return await self.send_osc('/lowSpeedOptimizeThreshold', 'ifi', i, float(run['voltageMode']['lowSpeedOptimize'][i - 1]),
+                                       int(run['voltageMode']['lowSpeedOptimizeEnable'][i - 1]))
+        if address == '/getKval':
+            return await self.send_osc('/kval', 'iiiii', i, *four('voltageMode', 'KVAL'))
+        if address == '/getTval':
+            return await self.send_osc('/tval', 'iiiii', i, *four('currentMode', 'TVAL'))
+        if address == '/getTval_mA':
+            return await self.send_osc('/tval_mA', 'iffff', i, *[(v + 1) * 78.125 for v in four('currentMode', 'TVAL')])
+        if address in ('/setKval', '/setTval'):
+            sec, name = ('voltageMode', 'KVAL') if address == '/setKval' else ('currentMode', 'TVAL')
+            for p, v in zip(self.PARTS, args):
+                self._set(sec, f'{name}_{p.upper()}', i, v)
+            return
+        if address in ('/setVoltageMode', '/setCurrentMode'):
+            if not m['HiZ']:
+                return await self.command_error('MotorNotHiZ', i)
+            if not self.takes_drive_mode:
+                return await self.command_error('CommandIgnored', i)
+            now = address == '/setCurrentMode'
+            run['driverSettings']['isCurrentMode'][i - 1] = self.cfg['driverSettings']['isCurrentMode'][i - 1] = now
+            if now:                                                       # the finest of the current mode is 1/16; not saved
+                run['driverSettings']['stepMode'][i - 1] = min(run['driverSettings']['stepMode'][i - 1], 4)
+            return
+        values = dict(zip(('acc', 'dec', 'maxSpeed'), args)) if address == '/setSpeedProfile' else None
+        sec, key = ('speedProfile', None) if values else {**self.SET_ONE, **self.SET_TVAL}[address]
+        values = values or {key: args[0]}
+        if min(values.get('maxSpeed', 0), values.get('minSpeed', 0), values.get('fullStepSpeed', 0)) < 0:
+            return await self.command_error('ArgumentOutOfRange', i)
+        needs_stop = 'acc' in values or 'dec' in values or (
+            'minSpeed' in values and not run['voltageMode']['lowSpeedOptimizeEnable'][i - 1])
+        if needs_stop and m['motorStatus']:
+            return await self.command_error('MotorNotStopped', i)
+        for k, v in values.items():
+            self._set(sec, k, i, v)
+
+    async def _activate(self, i, state):
+        """brakeControl.cpp: energize, wait brakeTransitionDuration, release."""
+        now, b = asyncio.get_running_loop().time(), self.brake_state[i - 1]
+        if b == -1:
+            return await self.command_error('CommandIgnored', i)
+        if not state:
+            self._brake_due.pop(i, None)
+            self.brake_state[i - 1] = 0
+            return self.motors[i - 1].update(goal=None, vel=0.0, HiZ=True, motorStatus=0, busy=False)
+        if b in (1, 2):
+            return
+        if not self.motor_power:
+            return await self.command_error('BrakeReleaseFailed', i)
+        self.motors[i - 1]['HiZ'] = False
+        sec, name = ('currentMode', 'TVAL') if self.running['driverSettings'].get('isCurrentMode', [False] * self.n)[i - 1] else ('voltageMode', 'KVAL')
+        hold = self.running[sec][name + '_HOLD']                             # raised in the running board only
+        hold[i - 1] = max(hold[i - 1], self.running[sec][name + '_RUN'][i - 1] // 2)
+        if b == 5:
+            self.brake_state[i - 1] = 2
+        else:
+            self.brake_state[i - 1] = 1
+            self._brake_due[i] = now + self.running['driverSettings']['brakeTransitionDuration'][i - 1] / 1000
+
+    async def command_error(self, text, i):
+        if self.report_errors:
+            await self.send_osc('/error/command', 'si', text, i)
+
+    async def _motor_command(self, address, i, args):
+        m = self.motors[i - 1]
+        if address == '/getStatus':
+            await self.send_osc('/status', 'ii', i, self.status_register(i))
+        elif address == '/getSpeed':
+            await self.send_osc('/speed', 'if', i, float(m['vel']))
+        elif address == '/getSpeedProfile':
+            await self.send_osc('/speedProfile', 'ifff', i, *[self.register(k, i) for k in ('acc', 'dec', 'maxSpeed')])
+        elif address == '/getMicrostepMode':
+            await self.send_osc('/microstepMode', 'ii', i, self.running['driverSettings']['stepMode'][i - 1])
+        elif address == '/getLimitSw':
+            await self.send_osc('/limitSw', 'iii', i, int(m['limitSwState']), int(m['dir']))
+        elif address == '/getBrakeStatus':
+            await self.send_osc('/brakeStatus', 'ii', i, self.brake_state[i - 1])
+        elif address == '/setMicrostepMode':
+            if m['HiZ']:
+                self.running['driverSettings']['stepMode'][i - 1] = self.cfg['driverSettings']['stepMode'][i - 1] = args[0]
+            else:
+                await self.command_error('MotorNotHiZ', i)
+        elif address == '/activate':
+            await self._activate(i, args[0])
+        elif address not in self.MOTION and address not in self.STOPS:
+            await self._setting_command(address, i, args)
+        elif address in self.STOPS:
+            self._stop_command(address, i)
+        else:
+            await self._motion_command(address, i, args)
+
+    async def _motion_command(self, address, i, args):
+        """brakeAllowsMotion() / checkMotionStartConditions(), commitMotionStart(), then the driver."""
+        m = self.motors[i - 1]
+        if self.brake_state[i - 1] in (0, 1, 4):
+            return await self.command_error('BrakeEngaged', i)
+        if m['isServoMode']:
+            return await self.command_error('InServoMode', i)
+        self._serial_motors.add(i)
+        if address == '/move' and m['motorStatus']:
+            return await self.command_error('CommandIgnored', i)          # the driver ignores it (CMD_ERROR)
+        m.update(HiZ=False, off=False, busy=True)
+        if address == '/run':
+            m['goal'] = ('speed', args[0])
+        elif address == '/move':
+            m['goal'] = ('position', m['pos'] + args[0])
+        else:
+            ring = 1 << 22
+            up = (args[-1] - m['position']) % ring
+            forward = args[0] if address == '/goToDir' else up <= ring - up
+            m['goal'] = ('position', m['pos'] + (up if forward else up - ring if up else 0))
+        self._step(i, 0.001)
+
+    def _stop_command(self, address, i):
+        m = self.motors[i - 1]
+        self._serial_motors.discard(i)                                    # cancelPendingMotion()
+        m['isServoMode'] = False
+        if address.endswith('Stop') and self.brake_state[i - 1] in (0, 5):
+            return                                                        # brakeAllowsStop()
+        if address == '/softStop':
+            self._soft_stop(i)
+        elif address == '/softHiZ':
+            m.update(goal=('speed', 0.0), off=True)
+        else:
+            m.update(goal=None, vel=0.0, HiZ=address == '/hardHiZ', off=False)
+        self._step(i, 0)
+
+    def _soft_stop(self, i):
+        m = self.motors[i - 1]
+        self._serial_motors.discard(i)
+        m.update(HiZ=False, off=False, goal=('speed', 0.0) if m['vel'] or m['goal'] else None)
+        if self.stop_time is not None and m['vel']:
+            m['goal'] = ('stop at', asyncio.get_running_loop().time() + self.stop_time)
+
+    def _step(self, i, dt):
+        """The motion of one motor over dt s. Position in steps of the step mode, speed in full steps."""
+        m = self.motors[i - 1]
+        acc, dec, top, low = (self.register(k, i) for k in ('acc', 'dec', 'maxSpeed', 'minSpeed'))
+        low = min(low, top)
+        micro = 1 << self.running['driverSettings']['stepMode'][i - 1]
+        old = m['vel']
+        kind, value = m['goal'] or ('speed', 0.0)
+        if m['goal'] is None:
+            want = 0.0
+        elif kind == 'speed':
+            want = math.copysign(max(low, min(abs(value), top)), value) if value else 0.0
+        elif kind == 'stop at':
+            want = old if asyncio.get_running_loop().time() < value else 0.0
+        else:                                    # as fast as the way that is left allows
+            left = (value - m['pos']) / micro
+            want = math.copysign(min(top, math.sqrt(low * low + 2 * dec * abs(left))), left)
+        slower = abs(want) < abs(old) or want * old < 0
+        change = (dec if slower else acc) * dt
+        if kind == 'stop at' and want == 0.0:
+            new = 0.0
+        else:
+            if abs(old) < low and want:
+                old = math.copysign(low, want)                            # a motion starts at the minimum speed
+            new = old + max(-change, min(change, want - old))
+            if not want and abs(new) <= low:
+                new = 0.0                                                 # and ends there
+        if kind == 'position':
+            way = new * dt * micro
+            left = value - m['pos']
+            if abs(left) <= max(abs(way), 1.0) and way * left >= 0:
+                m['pos'], new, m['goal'] = float(value), 0.0, None
+            else:
+                m['pos'] += way
+        else:
+            m['pos'] += new * dt * micro
+            if new == 0.0 and want == 0.0:
+                m['goal'] = None
+                if m['off']:
+                    m.update(HiZ=True, off=False)
+        m['vel'] = new
+        m['position'] = (round(m['pos']) + (1 << 21)) % (1 << 22) - (1 << 21)
+        m['speed'] = abs(new)
+        if new:
+            m['dir'] = new > 0
+        moving = m['goal'] is not None or new != 0.0
+        m['motorStatus'] = 0 if not moving else 3 if new == want and new == old and new else 2 if slower and old else 1
+        m['busy'] = moving and not (kind == 'speed' and m['motorStatus'] == 3)
+
+    def status_register(self, i):
+        """STATUS of the PowerSTEP01 (STEP400) or the L6470 (STEP800). UVLO, OCD, stall, and the thermal bits of the
+        L6470 are active low."""
+        m = self.motors[i - 1]
+        s = (int(m['HiZ']) | int(not m['busy']) << 1 | int(m['homeSwState']) << 2 | int(m['dir']) << 4
+             | m['motorStatus'] << 5 | int(not m['uvlo']) << 9)
+        if self.spec['driver'] == 'POWERSTEP01':
+            return s | 1 << 10 | m['thermalStatus'] << 11 | int(not m['ocd']) << 13 | (0 if m['stall'] else 3 << 14)
+        return s | (~m['thermalStatus'] & 3) << 10 | int(not m['ocd']) << 12 | (0 if m['stall'] else 3 << 13)
+
+    def _link_lost(self, why):
+        if self._serial_motors:
+            ids = sorted(self._serial_motors)
+            self.link_stops.append((asyncio.get_running_loop().time(), ids, why))
+            for i in ids:
+                self._soft_stop(i)
+        self._last_frame = None
+
+    async def _watch_link(self):
+        """The motion, and checkSerialLink(). It goes on while the main loop waits for the bytes of `{` or `F`
+        (which calls checkSerialLink() too), but no time-out is judged while the loop is held."""
+        loop = asyncio.get_running_loop()
+        last = loop.time()
+        while True:
+            await asyncio.sleep(0.01)
+            now = loop.time()
+            for i in range(1, self.n + 1):
+                if self.motors[i - 1]['goal'] is not None or self.motors[i - 1]['vel']:
+                    self._step(i, now - last)
+            last = now
+            if self.send_reports and self.io is not None and not self.held:
+                await self._send_reports(now)
+            for i in [i for i, t in self._brake_due.items() if now >= t]:
+                del self._brake_due[i]
+                self.brake_state[i - 1] = 2
+            if self._last_frame is not None and not self.held and now - self._last_frame > self.link_timeout:
+                self._link_lost('timeout')
+
+    async def send_osc(self, address, types='', *args):
+        """A frame to the page, in two pieces cut at a random place."""
+        b = OscMessageBuilder(address)
+        for typ, a in zip(types, args):
+            b.add_arg(a, typ)
+        data = slip(b.build().dgram)
+        k = self.rng.randint(1, len(data) - 1)
+        async with self._out_lock:               # not into the middle of another frame
+            for part in (data[:k], data[k:]):
+                if self.io is None:
+                    return
+                await self.io.write(part)
+                await asyncio.sleep(0.001)
+
+    REPORTS = {'reportBUSY': ('/busy', 'busy'), 'reportHiZ': ('/HiZ', 'HiZ'), 'reportDir': ('/dir', 'dir'), 'reportMotorStatus': ('/motorStatus', 'motorStatus')}
+
+    async def _send_reports(self, now):
+        settings = self.cfg['alarmAndReport']
+        for i, m in enumerate(self.motors, 1):
+            for key, (address, name) in self.REPORTS.items():
+                old, self._reported[address, i] = self._reported.get((address, i)), int(m[name])
+                if settings[key][i - 1] and old not in (None, int(m[name])):
+                    await self.send_osc(address, 'ii', i, int(m[name]))
+        for i, ms in enumerate([*settings['reportPositionInterval'], settings['reportPositionListInterval']], 1):
+            if ms > 0 and now >= self._report_due.get(i, 0):
+                self._report_due[i] = now + ms / 1000
+                if i > self.n:
+                    await self.send_osc('/positionList', 'i' * self.n, *[m['position'] for m in self.motors])
+                else:
+                    await self.send_osc('/position', 'ii', i, self.motors[i - 1]['position'])
+
+    def _release(self):
+        """restartSerialLinkTimeout()"""
+        self.held = False
+        if self._last_frame is not None:
+            self._last_frame = asyncio.get_running_loop().time()
 
     async def _cmd_G(self):          # printConfigAsJson()
         self.log('G')
-        await asyncio.sleep(self.delay_G)
-        await self._out(self.config_json())
+        self.held = True
+        try:
+            await asyncio.sleep(self.delay_G)
+            await self._out(self.config_json())
+        finally:
+            self._release()
 
     async def _cmd_T(self):          # printStatusAsJson()
         self.log('T')
@@ -877,7 +1456,11 @@ class FakeBoard:
             else:
                 warn.add('information.configName: not a string, ignored')
         read_sections(nxt, self.product, doc, warn)
-        await asyncio.sleep(self.delay_save)
+        self.held = True
+        try:
+            await asyncio.sleep(self.delay_save)
+        finally:
+            self._release()
         err = self._sd_save(nxt, next_name)
         self.log('save', err or 'ok', self.config_filename)
         if err is None:
@@ -956,7 +1539,11 @@ GUESSES = [
     "section that fails to parse is the one that reports it). Python accepts NaN / Infinity and "
     "duplicate keys; ArduinoJson may differ. The text is taken as UTF-8.",
     "`s` (printCurrentState) is not imitated: the tool does not use it. Neither are `m`, `c`, "
-    "`t`, `p`.",
+    "`t`, `p`; they are only noted in `commands`.",
+    "OSC over USB serial (v2.4.0) follows the source of the firmware branch feature/serial-osc; it was not compared "
+    "with a board. The motion is a trapezoid without load, from and to the minimum speed. The brake is released by "
+    "/activate 1 and engaged by /activate 0 at once; a stop or HiZ command does not engage it. A /goTo to a turning motor starts at once. The latched "
+    "flags (OCD, stall) stay as the test sets them; in a board the firmware clears them every 5 ms.",
     "The write/rename of the SD save is modelled as: not initialised -> 'No SD card'; "
     "card gone / put back / full / folder missing -> 'SD open failed'. The temporary file "
     "(.name.tmp) is not modelled; the file is replaced at once.",

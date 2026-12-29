@@ -1,0 +1,142 @@
+/* The page and the Config tab, on top of Carbon (ponoor-carbon.subset.css). Colours only as var(--cds-…) and
+   var(--ponoor-…); orange never for text. No rounded corners, shadows or gradients except the brand stripes. */
+:root {
+  --mono: 'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  /* Changed fields: not sent = yellow, on the board but not saved = the blue of "information" */
+  --edited-bg: color-mix(in srgb, var(--ponoor-yellow) 28%, var(--cds-background));
+  --edited-line: var(--ponoor-yellow);
+  --applied-bg: var(--cds-notification-background-info);
+  --applied-line: var(--cds-support-info);
+}
+[hidden]{display:none !important}
+.no-show{visibility:hidden !important}       /* what comes and goes while the motors work: keepPlace() */
+body{background:var(--cds-background);color:var(--cds-text-primary);font-size:.875rem;line-height:1.43}
+#app{max-width:1600px;margin:0 auto;padding:1rem}
+.mono,input[type].mono{font-family:var(--mono);font-variant-ligatures:none}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+[inert]{opacity:.4}
+
+/* ── Header: the stripes of ponoor.com and of the documentation ── */
+#app-header{display:flex;flex-wrap:wrap;align-items:center;gap:.25rem 1rem;padding:.875rem 1rem .75rem;border-bottom:1px solid var(--cds-border-subtle);position:relative}
+#app-header::before{content:'';position:absolute;inset:0 0 auto;height:4px;background:linear-gradient(117deg,var(--ponoor-brown) 0 55%,var(--ponoor-black) 55% 70%,var(--ponoor-gray) 70% 82%,var(--ponoor-orange) 82% 95%,var(--ponoor-yellow) 95%)}
+#tool-ver{color:var(--cds-text-secondary)}
+#app-header #conn-dot{margin-inline-start:auto}
+
+/* ── Buttons: Carbon keeps 4rem at the right for an icon ── */
+.cds--btn{padding-inline-end:calc(1rem - 1px);max-inline-size:none;white-space:nowrap}
+.cds--btn--ghost{padding-inline-end:1rem}
+.tb-row{display:flex;flex-wrap:wrap;gap:.75rem 1.5rem;align-items:center;max-width:1600px;margin:0 auto;padding:1rem 1rem 0}
+.tb-group{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center}
+.tb-group + .tb-group{border-left:1px solid var(--cds-border-subtle);padding-left:1.5rem}
+#sd-filename{width:30ch;min-width:30ch;border-style:none none solid}
+#sd-filename[aria-invalid=true]{outline:2px solid var(--cds-support-error);outline-offset:-2px}
+#sd-filename-error{flex-basis:100%;margin-top:-.5rem;font-size:.75rem}
+#status-bar{padding:0 0 .75rem;color:var(--cds-text-secondary)}
+
+/* ── Notifications ── */
+.note.cds--inline-notification{max-inline-size:none;margin:0 0 1rem;min-inline-size:0;align-items:flex-start}
+.note .cds--inline-notification__details{flex:1;min-width:0}
+.note .cds--inline-notification__text-wrapper{padding-block:.875rem}
+.note .cds--inline-notification__icon{flex-shrink:0}
+.note .cds--inline-notification__subtitle{overflow-wrap:anywhere}
+.note > .cds--btn{align-self:center;margin:.5rem}
+
+/* ── Panels ── */
+.acc-tools{display:flex;justify-content:flex-end}
+.cds--accordion__heading{list-style:none;user-select:none}
+.cds--accordion__heading::-webkit-details-marker{display:none}
+.cds--accordion .cds--accordion__title{font-weight:600}
+.cds--accordion .cds--accordion__arrow{margin:0 0 0 1rem;transform:none}
+details[open] > .cds--accordion__heading .cds--accordion__arrow{transform:rotate(90deg)}
+.panel-body{padding:.25rem 1rem 1.5rem 3rem}
+.panel-body > [id$=-tbl]{overflow-x:auto}
+@media (max-width:672px){.panel-body{padding-left:1rem}}
+.panel-count{margin-inline-start:.75rem}
+
+/* ── Table of a panel: Carbon's data table in its small form ── */
+.ax-tbl{border-collapse:separate;border-spacing:0;min-width:100%}
+.ax-tbl th,.ax-tbl td{padding:.125rem .5rem;border-bottom:1px solid var(--cds-border-subtle);vertical-align:middle;text-align:left}
+.ax-tbl thead th{background:var(--cds-layer-accent);font-weight:600;white-space:nowrap;padding-block:.5rem}
+.ax-tbl th:first-child,.ax-tbl td:first-child{position:sticky;left:0;z-index:1;min-width:min(17rem,40vw);padding-left:1rem;padding-right:1rem;white-space:nowrap}
+.ax-tbl:has(.fld) td{vertical-align:top}
+.ax-tbl:has(.fld) td:first-child{line-height:2rem}
+@media (max-width:672px){.ax-tbl td:first-child{white-space:normal;line-height:1.25 !important}}
+.ax-tbl td:first-child{background:var(--cds-background)}
+.ax-tbl tbody tr:hover td{background:var(--cds-layer-hover)}
+.copy-btn{margin-bottom:.5rem;margin-left:-1rem}
+.scalar-row{display:flex;flex-wrap:wrap;align-items:center;gap:.25rem 1rem;padding:.75rem 1rem}
+.scalar-row input{width:7.5rem}
+
+/* ── Fields ── */
+.fld{display:inline-grid;grid-template-columns:max-content 1.5rem;align-items:center;column-gap:.125rem}
+.fld-ctl{display:flex;align-items:center;min-height:2rem;border-left:3px solid transparent}
+.ax-tbl .fld .cds--text-input{width:6.5rem}
+.ax-tbl .fld-note{width:0;min-width:100%}      /* a long message wraps, it does not widen the column */
+.fld :is(.cds--text-input,.cds--select-input){flex-shrink:0}
+.fld .cds--text-input{padding-inline:.5rem .25rem;width:7.5rem}
+.fld .cds--select-input{width:auto;min-width:7.5rem;padding-inline:.5rem 1.75rem}
+.fld .cds--select-input__wrapper{width:auto;flex-shrink:0}
+.fld .cds--select__arrow{inset-inline-end:.5rem}
+.fld [aria-invalid=true]{outline:2px solid var(--cds-support-error);outline-offset:-2px}
+.fld [aria-invalid=true]:focus{outline-color:var(--cds-focus);box-shadow:inset 0 0 0 4px var(--cds-support-error)}
+.fld-undo{visibility:hidden;width:1.5rem;height:1.5rem;padding:4px;border:0;background:none;cursor:pointer}
+.fld-undo svg{display:block;fill:var(--cds-link-primary)}
+.fld-undo:hover{background:var(--cds-layer-hover)}
+.fld-undo:focus-visible,.tip:focus-visible{outline:2px solid var(--cds-focus);outline-offset:-1px}
+/* The line under a field takes room only when it says something: the rows are low, and grow while typing */
+.fld-note{grid-column:1/-1;font-size:.75rem;line-height:1rem;display:flex;flex-wrap:wrap;gap:0 .375rem;padding-left:3px}
+.fld-edited{display:none;padding:0 .25rem;background:var(--ponoor-yellow);color:var(--ponoor-black)}
+.fld-err{color:var(--cds-text-error);}
+.fld-err:empty{display:none}
+.is-edited .fld-ctl{background:var(--edited-bg);border-left-color:var(--edited-line)}
+.is-edited .fld-ctl :is(.cds--text-input,.cds--select-input){background-color:var(--edited-bg)}
+.is-edited .fld-edited{display:inline}
+.is-edited .fld-undo{visibility:visible}
+.tag-edited{background:var(--ponoor-yellow);color:var(--ponoor-black)}
+
+/* ── Toggle: a checkbox over Carbon's drawing (which has the state as a class) ── */
+.tgl{position:relative;display:inline-flex;padding:.25rem}
+.tgl input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer;z-index:1}
+.tgl input:checked + * .cds--toggle__switch{background-color:var(--cds-support-success)}
+.tgl input:checked + * .cds--toggle__switch::before{transform:translateX(1rem)}
+.tgl input:focus-visible + * .cds--toggle__switch{outline:2px solid var(--cds-focus);outline-offset:2px}
+.tgl input:not(:checked) + * .tgl-on,.tgl input:checked + * .tgl-off{display:none}
+.tgl .cds--toggle__text{min-width:1.75rem}
+
+/* ── The ? buttons, and the lock at a control that cannot be used now ── */
+.tip.lock{margin:0}
+.lockable :disabled{pointer-events:none}
+.tip{width:1.5rem;height:1.5rem;padding:4px;margin-left:.125rem;border:0;background:none;cursor:pointer;vertical-align:middle;flex-shrink:0}
+.tip svg{display:block;fill:var(--cds-icon-secondary)}
+.tip:hover svg,.tip[aria-expanded=true] svg{fill:var(--cds-icon-primary)}
+#tip-box{position:fixed;z-index:10;max-width:min(20rem,calc(100vw - 1rem));padding:.75rem 1rem;background:var(--cds-background-inverse);color:var(--cds-text-inverse);overflow-wrap:anywhere}
+
+/* ── Board Info ── */
+.bi-grid{display:grid;grid-template-columns:auto 1fr;gap:.25rem 1.5rem;align-items:center;max-width:640px}
+.bi-grid > *{min-height:2rem;display:flex;align-items:center}
+.bi-grid .lbl{white-space:nowrap}
+.bi-grid .val{font-family:var(--mono)}
+.bi-grid .cds--text-input{width:16rem}
+:is(.bi-grid,.net-grid,.scalar-row) .fld{display:flex;flex-wrap:wrap}
+:is(.bi-grid,.net-grid,.scalar-row) .fld:not(.is-edited) .fld-undo{display:none}
+
+/* ── Network ── */
+.net-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:2rem;align-items:start}
+.net-grid .net-col{min-width:0}
+.frow{display:grid;grid-template-columns:var(--net-label-width,210px) minmax(0,1fr);align-items:center;column-gap:.5rem;min-height:2.5rem;border-bottom:1px solid var(--cds-border-subtle);padding:.125rem 0}
+.frow .lbl{display:flex;align-items:center;min-width:0;line-height:1.25}
+.octet-grp,.mac-grp{display:flex;align-items:center;gap:1px;min-width:0;flex-wrap:wrap}
+.octet-grp .cds--text-input{width:3.75rem;text-align:center}
+.mac-grp .cds--text-input{width:2.5rem;text-align:center;padding-inline:.125rem}
+.sep-dot{color:var(--cds-text-secondary);padding:0 1px}
+@media (max-width:1120px){
+  .net-grid{grid-template-columns:1fr}
+  .tb-group + .tb-group{border-left:0;padding-left:0}
+}
+
+/* ── Status ── */
+#rt-board{display:flex;flex-wrap:wrap;gap:.25rem 1.5rem;margin-bottom:.75rem}
+#rt-board b{font-weight:600}
+#rt-motors{overflow-x:auto}
+#rt-motors:focus-visible{outline:2px solid var(--cds-focus)}
+.tag-warn{background:var(--cds-notification-background-warning);color:var(--cds-text-primary);outline:1px solid var(--cds-support-warning);outline-offset:-1px}
