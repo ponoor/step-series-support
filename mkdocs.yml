@@ -85,6 +85,7 @@ nav:
   - connections/example-parameters.md
 - 機能ガイド:
   - guides/communication-and-messages.md
+  - guides/osc-over-usb-serial.md
   - guides/voltage-and-current-mode.md
   - guides/speed-profile-and-motions.md
   - guides/homing-and-position.md
