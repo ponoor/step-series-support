@@ -122,3 +122,10 @@ code, kbd, pre { font-family: var(--ponoor-font-code); }
 .md-footer-meta {
   display: none;
 }
+
+/* A page shorter than the left column (the top page): the list of the left column hangs below the end of the main area,
+   and the page could be scrolled until the footer of ponoor.com was above the bottom of the window. The main area clips
+   what hangs out of it at the bottom. `clip`, not `hidden`: it makes no scroll container, so the columns stay sticky. */
+.md-main__inner {
+  overflow-y: clip;
+}
