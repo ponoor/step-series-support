@@ -4,19 +4,31 @@ title: Browser configuration tool
 
 # Browser configuration tool
 
-The browser configuration tool reads the settings of the board over USB, lets you edit them, and saves them to the microSD card of the board, without removing the card. It runs in a web browser and needs no installation.
+The browser configuration tool reads the settings of the board over USB, lets you edit them, and saves them to the microSD card of the board, without removing the card. It can also run the motors for a test and send any OSC command to the board over the same USB cable. It runs in a web browser and needs no installation.
 
 The tool is at: <https://ponoor.com/tools/step-config/>
 
-It works with firmware v2.1.0 or later. The tool (v2.2.0) was checked with firmware v2.3.0. The version of the tool is separate from the version of the firmware: the tool shows `v2.2.0 · checked with firmware v2.3.0` beside its name. It works with firmware v2.1.0 and v2.2.0 too, but some of what is below depends on the firmware; each place says so.
+It works with firmware v2.1.0 or later. The tool (v2.3.0) was checked with firmware v2.4.0. The version of the tool is separate from the version of the firmware: the tool shows `v2.3.0 · checked with firmware v2.4.0` beside its name. It works with firmware v2.1.0 to v2.3.0 too, but some of what is below depends on the firmware; each place says so. **The Test run and Commands tabs need firmware v2.4.0 or later** (see [Test run](#test-run)); the Config tab works as before with v2.1.0 or later.
+
+The tool has three tabs:
+
+| Tab | What it does | Firmware |
+| --- | --- | --- |
+| **Config** | Reads, edits and saves the settings of the board | v2.1.0 or later |
+| **Test run** | Moves the motors to try values, with an emergency stop | v2.4.0 or later |
+| **Commands** | Shows every OSC command with its description, and sends it | v2.4.0 or later to send |
+
+![The Config tab](../../assets/images/config-tool-config.png)
+
+*The Config tab. The values in this and the next pictures are from a stand-in board, not from a real one.*
 
 For what the settings mean and when they take effect, see [How the settings work](how-settings-work.md).
 
 ## What you need {#requirements}
 
-- Google Chrome or Microsoft Edge (the Web Serial API is required). Firefox 151 or later has the Web Serial API and should work, but this has not been checked with a board. Safari has no Web Serial API: the tool shows a banner, and only **Load JSON** and **Download JSON** work.
+- Google Chrome or Microsoft Edge (the Web Serial API is required). The tool has been tried in Google Chrome on macOS; other combinations, such as Edge or Windows, have not been checked yet. Firefox 151 or later has the Web Serial API and should work, but this has not been checked with a board. Safari has no Web Serial API: the tool shows a banner, and only **Load JSON** and **Download JSON** work.
 - A USB cable (a cable for data, not only for charging) between the computer and the board.
-- Firmware v2.1.0 or later on the board.
+- Firmware v2.1.0 or later on the board. For Test run and Commands, v2.4.0 or later.
 - To save to the card, a microSD card in the board; see [Configuration with a microSD card](microsd-card.md).
 
 ## Connecting to the board {#connecting}
@@ -34,6 +46,8 @@ The board does not need a card for the connection. It needs one to save.
 The tool shows the banner "Serial connection lost". Plug in the USB cable again, and then click **Reconnect**. The tool waits up to 3 s for the board to come back ("Waiting for the board to come back…"), reads the settings again, and shows them. If it does not connect, click **Connect**. If the tool connects to a different board from before, it tells you so.
 
 If you pull the cable out while the tool is saving, the tool cannot know whether the board saved the settings. Connect again and check the settings with **Read from Board**.
+
+If a motor was running in a test run when the cable was pulled out, the board stops it by itself about 1 s after the last message from the tool, as with [`/softStop`](../reference/motor-control.md#softstop) (see [Motors stop when the page stops answering](#session)). Check the state of the motors after you connect again.
 
 **Disconnect** does not show this banner.
 
@@ -105,6 +119,85 @@ The tool does not send a value out of range, so a list is not expected when you 
 
 **Download JSON** saves the configuration in the tool as a `.json` file on the computer. The file name is the name in the file name field, without the leading `/`. Use it to keep a backup, or to prepare a file to copy to the card.
 
+## Test run {#test-run}
+
+The **Test run** tab moves the motors of the board so that you can try the values before you save them. It needs firmware v2.4.0 or later: the tool sends OSC messages to the board over USB (see [OSC over USB serial](../guides/osc-over-usb-serial.md)). With an older firmware the tab is disabled and nothing is sent; it names the version of the board and links to [Updating the firmware](../maintenance/firmware-update.md#updating). The motor power must be on to move the motors.
+
+![The Test run tab](../../assets/images/config-tool-testrun.png)
+
+*The Test run tab while motor 1 runs.*
+
+### Choosing the motor {#test-run-motors}
+
+The list on the left has one row for each motor, with its state (`Running`, `HiZ`, ...) and position. Click a row to select the motor that the controls act on. **All** is the row for all the motors at once.
+
+### Moving the motor {#test-run-move}
+
+- **Jog** turns the motor while you hold the button, in the direction of the button.
+- **Run** turns the motor at the speed and in the direction that you choose, until it is stopped. Click it again to change the speed.
+- **Move** moves the motor by a number of steps from where it is, in the direction of the button.
+- **GoTo** moves the motor to a position. The direction can be left to the board (`Auto`, the shortest way).
+- **Stop** has the four ways to stop: `softStop` (slows down, then holds), `hardStop` (stops at once), `softHiZ` (slows down, then switches off) and `hardHiZ` (switches off at once).
+
+**Move** and **GoTo** use the speed profile of the motor, so they turn at its maximum speed. A value outside the range of the board is not sent. CW is the forward direction of the board (the position goes up); which way the shaft really turns depends on the wiring.
+
+### Speed profile and motor drive {#test-run-values}
+
+The **Speed profile** (maximum speed, acceleration, deceleration, minimum speed and full-step speed) and the **Motor drive** (KVAL, and on the STEP400 also TVAL and the drive mode) of the selected motor can be changed while you test. A value is sent with Enter or when you leave the field.
+
+- The field shows what the driver makes of the value, which is rounded: 650 step/s becomes 656.12.
+- **Edited** means that the value is typed but not sent. **Applied** means that it runs on the board but is **not saved**: a restart of the board takes it back. **Saved** is the value in the Config tab.
+- **→ Config** writes the value into the Config tab. Then **Save to SD** there saves it to the card (see [Saving to the card](#saving)). This is how you carry the values that you found by testing into the settings.
+- Acceleration, deceleration and the minimum speed can be changed only while the motor stands, and the drive mode only in HiZ. A field that cannot be changed now has a lock; hold the pointer on it to see why.
+- A KVAL or TVAL that is more than 1.5 times the larger one of the running value and the saved value is asked about first. When both are 0, a KVAL above 16 and a TVAL above 4 are asked about.
+
+The **curve** shows the speed over time of a Run, Move or GoTo with these values, calculated from the formulas of the data sheets of the drivers. The load is not part of it: a motor that loses steps does not follow it.
+
+### The brake {#test-run-brake}
+
+When the electromagnetic brake of the motor is engaged, **Release brake** is shown. It energizes the motor first and then releases the brake. See [Electromagnetic brake](../guides/electromagnetic-brake.md).
+
+### Motors stop when the page stops answering {#session}
+
+The first motion command starts a **test run session**, and the tool shows `Test run on`. While the session is on, the tool sends a light message to the board about every 250 ms. If the page stops answering (the page is closed, the browser crashes or the cable is pulled out), the board stops the motors of the session by itself about 1 s later, in the same way as [`/softStop`](../reference/motor-control.md#softstop). This is the rule of the board that is described in [OSC over USB serial](../guides/osc-over-usb-serial.md#stop). It does not stop a motor that another host moves over the network. **End session** ends the session.
+
+For a motor whose electromagnetic brake is enabled, this stop does not engage the brake: the motor holds its position, with the brake released. It was checked on a STEP400; it has not been checked on a STEP800.
+
+**Save to SD**, **Reboot** and **Disconnect** stop the motors of the test run first, and wait until the board confirms it (3 s, or longer when the speed and the deceleration of the motors need it, up to 15 s). If it is not confirmed, the save or the reboot is not done.
+
+### Emergency stop {#emergency-stop}
+
+The header of every tab has **Emergency stop (Space)**, **Soft stop all** and **HiZ all**.
+
+- **Emergency stop** sends `/hardStop` to each motor that turns or is energized, including a motor that another host moves. Motors that are in HiZ stay off, so that a mechanism that you moved by hand does not lock. When the tool has not heard from the board for 0.3 s, it sends `/hardStop` to all the motors, which also switches on the current of the motors that were in HiZ.
+- **Soft stop all** decelerates all the motors, and **HiZ all** switches them all off.
+- The **Space** key does the same as **Emergency stop**, except while you type in a field. While a question of the tool is open, Space stops the motors too. A hard stop is not an electrical cut-off: use the power switch of the motors for that.
+- "Motors running" is shown beside the buttons while a motor is turning, also when another host moves it.
+
+### Errors and the log {#test-run-log}
+
+When the board reports an error, the tool shows it with its meaning, if `reportError` is on in the settings (the default). The board does not say which command caused it, so the tool names the last command that it sent to that motor ("Probably caused by /free").
+
+The **Log** at the bottom shows what the tool sent and received, without the polling and the light messages. **Hide reports** hides the messages that the board sends by itself; it is on in this tab. You can copy the log as OSC text, as messages for Max, or as a Python script (python-osc). The address in the script, 10.0.0.101, is the default address of the board.
+
+## Commands {#commands}
+
+The **Commands** tab lists every OSC command by category, with a search box and a page for each command. You can read the description, fill in the arguments and copy the message without a board. **Send** needs firmware v2.4.0 or later.
+
+![The Commands tab](../../assets/images/config-tool-commands.png)
+
+*The Commands tab with `/run`.*
+
+- Each command has its description, the arguments with their ranges, and the replies. A value outside the range of the connected board is not sent. The reply is shown with the names of its arguments; an error is shown in red. A command without a reply shows `Sent`. For a command that switches on a report, the tool shows the last report and the number of the reports that came.
+- A command that starts a motion starts the same test run session as the Test run tab. The values that are filled in at first are small. There is no other limit than the range of the board.
+- A setting that you send runs on the board but is **not saved**. The Config tab and the Test run tab show that. Use [`/saveConfig`](../reference/system-settings.md#saveconfig) or **Save to SD** to keep it.
+- Some commands ask before they are sent: `/free` when the brake of the motor is enabled (the motor is switched off and the brake is released, so a load can fall), `/saveConfig` (it stops the motors of the test run first), `/resetDevice` and `/resetMotorDriver`, and a large KVAL or TVAL.
+- `/free` and `/activate` need the electromagnetic brake of the motor to be enabled: for a motor without it, the board replies `CommandIgnored`.
+- [`/setDestIp`](../reference/system-settings.md#setdestip) cannot be sent over USB. The list shows it dimmed.
+- For `/run`, `/move`, `/goTo` and `/goToDir` the tool draws the expected speed from the values that you entered.
+
+While the Commands tab is open, the tool asks the board about the state of the motors about every 0.1 s, and about the switches, the brake and the speed profile less often. The board also sends its reports over USB while it is asked, and the log of every tab takes them in.
+
 ## Working without a board {#offline}
 
 You can prepare a configuration file without a board:
@@ -128,9 +221,11 @@ Click **Start Status** to show the state of the board and the motors in **Real-t
 After the tool reads a board, it shows a notice when the firmware is older than v2.1.0, or newer than the version that the tool was checked with:
 
 - `This tool requires firmware v2.1.0 or later (this board: vX.Y.Z).`
-- `This tool was checked with firmware v2.3.0. Some settings of firmware vX.Y.Z may not be shown.`
+- `This tool was checked with firmware v2.4.0. Some settings of firmware vX.Y.Z may not be shown.`
 
-The tool compares only the major and minor numbers, so a patch version such as v2.3.1 gives no notice. A board with firmware v2.1.0 or v2.2.0 gives no notice either. The notice is shown in a banner for about 9 s. The tool is not stopped by these notices.
+The tool compares only the major and minor numbers, so a patch version such as v2.4.1 gives no notice. A board with firmware v2.1.0 to v2.3.0 gives no notice either. The notice is shown in a banner for about 9 s. The tool is not stopped by these notices.
+
+With firmware before v2.4.0, the Config tab works, and the **Test run** and **Commands** tabs show `This board runs firmware vX.Y.Z. Test run and Commands need firmware v2.4.0 or later. Update the firmware to use them.` with a link to [Updating the firmware](../maintenance/firmware-update.md#updating). The tool sends no OSC message to such a board.
 
 ## Troubleshooting {#troubleshooting}
 
@@ -144,6 +239,15 @@ Your browser does not support the Web Serial API (Safari, for example). Use Goog
 - Try another USB port.
 - On Windows, check that the board appears in the Device Manager.
 - On macOS and Linux, the board is a device such as `/dev/tty.usbmodem*` or `/dev/ttyACM*`.
+
+### The Test run tab does not open {#test-run-closed}
+
+- The tab says that the board runs an older firmware: update to v2.4.0 or later ([Firmware update](../maintenance/firmware-update.md#updating)).
+- The tab says `Connect a board`: click **Connect** first. Without a board, the tab only shows its controls.
+- The tool has to read the version of the firmware and `oscSerial` from the board (see [Checking the board before you send](../guides/osc-over-usb-serial.md#check)). If the tab says `Firmware version not read`, disconnect and connect again.
+- The tool needs Chrome or Edge. In Safari there is no Web Serial API.
+
+See also [Troubleshooting](../maintenance/troubleshooting.md#test-run).
 
 ### The tool shows unexpected values {#unexpected-values}
 
