@@ -14,7 +14,7 @@
    var(--ponoor-…); orange never for text. No rounded corners, shadows or gradients except the brand stripes. */
 :root {
   --mono: 'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
-  /* Changed fields (DESIGN_testrun_3.md, 1): not sent = yellow, on the board but not saved = the blue of "information" */
+  /* Changed fields: not sent = yellow, on the board but not saved = the blue of "information" */
   --edited-bg: color-mix(in srgb, var(--ponoor-yellow) 28%, var(--cds-background));
   --edited-line: var(--ponoor-yellow);
   --applied-bg: var(--cds-notification-background-info);
@@ -3529,6 +3529,8 @@ function buildTestrun() {
   for (const b of document.querySelectorAll('.jog')) Jog.wire(b);
   wireValues();
   wireCurve();
+  // What shows only in some states of a motor: nothing is known of one yet.
+  for (const el of document.querySelectorAll('#brake-box, #btn-clear-alarms, #btn-mode-hiz, #mode-applied, #mode-note, #drive-mode .lock, .val-reflect, .run-val .fld-undo')) keepPlace(el, false);
 }
 const byId = id => document.getElementById(id);
 
@@ -4901,9 +4903,9 @@ function updateCommands() {
 
 // ── Versions ─────────────────────────────────────────────────────────────────
 // The tool has its own version, separate from the firmware (see README, Changelog).
-const TOOL_VERSION = '2.2.0';
+const TOOL_VERSION = '2.3.0';
 const MIN_FIRMWARE = '2.1.0';      // oldest firmware with the USB serial protocol the tool uses
-const TESTED_FIRMWARE = '2.3.0';   // firmware the tool was checked against
+const TESTED_FIRMWARE = '2.4.0';   // firmware the tool was checked against
 
 // ── UI helpers ────────────────────────────────────────────────────────────────
 function setConnected(on) {

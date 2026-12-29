@@ -2,7 +2,7 @@
    var(--ponoor-…); orange never for text. No rounded corners, shadows or gradients except the brand stripes. */
 :root {
   --mono: 'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
-  /* Changed fields (DESIGN_testrun_3.md, 1): not sent = yellow, on the board but not saved = the blue of "information" */
+  /* Changed fields: not sent = yellow, on the board but not saved = the blue of "information" */
   --edited-bg: color-mix(in srgb, var(--ponoor-yellow) 28%, var(--cds-background));
   --edited-line: var(--ponoor-yellow);
   --applied-bg: var(--cds-notification-background-info);

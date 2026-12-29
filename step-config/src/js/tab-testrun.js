@@ -104,6 +104,8 @@ function buildTestrun() {
   for (const b of document.querySelectorAll('.jog')) Jog.wire(b);
   wireValues();
   wireCurve();
+  // What shows only in some states of a motor: nothing is known of one yet.
+  for (const el of document.querySelectorAll('#brake-box, #btn-clear-alarms, #btn-mode-hiz, #mode-applied, #mode-note, #drive-mode .lock, .val-reflect, .run-val .fld-undo')) keepPlace(el, false);
 }
 const byId = id => document.getElementById(id);
 

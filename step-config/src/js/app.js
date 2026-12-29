@@ -3,9 +3,9 @@
 
 // ── Versions ─────────────────────────────────────────────────────────────────
 // The tool has its own version, separate from the firmware (see README, Changelog).
-const TOOL_VERSION = '2.2.0';
+const TOOL_VERSION = '2.3.0';
 const MIN_FIRMWARE = '2.1.0';      // oldest firmware with the USB serial protocol the tool uses
-const TESTED_FIRMWARE = '2.3.0';   // firmware the tool was checked against
+const TESTED_FIRMWARE = '2.4.0';   // firmware the tool was checked against
 
 // ── UI helpers ────────────────────────────────────────────────────────────────
 function setConnected(on) {

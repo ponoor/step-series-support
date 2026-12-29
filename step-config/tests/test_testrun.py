@@ -241,6 +241,13 @@ def test_stop_buttons_and_tab_follow_the_gate(tab, kw, open_):
     expect(bar).to_be_hidden()
 
 
+def test_nothing_of_a_motor_is_offered_without_a_board(tab):
+    env = tab().open()
+    env.page.click('#tab-testrun')
+    for sel in ('#btn-brake', '#btn-clear-alarms', '#btn-mode-hiz', '#mode-applied', '#mode-note', '.lock', '.val-reflect', '.run-val .fld-undo'):
+        assert env.page.locator('#testrun-body ' + sel).count() and env.page.locator(f'#testrun-body {sel}:visible').count() == 0, sel
+
+
 def test_an_old_firmware_is_named_with_the_way_to_the_update(tab):
     env = tab(fw=(2, 3, 0)).open().connect()
     for name in ('testrun', 'commands/run'):

@@ -6,7 +6,7 @@ A single-file browser-based configuration tool for STEP100/200/400/800 stepper m
 
 - **This folder is the source of truth.** Edit the files in `src/`, then run `python3 step-config/build.py` (see Source below). `index.html` is generated, and committed.
 - The published tool is at **<https://ponoor.com/tools/step-config/>**. It is uploaded by hand: after a change here, upload `index.html` to that address.
-- Firmware: works with **v2.1.0 or later**. Checked against the source of **v2.3.0** (USB serial commands `G`, `T`, `{`, `F`, `R`, the configuration keys and their ranges). Tool version: **2.2.0**.
+- Firmware: works with **v2.1.0 or later**. Checked against the source of **v2.4.0** (USB serial commands `G`, `T`, `{`, `F`, `R`, the configuration keys and their ranges, OSC over USB serial). The Test run and Commands tabs need **v2.4.0 or later**. Tool version: **2.3.0**.
 - The copy of `index.html` in the firmware repository (`step-series-unified-firmware`) was removed in firmware v2.3.0; the firmware README links to the URL above.
 
 ## Source
@@ -170,12 +170,13 @@ Baud rate is specified as 9600 for Web Serial API compliance. The SAMD21 native 
 
 The version of the tool (`TOOL_VERSION` in `src/js/app.js`) is separate from the firmware version, because the tool is fixed and published at a different time. Major: the configuration file format changes. Minor: a feature is added. Patch: a fix only. The firmware it was checked with is `TESTED_FIRMWARE`; the oldest supported is `MIN_FIRMWARE`.
 
-### Unreleased
+### v2.3.0 (checked with firmware v2.4.0)
 
 - Tabs: Config (as before), Test run, and Commands.
 - Test run (firmware v2.4.0 or later): state of the motors, jog, run, move, go to, stop; emergency stop in every tab and with the Space key; a log that can be copied for Max or Python.
 - Test run: speed profile, KVAL, TVAL and drive mode can be changed while testing and written into the Config tab; the curve of the speed is drawn; the brake can be released.
 - Commands (firmware v2.4.0 or later to send): every OSC command with its description, fields and replies.
+- With an older firmware the Config tab works as before; the two new tabs name the version of the board and link to the page about the firmware update.
 - Save to SD, Reboot and Disconnect stop the motors of a test run first.
 - New look: IBM Carbon in the ponoor colours. The dark theme is gone; the tool is always light.
 - Changed fields are marked, counted and can be undone one by one; the tool asks before unsaved changes are replaced or the page is closed.
