@@ -47,7 +47,7 @@ The tool shows the banner "Serial connection lost". Plug in the USB cable again,
 
 If you pull the cable out while the tool is saving, the tool cannot know whether the board saved the settings. Connect again and check the settings with **Read from Board**.
 
-If a motor was running in a test run when the cable was pulled out, the board stops it by itself about 1 s after the last message from the tool, as with [`/softStop`](../reference/motor-control.md#softstop) (see [Motors stop when the page stops answering](#session)). Check the state of the motors after you connect again.
+If a motor was running in a test run when the cable was pulled out, the board stops it by itself about 1 s after the last message from the tool, as with [`/softStop`](../reference/motor-control.md#softstop) (see [Motors stop when the page stops answering](#session)). Check the state of the motors after you connect again. This was checked on a STEP400 without the Ethernet cable: the motor stopped within 1 s and the board did not restart. (With the Ethernet cable connected, the STEP400 can restart when the USB cable is pulled out; see [STEP400](../hardware/step400.md#usb-unplug).)
 
 **Disconnect** does not show this banner.
 

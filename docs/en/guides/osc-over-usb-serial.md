@@ -127,7 +127,7 @@ This is a rule against a client that hangs or loses the cable. **Send a message 
 - Only the motors that USB serial started are stopped. A motor that was last moved by a UDP message is not stopped. Without frames on USB serial, nothing changes.
 - The rule holds also while `{` or `F<path>` waits for the rest of its input (up to about 10 s). The bytes of these commands do not count as a message. Stop the motors before you send them.
 - A save to the card (`/saveConfig`, `{`) does not stop the motors. The 1 s starts again when the save is done.
-- For a motor whose electromagnetic brake is enabled, the stop is the same as `/softStop`: the brake stays as it is (released) and the motor holds its position. Send [`/softHiZ`](../reference/motor-control.md#softhiz) to engage the brake. The stop at the loss of the host was checked on a STEP400 with the brake enabled; it has not been checked on a STEP800.
+- For a motor whose electromagnetic brake is enabled, the stop is the same as `/softStop`: the brake stays as it is (released) and the motor holds its position. Send [`/softHiZ`](../reference/motor-control.md#softhiz) to engage the brake. The stop at the loss of the host was checked on a STEP400 with the brake enabled; it has not been checked on a STEP800. Pulling out the USB cable (with no Ethernet cable) was checked on a STEP400 with the configuration tool: the motor stopped within 1 s and the board did not restart.
 - Closing the port ends the session, and pyserial raises DTR when it opens a port. Keep the port open for as long as you drive the motors.
 
 ## Notes for writing a client {#notes}
