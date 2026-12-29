@@ -6,6 +6,26 @@ title: Firmware changelog
 
 This page summarizes what changed in each version of the firmware, from the point of view of the people who write OSC clients, make configuration files, use the board, or build the firmware. The full text is in the [CHANGELOG](https://github.com/ponoor/step-series-universal-firmware/blob/main/CHANGELOG.md) of the repository, and each version has a [Release](https://github.com/ponoor/step-series-universal-firmware/releases) on GitHub. The releases carry the source of the Arduino sketch only; there are no ready-made binary files, so you build the firmware yourself ([Compiling the firmware](compile-the-arduino-sketch.md)).
 
+## v2.4.0 {#v2-4-0}
+
+Released 2026-12-29. The OSC addresses and the format of the configuration file (`configVersion` 1.2) are the same as in v2.3.0, and the driver libraries v1.2.0 are still required. The board now accepts OSC messages on USB serial. **Do not send the frames to firmware v2.3.0 or earlier: it takes their bytes for diagnosis commands. Check `oscSerial` in the reply of `T` or `G` first** (see [OSC over USB serial](../guides/osc-over-usb-serial.md#check)). If you do not use the new feature, nothing changes for you.
+
+### Added {#v2-4-0-added}
+
+- **OSC over USB serial**: the board accepts OSC messages as SLIP frames (RFC 1055, an END before and after the message) on the USB serial port, next to the one-letter commands of the diagnosis. All OSC commands work, also without a network and before `/setDestIp`. See [OSC over USB serial](../guides/osc-over-usb-serial.md).
+    - A frame starts only where END (`0xC0`) is followed by `/`. Bundles are not accepted. A message of more than 512 bytes, or with a wrong escape sequence, is answered with `/error/osc OscSyntaxError`. A frame that gets no byte for 1 s is given up.
+    - The replies to a frame go to USB serial only, and the replies to UDP go to UDP only. Reports and alarms go to USB serial too for 3 s after the last frame.
+    - [`/setDestIp`](../reference/system-settings.md#setdestip) from USB serial changes nothing and is answered with `/error/command CommandIgnored 255`.
+    - The board does not wait for a host that does not read: the frame is dropped (`serialDropped` of `p`).
+    - **Motors that were moved from USB serial are stopped as by `/softStop`** when no valid frame came for 1 s, or when the host closes the port (DTR). Send a message, for example `/getVersion`, about every 250 ms to keep them running. This also holds while `{` or `F` waits for the rest of its input. A save to the card does not stop the motors; the 1 s starts again after it. Motors that were last moved from UDP are not stopped. Without frames on USB serial nothing changes.
+- USB serial `G` and `T`: `oscSerial` (an integer, `1`) in `board` tells that the board accepts these frames. It is the level of this interface: test for `oscSerial >= 1`, not for equality. Do not send frames to a board without it.
+- USB serial `p`: `serialReceive`, `serialSend` and `serialDropped`. See [Diagnosis via USB serial port](usb-serial-diagnosis.md#commands).
+- The [browser configuration tool](../connections/browser-config-tool.md) v2.3.0 uses this for its **Test run** and **Commands** tabs. They need firmware v2.4.0 or later.
+
+### Known issue {#v2-4-0-known-issue}
+
+- On the STEP400, pulling out the USB cable while the Ethernet cable is connected can restart the board (the same as in earlier versions). See [STEP400](../hardware/step400.md#usb-unplug).
+
 ## v2.3.0 {#v2-3-0}
 
 Released 2026-12-16. The OSC addresses and the format of the configuration file (`configVersion` 1.2) are the same as in v2.2.0, and the driver libraries v1.2.0 are still required. **What `/saveConfig` and `{` save, and how values out of range are answered, have changed: if you update from v2.2.0, read the [Migration guide](migration-guide.md#from-v2-2-0) first.**

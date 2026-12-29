@@ -6,6 +6,26 @@ title: ファームウェアの変更履歴
 
 このページでは、ファームウェアの各バージョンの変更点のうち、OSCクライアントを書く場合、設定ファイルを作る場合、ボードを使う場合、ファームウェアを自分でビルドする場合に関わるものを、話題ごとにまとめています。全文はリポジトリの[CHANGELOG](https://github.com/ponoor/step-series-universal-firmware/blob/main/CHANGELOG.md)に、各バージョンのリリースはGitHubの[Releases](https://github.com/ponoor/step-series-universal-firmware/releases)にあります。リリースにはArduinoスケッチのソースだけが付いていて、ビルド済みのバイナリファイルはありません。ファームウェアは自分でビルドしてください（[ファームウェアのコンパイル](compile-the-arduino-sketch.md)）。
 
+## v2.4.0 {#v2-4-0}
+
+2026-12-29公開。OSCのアドレスと設定ファイルの形式（`configVersion` 1.2）はv2.3.0と同じで、ドライバライブラリはv1.2.0のままです。ボードが、USBシリアルでOSCメッセージを受け取れるようになりました。**ファームウェアv2.3.0以前には、フレームを送らないでください。そのバイトが診断コマンドとして実行されます。先に、`T`か`G`の返信の`oscSerial`を確かめてください**（[USBシリアルでのOSC](../guides/osc-over-usb-serial.md#check)をご覧ください）。新しい機能を使わなければ、何も変わりません。
+
+### 追加 {#v2-4-0-added}
+
+- **USBシリアルでのOSC**: ボードは、USBシリアルポートで、OSCメッセージをSLIPフレーム（RFC 1055。メッセージの前後にEND）として受け取ります。診断の1文字コマンドと同じポートです。すべてのOSCコマンドが使え、ネットワークがなくても、`/setDestIp`の前でも使えます。[USBシリアルでのOSC](../guides/osc-over-usb-serial.md)をご覧ください。
+    - フレームの始まりは、END（`0xC0`）の次が`/`のところだけです。バンドルは受け付けません。512バイトを超えるメッセージや、エスケープシーケンスの誤りには、`/error/osc OscSyntaxError`を返します。1sの間、1バイトも届かなかったフレームは、破棄します。
+    - フレームへの返信はUSBシリアルにだけ、UDPへの返信はUDPにだけ返ります。通知とアラームは、最後のフレームから3sの間、USBシリアルにも送られます。
+    - USBシリアルからの[`/setDestIp`](../reference/system-settings.md#setdestip)は、何も変更せず、`/error/command CommandIgnored 255`を返します。
+    - ボードは、読まないホストを待ちません。フレームは破棄されます（`p`の`serialDropped`）。
+    - **USBシリアルで動かしたモータは、有効なフレームが1s届かないとき、またはホストがポートを閉じたとき（DTR）に、`/softStop`と同じ処理で止まります。** 動かし続けるには、たとえば`/getVersion`を約250msごとに送ってください。`{`や`F`が残りの入力を待っている間も同じです。カードへの保存ではモータは止まらず、保存のあとに1sの計測がやり直しになります。最後にUDPで動かしたモータは止まりません。USBシリアルにフレームがなければ、何も変わりません。
+- USBシリアルの`G`と`T`: `board`の`oscSerial`（整数、`1`）が、ボードがこれらのフレームを受け付けることを示します。このインターフェースのレベルなので、等しいかどうかではなく、`oscSerial >= 1`で判定してください。`oscSerial`のないボードには、フレームを送らないでください。
+- USBシリアルの`p`: `serialReceive`、`serialSend`、`serialDropped`が加わりました。[USBシリアルポートによる診断](usb-serial-diagnosis.md#commands)をご覧ください。
+- [ブラウザ設定ツール](../connections/browser-config-tool.md)v2.3.0は、この機能を**Test run**タブと**Commands**タブで使います。この2つには、ファームウェアv2.4.0以降が必要です。
+
+### 既知の問題 {#v2-4-0-known-issue}
+
+- STEP400では、LANをつないだままUSBケーブルを抜くと、ボードが再起動することがあります（以前のバージョンと同じです）。[STEP400](../hardware/step400.md#usb-unplug)をご覧ください。
+
 ## v2.3.0 {#v2-3-0}
 
 2026-12-16公開。OSCのアドレスと設定ファイルの形式（`configVersion` 1.2）はv2.2.0と同じで、ドライバライブラリv1.2.0も引き続き必要です。**`/saveConfig`と`{`が保存するもの、範囲外の値への応じ方が変わりました。v2.2.0から更新するときは、先に[移行ガイド](migration-guide.md#from-v2-2-0)をお読みください。**

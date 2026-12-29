@@ -16,7 +16,7 @@ When you report a problem, these help: the board (STEP400 / STEP800), the firmwa
 |---|---|
 | Documentation | [日本語](https://ponoor.com/docs/step-series/) / [English](https://ponoor.com/docs/step-series/en/) (built from [`docs/`](docs/) in this repository) |
 | Firmware | [ponoor/step-series-universal-firmware](https://github.com/ponoor/step-series-universal-firmware) ([Releases](https://github.com/ponoor/step-series-universal-firmware/releases)) |
-| Browser configuration tool | [ponoor.com/tools/step-config/](https://ponoor.com/tools/step-config/) (source: [`configGenerator/browser-config-tool/`](configGenerator/browser-config-tool/)) |
+| Browser configuration tool (settings, test run, OSC commands) | [ponoor.com/tools/step-config/](https://ponoor.com/tools/step-config/) (source: [`step-config/`](step-config/)) |
 | Example configuration files | [`configGenerator/step400-configs/`](configGenerator/step400-configs/), [`configGenerator/step800-configs/`](configGenerator/step800-configs/) |
 | Python library | [ponoor/python-step-series](https://github.com/ponoor/python-step-series) |
 | Older firmware (before the unified firmware) | [ponoor/STEP400](https://github.com/ponoor/STEP400), [ponoor/STEP800](https://github.com/ponoor/STEP800) |
@@ -29,7 +29,7 @@ The repository started as the place for the forum and the configuration files. I
 |---|---|---|
 | [`docs/`](docs/) | The pages of the documentation site (Markdown, Japanese in `docs/ja/`, English in `docs/en/`), images and PDFs. See [`docs/README.md`](docs/README.md) | Yes, except the generated blocks |
 | [`spec/`](spec/) | The OSC command specification (`osc-commands.yaml`, checked against `osc-commands.schema.json`), the categories and safety classes of the commands for tools that list them (`command_categories.yaml`), and the Japanese glossary. **The single source** for the OSC reference pages and the Python library's command classes | Yes |
-| [`configGenerator/`](configGenerator/) | Configuration templates, example `config.txt` files per motor, the generator script, and the browser configuration tool. See [`configGenerator/README.md`](configGenerator/README.md) | Yes |
+| [`configGenerator/`](configGenerator/) | Configuration templates, example `config.txt` files per motor, and the generator script. See [`configGenerator/README.md`](configGenerator/README.md) | Yes |
 | [`tools/`](tools/) | Scripts: page generation, checks, site build and upload, Python library generation (list below) | Yes |
 | [`tests/`](tests/) | Tests of the generated pages, links, redirects and tools (`pytest`) | Yes |
 | [`mkdocs.yml`](mkdocs.yml) | Site configuration (MkDocs + Material, navigation, languages) | Yes |

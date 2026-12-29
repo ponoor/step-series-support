@@ -74,6 +74,7 @@ The version of the driver library must match the version of the firmware:
 
 | Firmware | Ponoor L6470 / PowerSTEP01 Library |
 | --- | --- |
+| 2.4.0 | 1.2.0 |
 | 2.3.0 | 1.2.0 |
 | 2.2.0 | 1.2.0 |
 | 2.1.0 and earlier | 1.1.x |
