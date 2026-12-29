@@ -1,6 +1,6 @@
 # STEP Series: full text
 
-The specification of the OSC commands, the messages sent by the board and the configuration items of the STEP400 / STEP800 firmware v2.3.0, followed by the full text of the functional guides. It is generated from spec/osc-commands.yaml and from the English pages of the documentation, which is at https://ponoor.com/docs/step-series/en/. llms.txt is the table of contents of the site.
+The specification of the OSC commands, the messages sent by the board and the configuration items of the STEP400 / STEP800 firmware v2.4.0, followed by the full text of the functional guides. It is generated from spec/osc-commands.yaml and from the English pages of the documentation, which is at https://ponoor.com/docs/step-series/en/. llms.txt is the table of contents of the site.
 
 ## OSC commands
 
@@ -21,6 +21,8 @@ Until the board receives `/setDestIp`, it sends nothing to the destination (exce
 
 To resolve the MAC address, the board sends one byte of UDP to port 9 (discard) of the broadcast address and one byte to port 9 (discard) of the destination; a Mac answers with ICMP port unreachable, which has no effect on the board. To check that the board is alive, use a command with a reply such as `/getVersion`, not `/setDestIp`.
 
+Sent as an OSC frame over USB serial (v2.4.0 or later), `/setDestIp` changes nothing and is answered with `/error/command CommandIgnored 255`: the replies of USB serial go to USB serial and need no destination.
+
 Replies and notifications (see Messages from the board):
 
 - `/destIp (int)destIp[0] (int)destIp[1] (int)destIp[2] (int)destIp[3] (int)isNewDestIp`
@@ -32,6 +34,7 @@ Changes:
 - v2.2.0: A `/setDestIp` from a different device with the same IP address (another PC or network adapter), sent 1.5 s or more after the last packet from the old one, now makes the board send to the new device. Before, the board kept sending to the old MAC address until it was restarted.
 - v2.2.0: A send to a destination that has never answered ARP (for example a wrong destination address) blocks the processing for about 41 ms (1.6 s or more before). It no longer happens for every message: the sends to that destination are paused for 1 s: the messages in that time are dropped, not sent later. A packet received from that destination resumes the sends at once. The broadcast `/booted` is not affected.
 - v2.3.0: The address set by `/setDestIp` is no longer saved by `/saveConfig`.
+- v2.4.0: Sent over USB serial as an OSC frame, `/setDestIp` changes nothing and is answered with `/error/command CommandIgnored 255`.
 
 #### /getVersion
 
