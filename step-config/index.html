@@ -21,6 +21,7 @@
   --applied-line: var(--cds-support-info);
 }
 [hidden]{display:none !important}
+.no-show{visibility:hidden !important}       /* what comes and goes while the motors work: keepPlace() */
 body{background:var(--cds-background);color:var(--cds-text-primary);font-size:.875rem;line-height:1.43}
 #app{max-width:1600px;margin:0 auto;padding:1rem}
 .mono,input[type].mono{font-family:var(--mono);font-variant-ligatures:none}
@@ -114,7 +115,9 @@ details[open] > .cds--accordion__heading .cds--accordion__arrow{transform:rotate
 .tgl input:not(:checked) + * .tgl-on,.tgl input:checked + * .tgl-off{display:none}
 .tgl .cds--toggle__text{min-width:1.75rem}
 
-/* ── The ? buttons ── */
+/* ── The ? buttons, and the lock at a control that cannot be used now ── */
+.tip.lock{margin:0}
+.lockable :disabled{pointer-events:none}
 .tip{width:1.5rem;height:1.5rem;padding:4px;margin-left:.125rem;border:0;background:none;cursor:pointer;vertical-align:middle;flex-shrink:0}
 .tip svg{display:block;fill:var(--cds-icon-secondary)}
 .tip:hover svg,.tip[aria-expanded=true] svg{fill:var(--cds-icon-primary)}
@@ -172,10 +175,7 @@ html:has(#stop-bar:not([hidden])){scroll-padding-top:calc(var(--header-height,4r
 #stop-bar{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem}
 #btn-estop{font-weight:600}
 
-.run-top{display:flex;flex-wrap:wrap;gap:1rem 2rem;align-items:flex-start;justify-content:space-between;margin:1rem 0;padding:1rem;border:1px solid var(--cds-border-subtle);border-left:3px solid var(--cds-support-warning)}
-.run-limits{display:flex;flex-wrap:wrap;gap:.5rem 1.5rem;align-items:flex-start}
-.run-limits h2{flex-basis:100%}
-.run-session{display:flex;align-items:center;gap:.5rem;max-width:26rem;color:var(--cds-text-secondary)}
+.run-session{display:flex;align-items:center;justify-content:space-between;gap:.5rem 1rem;min-height:3.75rem;margin:1rem 0;padding:.5rem 1rem;border:1px solid var(--cds-border-subtle);border-left:3px solid var(--cds-support-warning);color:var(--cds-text-secondary)}
 .run-main{display:grid;grid-template-columns:18rem minmax(0,1fr);gap:1.5rem;align-items:start}
 
 /* Carbon's fields and buttons, in a row whose boxes stand on one line */
@@ -193,11 +193,18 @@ html:has(#stop-bar:not([hidden])){scroll-padding-top:calc(var(--header-height,4r
 .mot-state{display:flex;flex-wrap:wrap}
 .mot-state .cds--tag{margin:0 .25rem 0 0}
 
-#run-refused{position:sticky;top:var(--header-height,4rem);z-index:4}
-#run-title{margin-bottom:.5rem}
+/* Over the panel, not in it: nothing moves when it comes or goes */
+#run-refused-place{position:sticky;top:var(--header-height,4rem);z-index:4;height:0}
+#run-refused{position:absolute;inset:0 0 auto}
+.run-head{display:flex;flex-wrap:wrap;align-items:center;gap:0 1rem;min-height:2.5rem;margin-bottom:.5rem}
 .run-status{display:grid;grid-template-columns:repeat(auto-fill,minmax(12rem,1fr));gap:.75rem 1.5rem;padding:1rem;background:var(--cds-layer)}
 .run-status dt{font-size:.75rem;line-height:1rem}
 .run-status dd{font-weight:600;font-variant-numeric:tabular-nums}
+.run-status dd{min-height:1.25rem}
+.run-status [data-status=alarms]{display:grid;grid-column:1/-1;grid-template-columns:auto minmax(0,1fr);align-items:center;column-gap:1rem}
+.run-status [data-status=alarms] dt{grid-column:1/-1}
+.run-status [data-status=alarms] dd{max-height:2.5rem;overflow:auto}
+.run-status [data-status=profile]{grid-column:span 2}
 .run-status .is-alarm{color:var(--cds-text-error)}
 .is-alarm::before{content:'⚠ '}
 #run-move-title{margin:1.5rem 0 0}
@@ -222,6 +229,7 @@ p.run-note{padding:.75rem 0}
 .log-bar .cds--select-input__wrapper{width:auto}
 .log-bar .cds--select-input{width:auto}
 .log-list{height:14rem;margin-top:.5rem;overflow:auto;padding:.5rem 1rem;background:var(--cds-layer);font-size:.75rem;line-height:1.25rem}
+.log-hidden{display:flex;align-items:center;gap:.5rem;padding:.25rem 1rem;color:var(--cds-text-secondary)}
 .log-row{display:flex;gap:1ch;white-space:pre}
 .log-dir{width:2ch;text-align:center}
 .log-error{color:var(--cds-text-error);font-weight:600}
@@ -235,21 +243,28 @@ p.run-note{padding:.75rem 0}
 .run-val .fld-ctl .cds--text-input{flex:1;min-width:0;width:auto;padding-inline:.5rem .25rem}
 .run-val [aria-invalid=true]{outline:2px solid var(--cds-support-error);outline-offset:-2px}
 .run-val .fld-undo{visibility:visible;flex-shrink:0;background:var(--cds-background)}
-.val-note{display:flex;flex-wrap:wrap;gap:0 .375rem;padding:.125rem 0 0 3px;color:var(--cds-text-secondary)}
-.val-note span:empty{display:none}
+.val-note{padding:.125rem 0 0 3px;color:var(--cds-text-secondary)}
+.val-line{display:flex;align-items:center;gap:.375rem;height:1rem;white-space:nowrap}
+.val-line + .val-line{height:1.5rem;justify-content:space-between}
+.val-reflect{height:1.5rem;padding:0 .25rem;border:0;background:none;color:var(--cds-link-primary);font:inherit;cursor:pointer}
+.val-reflect:hover{background:var(--cds-layer-hover)}
+.val-reflect:focus-visible{outline:2px solid var(--cds-focus);outline-offset:-1px}
 .val-tag{padding:0 .25rem;background:var(--ponoor-yellow);color:var(--ponoor-black)}
 .is-applied .fld-ctl{background:var(--applied-bg);border-left-color:var(--applied-line)}
 .is-applied .fld-ctl .cds--text-input{background-color:var(--applied-bg)}
 .is-applied .val-tag,.val-tag.is-applied{background:var(--applied-bg);color:var(--cds-text-primary);outline:1px solid var(--applied-line);outline-offset:-1px}
 #drive-mode,#brake-box{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;padding:.25rem 0}
-#mode-now{font-weight:600}
-.run-limits p{flex-basis:100%;padding:0}
+#mode-now{min-width:6.5rem;font-weight:600}
+#btn-mode{min-width:13rem}
+#mode-saved{display:inline-block;min-width:9.5rem}
+.lockable{display:flex;align-items:center}
 
 .curve{margin-top:.5rem;padding:1rem;background:var(--cds-layer)}
 .curve-kind{display:flex;flex-wrap:wrap;align-items:center;gap:.25rem 1.25rem;padding:0;border:0}
 .curve-kind label{display:flex;align-items:center;gap:.375rem;min-height:1.5rem;cursor:pointer}
 .curve-kind input{accent-color:var(--cds-button-primary);width:1rem;height:1rem;margin:0}
-.curve svg{display:block;width:100%;max-width:52rem;height:auto;margin:.5rem 0}
+.curve-svg{max-width:52rem;aspect-ratio:640/220;margin:.5rem 0}
+.curve svg{display:block;width:100%;height:auto}
 .curve text{fill:var(--cds-text-secondary);font-size:11px}
 .cv-grid{stroke:var(--cds-border-subtle)}
 .cv-tick{stroke:var(--cds-border-strong)}
@@ -257,7 +272,7 @@ p.run-note{padding:.75rem 0}
 .cv-line,.cv-stop{fill:none;stroke:var(--ponoor-brown);stroke-width:2}
 .cv-stop{stroke-dasharray:2 4}
 .cv-target{stroke:var(--ponoor-black);stroke-dasharray:6 4}
-.curve-numbers{display:flex;flex-wrap:wrap;gap:.5rem 1.5rem}
+.curve-numbers{display:grid;grid-template-columns:repeat(auto-fill,minmax(11rem,1fr));gap:.5rem 1.5rem}
 .curve-numbers dt{font-size:.75rem;line-height:1rem}
 .curve-numbers dd{font-weight:600;font-variant-numeric:tabular-nums}
 /* The Commands tab: the list at the left, the page of a command at the right. */
@@ -331,6 +346,7 @@ p.run-note{padding:.75rem 0}
   <symbol id="i-warning" viewBox="0 0 20 20"><path d="M10,1c-5,0-9,4-9,9s4,9,9,9s9-4,9-9S15,1,10,1z M9.2,5h1.5v7H9.2V5z M10,16c-0.6,0-1-0.4-1-1s0.4-1,1-1 s1,0.4,1,1S10.6,16,10,16z"/></symbol>
   <symbol id="i-info" viewBox="0 0 32 32"><path d="M16,2A14,14,0,1,0,30,16,14,14,0,0,0,16,2Zm0,6a1.5,1.5,0,1,1-1.5,1.5A1.5,1.5,0,0,1,16,8Zm4,16.125H12v-2.25h2.875v-5.75H13v-2.25h4.125v8H20Z"/></symbol>
   <symbol id="i-close" viewBox="0 0 32 32"><path d="M17.4141 16 24 9.4141 22.5859 8 16 14.5859 9.4143 8 8 9.4141 14.5859 16 8 22.5859 9.4143 24 16 17.4141 22.5859 24 24 22.5859 17.4141 16z"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 32 32"><path d="M24,14H22V8A6,6,0,0,0,10,8v6H8a2,2,0,0,0-2,2V28a2,2,0,0,0,2,2H24a2,2,0,0,0,2-2V16A2,2,0,0,0,24,14ZM12,8a4,4,0,0,1,8,0v6H12ZM24,28H8V16H24Z"/></symbol>
   <symbol id="i-reset" viewBox="0 0 32 32"><path d="M18,28A12,12,0,1,0,6,16v6.2L2.4,18.6,1,20l6,6,6-6-1.4-1.4L8,22.2V16H8A10,10,0,1,1,18,26Z"/></symbol>
 </svg>
 
@@ -575,6 +591,8 @@ const TEXTS = {
     'gate.none': 'Connect a board',
     'gate.checking': 'Firmware version not read',
     'gate.unsupported': 'Firmware does not support test run',
+    'gate.oldFirmware': 'This board runs firmware v{version}. Test run and Commands need firmware v2.4.0 or later. Update the firmware to use them.',
+    'gate.update': 'Firmware update ↗',
     'gate.ready': 'Ready',
     'dialog.ok': 'OK',
     'dialog.cancel': 'Cancel',
@@ -599,10 +617,6 @@ const TEXTS = {
     'run.all': 'All',
     'run.allMotors': 'All motors',
     'run.alarm': 'Alarm',
-    'run.limits': 'Limits of this test run',
-    'run.limitSpeed': 'Max speed (step/s)',
-    'run.limitMove': 'Max distance of one move (steps)',
-    'run.limitTip': 'Nothing above these limits is sent. They are not saved, and go back to the defaults with the next connection.',
     'run.session': 'Test run on: the board stops these motors by itself if this page stops answering.',
     'run.sessionOff': 'Starts with the first motion command.',
     'run.endSession': 'End session',
@@ -672,15 +686,7 @@ const TEXTS = {
     'move.hardStopNote': 'stops at once, then holds',
     'move.softHiZNote': 'slows down, then switches off',
     'move.hardHiZNote': 'switches off at once',
-    'move.aboveLimit': '{v} is above the limit ({max})',
-    'move.badLimit': 'Set a valid limit first',
-    'move.unknown': 'Not read from the board yet',
-    'move.tooFar': 'Motor {n} would move {d} steps, above the limit ({max})',
-    'move.tooFast': 'Motor {n} moves at the max speed of its speed profile ({v} step/s), above the limit ({max})',
     'move.busy': 'Not sent: the last test run is still ending, or the board is saving.',
-
-    'run.overLimit': 'motor {n}: {v} step/s',
-    'run.limitWhy': 'Move and GoTo are refused: the max speed of the speed profile is above the limit ({which}).',
 
     'val.speed': 'Speed profile',
     'val.drive': 'Motor drive',
@@ -730,6 +736,7 @@ const TEXTS = {
     'val.noField': 'the Config tab has no such field',
     'val.noOption': '{v} cannot be selected there',
     'val.unknown': 'Not read from the board yet',
+    'val.locked': '{name}: why it cannot be changed now',
     'val.stopFirst': 'Stop the motor to change this',
     'val.hizFirst': 'Release the motor (HiZ) to change this.',
     'val.lowSpeedOpt': '0 while the low speed optimization is on',
@@ -751,7 +758,9 @@ const TEXTS = {
     'mode.toVoltage': 'Switch to voltage mode',
     'mode.toCurrent': 'Switch to current mode',
     'mode.release': 'Release motor (HiZ)',
-    'mode.saved': 'Saved: {mode}. To keep the new one, set "Current mode enable" in the Config tab (Driver Settings).',
+    'mode.name': 'Drive mode',
+    'mode.saved': 'Saved: {mode}',
+    'mode.savedTip': 'To keep the new one, set "Current mode enable" in the Config tab (Driver Settings).',
     'brake.release': 'Release brake',
     'brake.releaseNote': 'Energizes the motor, so that it holds its load, then releases the brake (/activate 1).',
 
@@ -773,12 +782,12 @@ const TEXTS = {
     'curve.timeAxis': 'Time (s)',
     'curve.alt': 'Speed over time. The numbers are below.',
 
-    'refused.title': '{command} was refused ({motors})',
-    'refused.report': 'The board reported an error ({motors})',
+    'refused.title': 'The board reported an error ({motors})',
+    'refused.command': 'Probably caused by {command}.',
     'err.BrakeEngaged': 'The brake is engaged. It has to be released first.',
     'err.InServoMode': 'The motor is in the servo mode. A stop command ends the servo mode.',
-    'err.CommandIgnored': 'Not possible in the current state of the motor. /move works only while the motor stands.',
-    'err.HomeSwActivating': 'The HOME switch is on, and the settings prohibit moving further in this direction.',
+    'err.CommandIgnored': 'The board ignored the command in the current state of the motor, the driver or the configuration.',
+    'err.HomeSwActivating': 'The HOME switch is on.',
     'err.LimitSwActivating': 'The LIMIT switch is on, and the settings prohibit moving further in this direction.',
     'err.MotorNotHiZ': 'The motor has to be switched off first (HiZ).',
     'err.MotorNotStopped': 'The motor has to be stopped first.',
@@ -787,6 +796,18 @@ const TEXTS = {
     'err.BrakeReleaseFailed': 'The brake was not released, because the driver stays off. Is the motor power on?',
     'err.BrakeEngagedOnHiZ': 'The driver switched itself off, so the brake was engaged. See the alarms.',
     'err.ServoModeCancelledOnHiZ': 'The driver switched itself off, so the servo mode ended. See the alarms.',
+    'err.GoUntilTimeout': 'The motor did not reach the switch in time.',
+    'err.ReleaseSwTimeout': 'The motor did not leave the switch in time.',
+    'ignored.move': 'Works only while the motor stands.',
+    'ignored.brakeOff': 'The brake of this motor is not enabled in the configuration.',
+    'ignored.brakeSetting': 'Works only while the motor is switched off (HiZ). To disable the brake, the brake also has to be engaged or free.',
+    'ignored.resetDriver': 'With the brake enabled, it works only while the brake is engaged or free.',
+    'ignored.homing': 'The homing of this motor is already going on.',
+    'ignored.driveMode': 'The driver did not take the new drive mode.',
+    'ignored.position': 'Do not use it while the motor turns or is in the servo mode.',
+    'ignored.elPos': 'Works only while the motor is switched off (HiZ).',
+    'homeSw.goUntil': 'This command starts only while the switch is off.',
+    'homeSw.prohibited': 'The settings prohibit moving further in this direction.',
 
     'cmd.search': 'Search commands',
     'cmd.list': 'Commands by category',
@@ -814,10 +835,8 @@ const TEXTS = {
     'cmd.allMotors': 'All ({id})',
     'cmd.badText': 'This text cannot be sent.',
     'cmd.send': 'Send',
-    'cmd.limits': 'Limits of the test run: {speed} step/s, {move} steps for one move. Change them in the Test run tab.',
     'cmd.otherBoard': 'Only for {boards}.',
     'cmd.notSent': 'Not sent. {why}',
-    'cmd.homingTooFast': 'The homing speed of motor {n} ({v} step/s) is above the limit ({max}).',
     'cmd.reply': 'Reply',
     'cmd.sent': 'Sent.',
     'cmd.sentNote': 'The board runs with it, but it is not saved. To keep it: Read from Board and Save to SD, or /saveConfig.',
@@ -847,6 +866,8 @@ const TEXTS = {
     'log.title': 'Log',
     'log.hideReports': 'Hide reports',
     'log.hideTip': 'Hides what the board sends by itself, such as position reports. Alarms and errors are always shown. The heartbeat and the polling of this page are never in the log.',
+    'log.hidden': 'Reports are hidden in this log.',
+    'log.show': 'Show reports',
     'log.copyAs': 'Copy as',
     'log.copy': 'Copy',
     'log.copied': 'Copied',
@@ -1176,7 +1197,7 @@ function confirmDialog(text, { ok = t('dialog.ok'), cancel = t('dialog.cancel'),
 
 // ===== js/components/log-view.js =====
 // A list of the messages in a MsgLog, with a filter, Clear and Copy. Any tab can have one:
-//   new LogView(element, msgLog)
+//   new LogView(element, msgLog, { hideReports: false })
 // Every view shows the same record; the filter is of the view.
 
 const LOG_ALARMS = ['/overCurrent', '/stall', '/uvlo', '/thermalStatus'];      // reports that are never hidden
@@ -1222,9 +1243,12 @@ async function copyText(text) {
   try { return document.execCommand('copy'); } finally { el.remove(); }
 }
 
+// A command that switches a report on or off that the filter hides.
+const switchesReports = address => { const c = COMMAND.get(address); return c?.safety === 'report' && !!c.notifies?.some(a => !a.startsWith('/error/') && !LOG_ALARMS.includes(a)); };
+
 class LogView {
   static n = 0;
-  constructor(el, log) {
+  constructor(el, log, { hideReports = true } = {}) {
     this.log = log;
     this.rows = new Map();                 // id of the entry -> its row
     const id = 'log' + ++LogView.n;
@@ -1237,11 +1261,14 @@ class LogView {
       </select>${iconHtml('chevron-down', 'cds--select__arrow')}</span>
       <button type="button" class="log-copy ${btnClass('tertiary', 'sm')}">${t('log.copy')}</button>
       <button type="button" class="log-clear ${btnClass('ghost', 'sm')}">${t('log.clear')}</button></div>
-      <div class="log-list mono" role="log" aria-live="off" aria-label="${t('log.title')}" tabindex="0"></div>`;
+      <div class="log-list mono" role="log" aria-live="off" aria-label="${t('log.title')}" tabindex="0"></div>
+      <p class="log-hidden" role="status" hidden>${t('log.hidden')} <button type="button" class="log-show ${btnClass('ghost', 'sm')}">${t('log.show')}</button></p>`;
     this.list = el.querySelector('.log-list');
     this.hide = el.querySelector('input');
-    this.hide.checked = true;
-    this.hide.addEventListener('change', () => this.render());
+    this.hide.checked = hideReports;
+    this.hidden = el.querySelector('.log-hidden');       // after a command that switches reports, while they are hidden
+    this.hide.addEventListener('change', () => { this.hidden.hidden = true; this.render(); });
+    el.querySelector('.log-show').addEventListener('click', () => { this.hide.click(); this.hide.focus(); });
     el.querySelector('.log-clear').addEventListener('click', () => log.clear());
     const copy = el.querySelector('.log-copy');
     copy.addEventListener('click', async () => {
@@ -1253,6 +1280,7 @@ class LogView {
       if (!entry) { this.render(); return; }
       if (dropped) { this.rows.get(dropped.id)?.remove(); this.rows.delete(dropped.id); }
       if (this.isShown(entry)) this.append(entry);
+      if (this.hide.checked && entry.dir === 'tx' && switchesReports(entry.address)) this.hidden.hidden = false;
     });
     this.render();
   }
@@ -1418,7 +1446,7 @@ async function runReadLoop() {
 //   unsupported  the last reply does not say that the board takes frames
 // The state is separate from `lastFw`, which every Read from Board clears for a moment.
 const OSC_MIN_FW = [2, 4];
-const gate = { state: 'none', numMotors: 0, product: '', hasLimit: false, hasBrake: null };        // hasBrake null: no `G` reply yet
+const gate = { state: 'none', numMotors: 0, product: '', hasLimit: false, hasBrake: null, firmware: null };        // hasBrake null: no `G` reply yet. firmware: [2, 3, 0], or null
 const gateListeners = new Set();
 function onGateChange(f) { gateListeners.add(f); return () => gateListeners.delete(f); }
 function setGate(state, numMotors = 0) {
@@ -1445,6 +1473,8 @@ function checkGate(line) {
   try { reply = JSON.parse(line); } catch (_) { return; }
   const board = reply?.board;
   if (!board || typeof board !== 'object') return;
+  const fw = board.firmwareVersion;
+  gate.firmware = Array.isArray(fw) && fw.length >= 2 && fw.every(Number.isInteger) ? fw : null;
   if (!hasOscEntry(board)) { setGate('unsupported'); return; }
   gate.product = String(board.product ?? '');
   if (reply.driverSettings) {            // a `G` reply has only the keys of the parts the board has
@@ -3221,7 +3251,7 @@ function renderStopBar() {
   const bar = document.getElementById('stop-bar');
   if (!bar.childElementCount) {
     bar.innerHTML =
-      `<span id="running-tag" class="cds--tag tag-warn" role="status" hidden>${t('stop.running')}</span>` +
+      `<span id="running-tag" class="cds--tag tag-warn no-show" role="status">${t('stop.running')}</span>` +
       `<button type="button" id="btn-estop" class="${btnClass('danger')}" title="${escAttr(t('stop.estopTip'))}">${t('stop.estop')}</button>` +
       `<button type="button" id="btn-soft-stop-all" class="${btnClass('tertiary', 'sm')}" title="${escAttr(t('stop.softTip'))}">${t('stop.softAll')}</button>` +
       `<button type="button" id="btn-hard-hiz-all" class="${btnClass('tertiary', 'sm')}" title="${escAttr(t('stop.hizTip'))}">${t('stop.hizAll')}</button>`;
@@ -3237,7 +3267,7 @@ function renderStopBar() {
 }
 function renderRunning() {
   const tag = document.getElementById('running-tag');
-  if (tag) tag.hidden = !motorsRunning();
+  if (tag) keepPlace(tag, motorsRunning());
 }
 
 function stopCommand(address, motorID) {
@@ -3397,7 +3427,7 @@ function speedAt(curve, t) {
 // Everything that moves a motor goes through startMotion().
 
 let runTarget = 1;                     // the motor of the panel, or ALL
-let limitsEdited = false, moveEdited = false;            // else they follow the step mode of the board
+let moveEdited = false;                // else the steps of Move follow the step mode of the board
 let refusal = null;                    // the notification on the screen: {command, error, ids, t}
 const lastCommand = new Map();         // motor ID -> {address, t}: the command that an /error/command belongs to
 
@@ -3407,16 +3437,11 @@ const [POSITION_MIN, POSITION_MAX] = oscArg('/goTo', 'position').range;
 const POSITIONS = POSITION_MAX - POSITION_MIN + 1;       // the position register is a ring
 const MOVE_MAX = 4194303;              // /move: the driver library cuts longer moves (its text in the spec; it has no range)
 
-// The default limits: the default maximum speed of the board, and one turn of a motor with 200 steps in the step
-// mode of the motors (the coarsest, if they differ): 25600 with 1/128, the default of the board.
-const DEFAULT_LIMIT_SPEED = oscArg('/setMaxSpeed', 'maxSpeed').default;
-const STEPS_PER_TURN = 200;
-function defaultLimitMove() {
+// The first value of Move: 1/8 turn of a motor with 200 steps in the step mode of the motors (the coarsest, if they differ).
+function firstMove() {
   const modes = Monitor.motors.map(m => m.stepMode).filter(Number.isInteger);
-  return STEPS_PER_TURN << (modes.length ? Math.min(...modes) : 0);
+  return (200 << (modes.length ? Math.min(...modes) : 0)) / 8;
 }
-// MAX_SPEED of the driver has steps of 15.26 step/s, so 650 is read back as 656 or so.
-const MAX_SPEED_LSB = 15.26;
 
 // ── The page ─────────────────────────────────────────────────────────────────
 const runField = (id, label, value, attrs = '') => `<div class="run-fld"><label for="${id}" class="cds--label">${label}</label>
@@ -3440,31 +3465,22 @@ const DIRECTIONS = () => [['1', t('move.cw')], ['0', t('move.ccw')]];
 
 function buildTestrun() {
   document.getElementById('testrun-body').innerHTML = `
-  <div class="run-top">
-    <section class="run-limits" aria-label="${t('run.limits')}">
-      <h2 class="cds--type-heading-02">${t('run.limits')}${tipHtml(t('run.limitTip'), t('run.limits'))}</h2>
-      ${runField('lim-speed', t('run.limitSpeed'), DEFAULT_LIMIT_SPEED)}
-      ${runField('lim-move', t('run.limitMove'), defaultLimitMove())}
-      <p id="lim-why" class="run-note" role="status" hidden></p>
-    </section>
-    <div class="run-session"><span id="run-session-text"></span>${runButton('btn-end-session', t('run.endSession'), 'ghost')}</div>
-  </div>
+  <div class="run-session"><span id="run-session-text"></span>${runButton('btn-end-session', t('run.endSession'), 'ghost')}</div>
   <div class="run-main">
     <div id="run-list" role="group" aria-label="${t('run.motors')}"></div>
     <div id="run-panel">
-      <div id="run-refused" class="note cds--inline-notification cds--inline-notification--low-contrast cds--inline-notification--error" role="alert" hidden>
+      <div id="run-refused-place"><div id="run-refused" class="note cds--inline-notification cds--inline-notification--low-contrast cds--inline-notification--error" role="alert" hidden>
         <div class="cds--inline-notification__details">
           <svg class="cds--inline-notification__icon" aria-hidden="true" width="20" height="20"><use href="#i-error"/></svg>
           <div class="cds--inline-notification__text-wrapper"><div class="cds--inline-notification__title"></div><div class="cds--inline-notification__subtitle"></div></div>
         </div>
         ${runButton('btn-refused-brake', t('brake.release'), 'tertiary', `title="${escAttr(t('brake.releaseNote'))}" hidden`)}
         <button type="button" class="cds--inline-notification__close-button" aria-label="Dismiss" title="Dismiss">${iconHtml('close', 'cds--inline-notification__close-icon')}</button>
-      </div>
-      <h2 class="cds--type-heading-03" id="run-title"></h2>
+      </div></div>
+      <div class="run-head"><h2 class="cds--type-heading-03" id="run-title"></h2>
+        <div id="brake-box">${runButton('btn-brake', t('brake.release'), 'tertiary')}<span class="run-note">${t('brake.releaseNote')}</span></div></div>
       <section aria-label="${t('run.status')}">
-        <dl class="run-status">${STATUS_FIELDS.map(([k, label]) => `<div data-status="${k}"><dt>${label()}</dt><dd id="st-${k}"></dd></div>`).join('')}</dl>
-        ${runButton('btn-clear-alarms', t('run.clear'), 'ghost', 'hidden')}
-        <div id="brake-box" hidden>${runButton('btn-brake', t('brake.release'), 'tertiary')}<span class="run-note">${t('brake.releaseNote')}</span></div>
+        <dl class="run-status">${STATUS_FIELDS.map(([k, label]) => `<div data-status="${k}"><dt>${label()}</dt><dd id="st-${k}"></dd>${k === 'alarms' ? runButton('btn-clear-alarms', t('run.clear'), 'ghost') : ''}</div>`).join('')}</dl>
       </section>
       <section aria-labelledby="run-move-title">
         <h2 class="cds--type-heading-02" id="run-move-title">${t('move.title')}</h2>
@@ -3506,7 +3522,6 @@ function buildTestrun() {
   for (const [c] of STOP_BUTTONS) on('btn-' + c, () => stopCommand('/' + c, runTarget));
   byId('run-list').addEventListener('click', e => { const row = e.target.closest('.mot-row'); if (row) selectMotor(+row.dataset.id); });
   for (const input of document.querySelectorAll('#testrun-body input[type=number]')) input.addEventListener('input', () => {
-    if (input.id.startsWith('lim-')) limitsEdited = true;
     if (input.id === 'move-steps') moveEdited = true;
     checkFields();
     drawCurve();
@@ -3524,12 +3539,11 @@ function renderTestrun() {
   renderGate(byId('testrun-gate'), byId('testrun-body'));
   if (gate.state !== 'ready') Jog.forget(ALL);
   if (gate.state === 'ready' && shownGate !== 'ready') {
-    limitsEdited = moveEdited = false;
+    moveEdited = false;
     lastCommand.clear();
     clearRefusal();
     byId('run-list').innerHTML = [...allMotors(), ALL].map(id => `<button type="button" class="mot-row" data-id="${id}">
       <span class="mot-name">${id === ALL ? t('run.all') : t('run.motor', { n: id })}</span><span class="mot-state"></span><span class="mot-pos mono"></span></button>`).join('');
-    byId('lim-speed').value = DEFAULT_LIMIT_SPEED;
     selectMotor(1);
   }
   shownGate = gate.state;
@@ -3554,6 +3568,8 @@ function selectMotor(id) {
 
 // ── State of the motors ──────────────────────────────────────────────────────
 function setText(el, text) { if (el.textContent !== text) el.textContent = text; }
+// Shows or hides what comes and goes while the motors work: its place stays, so that nothing else moves.
+function keepPlace(el, shown) { el.classList.toggle('no-show', !shown); }
 const num = v => v.toLocaleString('en-US');
 
 const THERMAL = [null, () => t('alarm.thermal1'), () => t('alarm.thermal2'), () => t('alarm.thermal3')];
@@ -3569,12 +3585,11 @@ function rowState(m) {                 // [text, colour of the tag]
   return m.status.hiz ? [t('state.hiz'), 'cds--tag--gray'] : [t('state.stopped'), 'cds--tag--green'];
 }
 
-// The limit of a move follows the step mode of the board until it is changed.
+// The value of Move follows the step mode of the board until it is changed.
 function followStepMode() {
-  const turn = defaultLimitMove();
-  if (limitsEdited || byId('lim-move').value === String(turn)) return;
-  byId('lim-move').value = turn;
-  if (!moveEdited) byId('move-steps').value = turn / 8;
+  const steps = String(firstMove());
+  if (moveEdited || byId('move-steps').value === steps) return;
+  byId('move-steps').value = steps;
   checkFields();
 }
 function updateTestrun() {
@@ -3591,7 +3606,6 @@ function updateTestrun() {
     setText(row.querySelector('.mot-pos'), known && m.position !== undefined ? num(m.position) : '—');
   }
   updateStatus();
-  updateLimitWhy();
   updateValues();
   drawCurve();
   setText(byId('run-session-text'), Session.active ? t('run.session') : Session.inUse ? t('stop.failedTitle') : t('run.sessionOff'));
@@ -3605,7 +3619,8 @@ function updateStatus() {
     const k = el.dataset.status;
     el.hidden = (all && k !== 'state' && k !== 'alarms') || (k === 'limit' && !gate.hasLimit) || (k === 'brake' && !gate.hasBrake);
   }
-  byId('brake-box').hidden = !(known && gate.hasBrake && m.brake === 0);
+  byId('brake-box').hidden = !gate.hasBrake;
+  keepPlace(byId('brake-box'), known && m.brake === 0);
   const show = (k, text) => setText(byId('st-' + k), text ?? '—');
   if (all) {
     const ms = Monitor.motors.filter((x, i) => Monitor.fresh(i + 1) && x.status);
@@ -3614,7 +3629,7 @@ function updateStatus() {
     const bad = Monitor.motors.flatMap((x, i) => ms.includes(x) && alarmsOf(x).length ? [t('run.motor', { n: i + 1 }) + ': ' + alarmsOf(x).join(', ')] : []);
     show('alarms', bad.join('; ') || t('run.none'));
     byId('st-alarms').classList.toggle('is-alarm', bad.length > 0);
-    byId('btn-clear-alarms').hidden = true;
+    keepPlace(byId('btn-clear-alarms'), false);
     return;
   }
   const alarms = known ? alarmsOf(m) : [];
@@ -3623,35 +3638,23 @@ function updateStatus() {
   show('speed', known && m.speed !== undefined ? m.speed.toFixed(1) + ' step/s' : null);
   show('alarms', known ? alarms.join(', ') || t('run.none') : null);
   byId('st-alarms').classList.toggle('is-alarm', alarms.length > 0);
-  byId('btn-clear-alarms').hidden = !(known && (m.ocd || m.stall));
+  keepPlace(byId('btn-clear-alarms'), known && (m.ocd || m.stall));
   show('home', known ? (m.status.home ? t('run.on') : t('run.off')) : null);
   show('limit', known && m.limit !== undefined ? (m.limit ? t('run.on') : t('run.off')) : null);
   show('brake', known ? BRAKE[m.brake]?.() : null);
   show('profile', known && m.profile ? t('run.profileValue', { max: Math.round(m.profile.maxSpeed), acc: Math.round(m.profile.acc), dec: Math.round(m.profile.dec) }) : null);
 }
 
-// ── Fields and limits ────────────────────────────────────────────────────────
+// ── Fields ───────────────────────────────────────────────────────────────────
 function setProblem(id, problem) {
   const el = byId(id);
   if (problem) el.setAttribute('aria-invalid', 'true'); else el.removeAttribute('aria-invalid');
   setText(byId(id + '-err'), problem);
   return !problem;
 }
-const limitProblem = { 'lim-speed': raw => numberProblem(raw, 1, SPEED_MAX, false), 'lim-move': raw => numberProblem(raw, 1, MOVE_MAX, true) };
-function limitOf(id) { const raw = byId(id).value; return limitProblem[id](raw) ? null : Number(raw); }
-
-function valueProblem(raw, max, int, limitId) {
-  const wrong = numberProblem(raw, 1, max, int);
-  if (wrong) return wrong;
-  const limit = limitOf(limitId);
-  return limit === null ? t('move.badLimit') : Number(raw) > limit ? t('move.aboveLimit', { v: raw.trim(), max: limit }) : '';
-}
 const FIELD_PROBLEM = {
-  'lim-speed': limitProblem['lim-speed'], 'lim-move': limitProblem['lim-move'],
-  'jog-speed': raw => valueProblem(raw, SPEED_MAX, false, 'lim-speed'),
-  'run-speed': raw => valueProblem(raw, SPEED_MAX, false, 'lim-speed'),
-  'move-steps': raw => valueProblem(raw, MOVE_MAX, true, 'lim-move'),
-  'goto-pos': raw => numberProblem(raw, POSITION_MIN, POSITION_MAX, true),
+  'jog-speed': raw => numberProblem(raw, 1, SPEED_MAX, false), 'run-speed': raw => numberProblem(raw, 1, SPEED_MAX, false),
+  'move-steps': raw => numberProblem(raw, 1, MOVE_MAX, true), 'goto-pos': raw => numberProblem(raw, POSITION_MIN, POSITION_MAX, true),
 };
 // The value of a field, or null: then the field says what is wrong, and nothing may be sent.
 function readField(id) {
@@ -3673,29 +3676,6 @@ function startMotion(address, types, ...args) {
     e => { slog(address + ': ' + e.message); return false; });
 }
 
-// /move and /goTo turn at the maximum speed of the speed profile of the motor.
-function profileProblem(ids = targets()) {
-  const max = limitOf('lim-speed');
-  if (max === null) return t('move.badLimit');
-  for (const n of ids) {
-    const profile = Monitor.motors[n - 1]?.profile;
-    if (!profile) return t('move.unknown');
-    if (profile.maxSpeed > max + MAX_SPEED_LSB) return t('move.tooFast', { n, v: Math.round(profile.maxSpeed), max });
-  }
-  return '';
-}
-
-// Why /move and /goTo are refused: said at the limit before one is tried.
-function updateLimitWhy() {
-  const max = limitOf('lim-speed'), over = [];
-  if (max !== null) for (const n of targets()) {
-    const v = Monitor.motors[n - 1]?.profile?.maxSpeed;
-    if (v > max + MAX_SPEED_LSB) over.push(t('run.overLimit', { n, v: Math.round(v) }));
-  }
-  setText(byId('lim-why'), over.length ? t('run.limitWhy', { which: over.join(', ') }) : '');
-  byId('lim-why').hidden = !over.length;
-}
-
 // Energizes the motors and releases their brakes. Nothing turns by itself, but a load can move them.
 async function releaseBrake(ids) {
   for (const id of ids) await sendOsc('/activate', 'ii', [id, 1]).catch(e => slog('/activate: ' + e.message));
@@ -3704,7 +3684,7 @@ async function releaseBrake(ids) {
 
 function moveBy(sign) {
   const steps = readField('move-steps');
-  if (steps !== null && setProblem('move-steps', profileProblem())) startMotion('/move', 'ii', sign * steps);
+  if (steps !== null) startMotion('/move', 'ii', sign * steps);
 }
 
 // The way from `from` to `to` on the ring of positions. dir: '1' = up, '0' = down, 'auto' = the shorter one.
@@ -3712,23 +3692,10 @@ function distance(from, to, dir) {
   const up = ((to - from) % POSITIONS + POSITIONS) % POSITIONS, down = (POSITIONS - up) % POSITIONS;
   return dir === '1' ? up : dir === '0' ? down : Math.min(up, down);
 }
-// Why a motion to a position is not sent, or ''. way(position of the motor now, its ID) -> the number of steps.
-function wayProblem(ids, way) {
-  const max = limitOf('lim-move'), wrong = max === null ? t('move.badLimit') : profileProblem(ids);
-  if (wrong) return wrong;
-  for (const n of ids) {
-    const m = Monitor.motors[n - 1];
-    if (!Monitor.fresh(n) || m.position === undefined) return t('move.unknown');
-    const d = way(m.position, n);
-    if (d > max) return t('move.tooFar', { n, d: num(d), max: num(max) });
-  }
-  return '';
-}
 function goTo() {
   const position = readField('goto-pos');
   if (position === null) return;
   const dir = byId('goto-dir').value;
-  if (!setProblem('goto-pos', wayProblem(targets(), from => distance(from, position, dir)))) return;
   if (dir === 'auto') startMotion('/goTo', 'ii', position); else startMotion('/goToDir', 'iii', +dir, position);
 }
 
@@ -3785,18 +3752,38 @@ window.addEventListener('hashchange', () => Jog.stop());
 document.addEventListener('visibilitychange', () => { if (document.hidden) Jog.stop(); });
 
 // ── Commands that the board refused ──────────────────────────────────────────
+// What the board says, for any command; then what it means for the command that probably caused it.
 const ERROR_TEXT = {
   BrakeEngaged: () => t('err.BrakeEngaged'), InServoMode: () => t('err.InServoMode'), CommandIgnored: () => t('err.CommandIgnored'),
   HomeSwActivating: () => t('err.HomeSwActivating'), LimitSwActivating: () => t('err.LimitSwActivating'), MotorNotHiZ: () => t('err.MotorNotHiZ'),
   MotorNotStopped: () => t('err.MotorNotStopped'), MotorIdNotMatch: () => t('err.MotorIdNotMatch'), ArgumentOutOfRange: () => t('err.ArgumentOutOfRange'),
   BrakeReleaseFailed: () => t('err.BrakeReleaseFailed'), BrakeEngagedOnHiZ: () => t('err.BrakeEngagedOnHiZ'), ServoModeCancelledOnHiZ: () => t('err.ServoModeCancelledOnHiZ'),
+  GoUntilTimeout: () => t('err.GoUntilTimeout'), ReleaseSwTimeout: () => t('err.ReleaseSwTimeout'),
 };
+// From `errors` and the descriptions of the specification and from oscListeners.cpp of the firmware.
+const ERROR_MORE = {
+  CommandIgnored: {
+    '/move': () => t('ignored.move'), '/activate': () => t('ignored.brakeOff'), '/free': () => t('ignored.brakeOff'),
+    '/enableElectromagnetBrake': () => t('ignored.brakeSetting'), '/resetMotorDriver': () => t('ignored.resetDriver'),
+    '/homing': () => t('ignored.homing'), '/setVoltageMode': () => t('ignored.driveMode'), '/setCurrentMode': () => t('ignored.driveMode'),
+    '/setPosition': () => t('ignored.position'), '/resetPos': () => t('ignored.position'), '/setElPos': () => t('ignored.elPos'),
+  },
+  HomeSwActivating: { '/goUntil': () => t('homeSw.goUntil'), '/goUntilRaw': () => t('homeSw.goUntil') },
+};
+const HOME_SW_STOPS = ['/run', '/runRaw', '/move', '/goTo', '/goToDir', '/goHome', '/goMark'];
+// command: its address, or null when it is not known.
+function errorText(error, command = null) {
+  const address = command?.replace('/combine', '');
+  const more = ERROR_MORE[error]?.[address]?.() ?? (error === 'HomeSwActivating' && HOME_SW_STOPS.includes(address) ? t('homeSw.prohibited') : '');
+  return [ERROR_TEXT[error]?.() ?? plainText(inLang(OSC_ERRORS[error])), more].filter(Boolean).join(' ');
+}
 const NOT_AN_ANSWER = ['BrakeReleaseFailed', 'BrakeEngagedOnHiZ', 'ServoModeCancelledOnHiZ', 'GoUntilTimeout', 'ReleaseSwTimeout'];
 
-// The board names the error and the motor, not the command: take the last one sent to that motor.
+// The board names the error and the motor, not the command: probably the last one sent to that motor, but no question.
 msgLog.onChange(e => {
-  if (e?.dir === 'tx' && !e.error && Number.isInteger(e.args[0]))
-    for (const id of motorIds(e.args[0])) lastCommand.set(id, { address: e.address, t: performance.now() });
+  if (e?.dir !== 'tx' || e.error || !Number.isInteger(e.args[0]) || COMMAND.get(e.address)?.safety === 'query') return;
+  for (const first of e.address.startsWith('/combine/') ? e.args.slice(0, 2) : [e.args[0]])
+    for (const id of motorIds(first)) lastCommand.set(id, { address: e.address, t: performance.now() });
 });
 onOsc(({ address, args: [error, id] }) => {
   if (address !== '/error/command') return;
@@ -3807,8 +3794,8 @@ onOsc(({ address, args: [error, id] }) => {
   const ids = [...refusal.ids].sort((a, b) => a - b);
   const motors = ids.map(n => t('run.motor', { n })).join(', ');
   const el = byId('run-refused');
-  setText(el.querySelector('.cds--inline-notification__title'), command ? t('refused.title', { command, motors }) : t('refused.report', { motors }));
-  setText(el.querySelector('.cds--inline-notification__subtitle'), `${ERROR_TEXT[error]?.() ?? ''} (${error})`.trim());
+  setText(el.querySelector('.cds--inline-notification__title'), t('refused.title', { motors }));
+  setText(el.querySelector('.cds--inline-notification__subtitle'), `${command ? t('refused.command', { command }) + ' ' : ''}${errorText(error, command)} (${error})`);
   byId('btn-refused-brake').hidden = error !== 'BrakeEngaged';
   el.hidden = false;
 });
@@ -3881,12 +3868,19 @@ const unitText = u => u === 'step/s/s' ? 'step/s²' : u;
 const labelOf = f => t('val.' + f.key);
 
 // ── The page ─────────────────────────────────────────────────────────────────
+// A lock beside a control that cannot be used now; its hint says why (see .lock in app.js). setLock() fills it.
+const lockHtml = (name, more = '') => `<button type="button" class="tip lock" title="" aria-label="${t('val.locked', { name })}" aria-expanded="false" ${more}>${iconHtml('lock')}</button>`;
+function setLock(lock, why) {
+  if (lock === openTip && (!why || byId('tip-box').textContent !== why)) closeTip();
+  if (lock !== openTip) lock.title = why;
+}
 const valueHtml = f => `<div class="run-val" data-val="${f.key}">
     <div class="val-label"><label for="rv-${f.key}">${labelOf(f)}</label>${tipHtml('-', labelOf(f))}</div>
-    <div class="fld-ctl"><input type="number" step="any" id="rv-${f.key}" class="cds--text-input cds--text-input--sm cds--layout--size-sm mono" aria-describedby="rv-${f.key}-note">
-      <button type="button" class="fld-undo" aria-label="${t('val.undo')}">${iconHtml('reset')}</button></div>
-    <div class="val-note" id="rv-${f.key}-note"><span class="val-tag" hidden></span><span class="val-ma"></span><span class="val-saved"></span><span class="val-why"></span><span class="fld-err" role="alert"></span></div>
-    <button type="button" class="val-reflect ${btnClass('ghost', 'sm')}" aria-label="${t('val.reflectName', { name: labelOf(f) })}" hidden>${t('val.reflect')}</button></div>`;
+    <div class="fld-ctl lockable"><input type="number" step="any" id="rv-${f.key}" class="cds--text-input cds--text-input--sm cds--layout--size-sm mono" aria-describedby="rv-${f.key}-note">
+      <button type="button" class="fld-undo" aria-label="${t('val.undo')}">${iconHtml('reset')}</button>${lockHtml(labelOf(f), 'hidden')}</div>
+    <div class="val-note" id="rv-${f.key}-note"><div class="val-line"><span class="val-tag" hidden></span><span class="val-ma"></span></div>
+      <div class="val-line"><span class="val-saved"></span><button type="button" class="val-reflect" aria-label="${t('val.reflectName', { name: labelOf(f) })}">${t('val.reflect')}</button></div>
+      <div class="fld-err" role="alert"></div></div></div>`;
 const valueSection = (name, inner) => `<section class="run-values" data-part="${name}" aria-labelledby="${name}-title">
   <div class="val-head"><h2 class="cds--type-heading-02" id="${name}-title">${t('val.' + name)}</h2><span class="cds--tag cds--tag--sm cds--tag--blue val-count" role="status" hidden></span>
     ${runButton('btn-reflect-' + name, t('val.reflectAll'), 'tertiary', 'hidden')}</div>${inner}</section>`;
@@ -3895,8 +3889,9 @@ const valueFields = part => `<div class="val-grid" data-fields="${part}">${RUN_V
 function valuesHtml() {
   return `<p id="val-one" class="run-note" hidden>${t('val.oneMotor')}</p><div id="run-values">` +
     valueSection('speed', valueFields('speed') + curveHtml()) +
-    valueSection('drive', `<div id="drive-mode"><span id="mode-now"></span><span class="val-tag is-applied" id="mode-applied" hidden>${t('val.applied')}</span>
-      ${runButton('btn-mode', '', 'tertiary')}${runButton('btn-mode-hiz', t('mode.release'), 'secondary')}<span class="run-note" id="mode-note"></span></div>` + valueFields('kval') + valueFields('tval')) + '</div>';
+    valueSection('drive', `<div id="drive-mode"><span id="mode-now"></span><span class="val-tag is-applied" id="mode-applied">${t('val.applied')}</span>
+      <span class="lockable">${runButton('btn-mode', '', 'tertiary')}${lockHtml(t('mode.name'))}</span>${runButton('btn-mode-hiz', t('mode.release'), 'secondary')}
+      <span class="run-note" id="mode-note"><span id="mode-saved"></span>${tipHtml(t('mode.savedTip'), t('mode.name'))}</span></div>` + valueFields('kval') + valueFields('tval')) + '</div>';
 }
 
 function wireValues() {
@@ -4017,7 +4012,8 @@ function updateValue(f, n) {
   if (input.value !== text && (raw === undefined || document.activeElement !== input)) input.value = text;
   const why = whyNot(f, n);
   input.disabled = !!why && !sending.has(key);
-  setText($('.val-why'), why);
+  setLock($('.lock'), why);
+  $('.lock').hidden = !input.disabled;
 
   const applied = state !== 'edited' && isApplied(f, n);
   el.classList.toggle('is-edited', state === 'edited');
@@ -4032,9 +4028,11 @@ function updateValue(f, n) {
   if (!$('.fld-err').dataset.keep) showValueProblem(f, raw === undefined ? '' : entryProblem(f, raw));
 
   const undo = $('.fld-undo');
-  undo.hidden = form === undefined || !!why || (formCode === board && state !== 'edited');
-  if (!undo.hidden) undo.title = t('val.undoTo', { v: form });
-  $('.val-reflect').hidden = !canReflect(f, n);
+  undo.hidden = input.disabled;                          // the lock is in its place
+  const canUndo = form !== undefined && !why && (formCode !== board || state === 'edited');
+  keepPlace(undo, canUndo);
+  if (canUndo) undo.title = t('val.undoTo', { v: form });
+  keepPlace($('.val-reflect'), canReflect(f, n));
 
   const [min, max] = rangeOf(f), tip = $('.tip');
   if (tip !== openTip) tip.title = t('val.tip', { what: t('val.' + f.key + 'Tip'), board: known ? withUnit(f, f.reg.show(board)) : '—',
@@ -4054,13 +4052,17 @@ function updateMode(n, mode) {
   if (isL6470Board()) return;
   const m = Monitor.motors[n - 1], known = Monitor.fresh(n) && m?.status, hiz = known && m.status.hiz;
   setText(byId('mode-now'), mode === undefined ? t('mode.unknown') : mode ? t('mode.current') : t('mode.voltage'));
-  byId('mode-applied').hidden = trackMode(n) !== 'applied';
+  keepPlace(byId('mode-applied'), trackMode(n) === 'applied');
   setText(byId('btn-mode'), mode ? t('mode.toVoltage') : t('mode.toCurrent'));
   byId('btn-mode').disabled = mode === undefined || !hiz || sending.has(`${n}/mode`);
-  byId('btn-mode-hiz').hidden = !known || hiz;
+  const lock = document.querySelector('#drive-mode .lock'), why = known && !hiz ? t('val.hizFirst') : '';
+  setLock(lock, why);
+  keepPlace(lock, !!why);
+  keepPlace(byId('btn-mode-hiz'), known && !hiz);
   const saved = configFields.value(MODE, n);
-  setText(byId('mode-note'), [known && !hiz ? t('val.hizFirst') : '',
-    mode !== undefined && saved !== undefined && saved !== mode ? t('mode.saved', { mode: saved ? t('mode.current') : t('mode.voltage') }) : ''].filter(Boolean).join(' '));
+  const differs = mode !== undefined && saved !== undefined && saved !== mode;
+  setText(byId('mode-saved'), t('mode.saved', { mode: saved ? t('mode.current') : t('mode.voltage') }));
+  keepPlace(byId('mode-note'), differs);
 }
 
 // ── To the board ─────────────────────────────────────────────────────────────
@@ -4088,7 +4090,7 @@ async function sendSetting(n, address, types, args, ask) {
     return 'not sent';
   } finally { off(); clearTimeout(timer); }
 }
-const applyProblem = error => error === 'not sent' ? t('val.notSent') : error === 'no answer' ? t('val.noAnswer') : t('val.refused', { why: ERROR_TEXT[error]?.() ?? error });
+const applyProblem = (error, address) => error === 'not sent' ? t('val.notSent') : error === 'no answer' ? t('val.noAnswer') : t('val.refused', { why: errorText(error, address) });
 
 async function commitValue(f, n) {
   const key = `${n}/${f.key}`, raw = typed.get(key);
@@ -4116,7 +4118,7 @@ async function commitValue(f, n) {
         ? await sendSetting(n, '/setMaxSpeed', 'if', [n, v], f.ask) : await sendSetting(n, f.command, 'ifff', [n, ...all], f.ask);
     } else error = await sendSetting(n, f.command, f.int ? 'ii' : 'if', [n, v], f.ask);
     if (gate.state !== 'ready') return;
-    if (error) { if (runTarget === n) showValueProblem(f, applyProblem(error), true); return; }
+    if (error) { if (runTarget === n) showValueProblem(f, applyProblem(error, f.command), true); return; }
     sentValues.set(key, v);
     configFields.noteSent(f.setting, n, v);
     if (typed.get(key) === raw) typed.delete(key);       // else something else was typed in the meantime
@@ -4145,7 +4147,7 @@ async function switchMode(n) {
   const error = await sendSetting(n, to ? '/setCurrentMode' : '/setVoltageMode', 'i', [n], '/getMicrostepMode');
   sending.delete(key);
   if (gate.state !== 'ready') return;
-  if (error) setStatus(applyProblem(error));
+  if (error) setStatus(applyProblem(error, to ? '/setCurrentMode' : '/setVoltageMode'));
   else {
     Monitor.currentMode[n - 1] = to;
     sentValues.set(key, to);
@@ -4205,7 +4207,6 @@ function chosenCurve(n) {
   const known = curveProfile(n);
   if (!known) return { why: t('curve.noProfile') };
   const id = { run: 'run-speed', move: 'move-steps', goto: 'goto-pos' }[kind], raw = byId(id).value;
-  // The limits of the test run do not count here: the curve shows also what would be refused.
   const problem = kind === 'run' ? numberProblem(raw, 0, SPEED_MAX, false) : kind === 'move' ? numberProblem(raw, 0, MOVE_MAX, true) : FIELD_PROBLEM[id](raw);
   if (problem) return { why: t('curve.noInput') };
   return curveOf(kind, n, known, Number(raw), byId('goto-dir').value);
@@ -4340,7 +4341,7 @@ function shortText(cmd) {
 
 // ===== js/command-send.js =====
 // Sending any command, for the Commands tab. The `safety` of a command (spec/command_categories.yaml) decides how:
-//   motion            the limits of the Test run tab are checked (there is no way around them), then sendMotion()
+//   motion            sendMotion()
 //   setting, report   sendOsc(), and the value is noted as "on the board, not saved". A large KVAL or TVAL asks first
 //   sd_write          as Save to SD: asks, stops the motors of the test run, and sends only when they stand
 //   reset             asks first
@@ -4366,11 +4367,9 @@ async function askAll(address) {
   catch (e) { slog(address + ': ' + e.message); return null; }
   finally { off(); clearTimeout(timer); }
 }
-// What the curve and the limits need. The Test run tab polls it, but only while it is shown.
+// What the curve needs. The Test run tab polls it, but only while it is shown.
 async function readMotors() {
-  const got = await Promise.all(['/getSpeedProfile', '/getMicrostepMode', '/getMinSpeed', '/getLowSpeedOptimizeThreshold', '/getPositionList'].map(askAll));
-  followStepMode();
-  return got.every(Boolean);
+  await Promise.all(['/getSpeedProfile', '/getMicrostepMode', '/getMinSpeed', '/getLowSpeedOptimizeThreshold', '/getPositionList'].map(askAll));
 }
 
 // ── Arguments ────────────────────────────────────────────────────────────────
@@ -4408,49 +4407,18 @@ function firstValue(cmd, arg) {
 }
 const isRawProfile = cmd => cmd.category === 'speed_profile' && cmd.address.endsWith('Raw') && cmd.safety === 'setting';
 
-// What is wrong with an entry (a text), or ''. The limits of the test run count for speeds and steps.
+// What is wrong with an entry (a text), or ''.
 function argProblem(cmd, arg, raw) {
   if (arg.type === 'bool' || isMotorArg(arg) || arg.values) return '';
   if (arg.type === 'string') return raw.includes('\0') ? t('cmd.badText') : '';
   const [min, max] = argRange(cmd, arg);
-  const wrong = numberProblem(raw, min ?? (arg.type === 'int' ? -(2 ** 31) : null), max ?? (arg.type === 'int' ? 2 ** 31 - 1 : null), arg.type === 'int');
-  if (wrong || cmd.safety !== 'motion') return wrong;
-  const id = arg.name === 'speed' ? 'lim-speed' : arg.name === 'step' ? 'lim-move' : null;
-  if (!id) return '';
-  const limit = limitOf(id), v = Math.abs(Number(raw)) * (arg.type === 'int' && id === 'lim-speed' ? SPEED_RAW_LSB : 1);
-  return limit === null ? t('move.badLimit') : v > limit ? t('move.aboveLimit', { v: arg.type === 'int' && id === 'lim-speed' ? `${raw.trim()} (${v.toFixed(1)} step/s)` : raw.trim(), max: limit }) : '';
+  return numberProblem(raw, min ?? (arg.type === 'int' ? -(2 ** 31) : null), max ?? (arg.type === 'int' ? 2 ** 31 - 1 : null), arg.type === 'int');
 }
 
 // The motors that a command is for.
 function commandMotors(cmd, args) {
   if (!cmd.args.length || !isMotorArg(cmd.args[0])) return allMotors();
   return [...new Set((isCombined(cmd) ? args.slice(0, 2) : args.slice(0, 1)).flatMap(motorIds))];
-}
-
-// ── Before a motion ──────────────────────────────────────────────────────────
-// Why it is not sent, or ''. The same rules as in the Test run tab: what turns at the speed of the speed profile, and how
-// far it goes, is known only with values of the board, so they are read once now.
-async function motionProblem(cmd, args, ids) {
-  const address = baseAddress(cmd), last = args.at(-1);
-  if (address === '/homing') {
-    const max = limitOf('lim-speed'), speeds = await askAll('/getHomingSpeed');
-    if (max === null) return t('move.badLimit');
-    if (!speeds) return t('move.unknown');
-    const n = ids.find(id => !(speeds[id]?.[1] <= max));
-    return n ? t('cmd.homingTooFast', { n, v: speeds[n]?.[1], max }) : '';
-  }
-  const shorter = to => from => distance(from, to, 'auto');
-  const way = {
-    '/move': () => () => 0,                             // checked in the field
-    '/goTo': () => shorter(last), '/goHome': () => shorter(0),
-    '/goToDir': () => from => distance(from, last, args.at(-2) ? '1' : '0'),
-    '/goMark': marks => (from, n) => distance(from, marks[n][1], 'auto'),
-    '/setTargetPosition': () => from => Math.abs(last - from),
-    '/setTargetPositionList': () => (from, n) => Math.abs(args[n - 1] - from),
-  }[address];
-  if (!way) return '';
-  const [known, marks] = await Promise.all([readMotors(), address === '/goMark' ? askAll('/getMark') : {}]);
-  return known && marks ? wayProblem(ids, way(marks)) : t('move.unknown');
 }
 
 // ── After a setting ──────────────────────────────────────────────────────────
@@ -4576,10 +4544,6 @@ async function sendCommand(cmd, types, args, view) {
   if (cmd.address === '/resetDevice') return askReboot(t('cmd.resetDevice'), () => sendOsc(cmd.address));
   if (cmd.address === '/resetMotorDriver' && !await confirmDialog(t('cmd.resetDriver'), { ok: t('cmd.resetOk'), danger: true })) return;
   const moves = cmd.safety === 'motion' && !(cmd.address === '/enableServoMode' && !args[1]);      // 0 stops the motor
-  if (moves) {
-    const problem = await motionProblem(cmd, args, ids);
-    if (problem) return view.problem(problem);
-  }
   if (!await mayRaise(cmd, args, ids)) return;
   if (cmd.confirm === 'brake' && !await mayRelease(ids)) return;
   if (gate.state !== 'ready' || isSaving || !view.stillThere()) return;
@@ -4600,7 +4564,7 @@ async function sendCommand(cmd, types, args, view) {
 // Without a connection everything can be read, filled in and copied; only Send is off.
 
 let shownCommand = null;               // the address in the URL (#commands/run -> /run), or null
-const DOCS = 'https://ponoor.com/docs/step-series/en/reference/';
+const DOCS_SITE = 'https://ponoor.com/docs/step-series/en/', DOCS = DOCS_SITE + 'reference/';
 const entries = new Map();             // '/run speed' -> what is in the field, kept while the page is open
 const reports = new Map();             // address of a message the board sent by itself -> {count, msg, time}
 let commandPage = null;                // {cmd, fields, reply, …}: the page on the screen
@@ -4625,7 +4589,7 @@ function buildCommands() {
   document.getElementById('commands-body').append(
     el('div', { id: 'cmd-nav' }, search, el('p', { id: 'cmd-none', class: 'run-note', role: 'status', hidden: true }, t('cmd.none')), nav),
     el('div', { id: 'cmd-main' }, el('div', { id: 'cmd-page' }), el('section', { id: 'cmd-log', 'aria-label': t('log.title') })));
-  new LogView(byId('cmd-log'), msgLog);
+  new LogView(byId('cmd-log'), msgLog, { hideReports: false });       // here one looks at what a report command does
   search.addEventListener('input', filterCommands);
   openCategory('motion');
 }
@@ -4657,8 +4621,7 @@ function filterCommands() {
 // ── The page of a command ────────────────────────────────────────────────────
 function renderCommands() {
   const gateEl = document.getElementById('commands-gate');
-  gateEl.textContent = t(GATE_TEXT[gate.state]);
-  gateEl.dataset.gate = gate.state;
+  renderGateLine(gateEl);
   if (!document.getElementById('cmd-page')) buildCommands();
   reports.clear();
   renderPage();                        // the ranges are those of the board
@@ -4714,7 +4677,7 @@ function renderPage() {
   showProblems();
   showReport();
   updateCommands();
-  if (CURVE_OF[cmd.address] || cmd.safety === 'motion') refreshPage();
+  refreshPage();
 }
 
 const TYPE_NAME = { int: () => t('cmd.int'), float: () => t('cmd.float'), bool: () => t('cmd.bool'), string: () => t('cmd.string') };
@@ -4834,10 +4797,11 @@ async function onSend() {
 
 // ── What came back ───────────────────────────────────────────────────────────
 const OSC_ERRORS = Object.fromEntries(['/error/osc', '/error/command', '/error/saveConfig'].flatMap(a => OSC_COMMANDS.messages[a].args[0].values.map(v => [v.value, v])));
-function messageNode(msg) {
+// command: the address of the one that was sent just before, for an answer to it.
+function messageNode(msg, command = null) {
   const spec = OSC_COMMANDS.messages[msg.address]?.args ?? [];
   if (msg.error) {
-    const [error, id] = msg.args, text = ERROR_TEXT[error]?.() ?? plainText(inLang(OSC_ERRORS[error]));
+    const [error, id] = msg.args, text = (command && msg.address === '/error/command' ? t('refused.command', { command }) + ' ' : '') + errorText(error, command);
     return el('p', { class: 'cmd-error' }, el('b', { class: 'mono' }, `${msg.address} ${msg.args.join(' ')}`), ` ${id === undefined || id === ALL ? '' : t('run.motor', { n: id }) + ': '}${text}`);
   }
   return el('div', { class: 'cmd-answer' }, el('b', { class: 'mono' }, msg.address), el('dl', {}, ...msg.args.map((v, i) => {
@@ -4849,7 +4813,7 @@ function messageNode(msg) {
 }
 // done: false while more may come, null before anything was sent.
 function showReply(messages, done) {
-  const { cmd } = commandPage, nodes = messages.map(messageNode), answered = REPLY_OF.has(cmd.address) || cmd.safety === 'sd_write';
+  const { cmd } = commandPage, nodes = messages.map(m => messageNode(m, cmd.address)), answered = REPLY_OF.has(cmd.address) || cmd.safety === 'sd_write';
   if (!messages.length && done !== null) {
     if (!answered) nodes.push(el('p', {}, t('cmd.sent') + (['setting', 'report'].includes(cmd.safety) && changedSettings(cmd, cmd.args.map(() => 0)).length ? ' ' + t('cmd.sentNote') : '')));
     else nodes.push(done ? el('p', { class: 'cmd-error' }, t('cmd.noAnswer')) : el('p', {}, t('cmd.waiting')));
@@ -4901,7 +4865,6 @@ function drawCommandCurve() {
   const n = Math.min(+fields[0].input.value, gate.numMotors || 1), n1 = +fields[0].input.value === ALL ? 1 : n;
   const known = gate.state === 'ready' ? curveProfile(n1, false) : null, value = fields.at(-1), raw = value.input.value;
   const [min, max] = argRange(cmd, value.arg);
-  // The limits of the test run do not count here: the curve shows also what would be refused.
   const wrong = numberProblem(raw, min, max, value.arg.type === 'int');
   const dir = cmd.address === '/goToDir' ? (fields[1].input.checked ? '1' : '0') : 'auto';
   const c = !known ? { why: gate.state === 'ready' ? t('cmd.curveUnknown') : t('cmd.curveNoBoard') } : wrong ? { why: t('cmd.curveNoInput') }
@@ -4913,19 +4876,19 @@ function drawCommandCurve() {
   renderCurve('cc', c);
 }
 
-// Reads once what the curve and the limits need: when the page of a motion is opened, and when its motor has stopped.
+// Reads once what the curve needs: when the page of a motion is opened, and when its motor has stopped.
 async function refreshPage() {
-  if (gate.state !== 'ready' || isSaving || byId('pane-commands').hidden) return;
+  if (!CURVE_OF[commandPage.cmd?.address] || gate.state !== 'ready' || isSaving || byId('pane-commands').hidden) return;
   const page = commandPage;
   await readMotors();
-  if (page === commandPage && page.cmd) { showProblems(); updateCommands(); }
+  if (page === commandPage && page.cmd) updateCommands();
 }
 
 function updateCommands() {
   if (!commandPage?.cmd || byId('pane-commands').hidden) return;
   const { cmd, busy } = commandPage, why = whyNotSent(cmd);
   byId('cmd-send').disabled = !!why || busy;
-  setText(byId('cmd-why'), why || (cmd.safety === 'motion' ? t('cmd.limits', { speed: limitOf('lim-speed') ?? '—', move: limitOf('lim-move') ?? '—' }) : ''));
+  setText(byId('cmd-why'), why);
   const moving = Monitor.motors.some(m => m.status?.motion);
   if (commandPage.moving && !moving) refreshPage();      // the position is another one now
   commandPage.moving = moving;
@@ -4984,10 +4947,9 @@ function closeTip() {
   document.getElementById('tip-box').hidden = true;
   openTip = null;
 }
-function toggleTip(btn) {
-  const again = btn === openTip;
+function showTip(btn) {
+  if (btn === openTip) return;
   closeTip();
-  if (again) return;
   const box = document.getElementById('tip-box');
   box.textContent = btn.title;
   btn.removeAttribute('title');            // not twice on the screen
@@ -4998,9 +4960,17 @@ function toggleTip(btn) {
   box.style.left = Math.max(8, Math.min(b.left - 16, document.documentElement.clientWidth - w - 8)) + 'px';
   box.style.top = (b.bottom + 6 + h > window.innerHeight ? Math.max(8, b.top - h - 6) : b.bottom + 6) + 'px';
 }
+function toggleTip(btn) { if (btn === openTip) closeTip(); else showTip(btn); }
 document.addEventListener('click', e => {
   const btn = e.target.closest('.tip');
-  if (btn) toggleTip(btn); else closeTip();
+  if (btn?.matches('.lock')) showTip(btn); else if (btn) toggleTip(btn); else closeTip();
+});
+// The lock of a control that cannot be used now says why as soon as it has the focus, or the mouse is on it or on the control.
+// The control itself gets no events while it is disabled, so the box around both (class lockable) takes them.
+document.addEventListener('focusin', e => { if (e.target.matches('.lock')) showTip(e.target); });
+document.addEventListener('mouseover', e => {
+  const lock = e.target.closest?.('.lockable')?.querySelector('.lock:not([hidden], .no-show)');
+  if (lock) showTip(lock); else if (openTip?.matches('.lock') && openTip !== document.activeElement) closeTip();
 });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeTip(); });
 document.addEventListener('focusout', e => { if (e.target === openTip) closeTip(); });
@@ -5037,9 +5007,17 @@ function showRoute() {
 // The state of the test run on this connection, for the tabs that need it. When the gate is not open,
 // `body` is inert: nothing in it can be clicked, typed into or reached with the keyboard.
 const GATE_TEXT = { none: 'gate.none', checking: 'gate.checking', unsupported: 'gate.unsupported', ready: 'gate.ready' };
+function renderGateLine(el) {
+  el.dataset.gate = gate.state;
+  const old = gate.state === 'unsupported' && gate.firmware && !fwAtLeast(gate.firmware, ...OSC_MIN_FW);
+  el.textContent = old ? t('gate.oldFirmware', { version: gate.firmware.join('.') }) + ' ' : t(GATE_TEXT[gate.state]);
+  if (!old) return;
+  const link = document.createElement('a');
+  Object.assign(link, { href: DOCS_SITE + 'maintenance/firmware-update/', target: '_blank', rel: 'noopener', textContent: t('gate.update') });
+  el.append(link);
+}
 function renderGate(statusEl, bodyEl) {
-  statusEl.textContent = t(GATE_TEXT[gate.state]);
-  statusEl.dataset.gate = gate.state;
+  renderGateLine(statusEl);
   bodyEl.inert = gate.state !== 'ready';
 }
 

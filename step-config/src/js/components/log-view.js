@@ -1,5 +1,5 @@
 // A list of the messages in a MsgLog, with a filter, Clear and Copy. Any tab can have one:
-//   new LogView(element, msgLog)
+//   new LogView(element, msgLog, { hideReports: false })
 // Every view shows the same record; the filter is of the view.
 
 const LOG_ALARMS = ['/overCurrent', '/stall', '/uvlo', '/thermalStatus'];      // reports that are never hidden
@@ -45,9 +45,12 @@ async function copyText(text) {
   try { return document.execCommand('copy'); } finally { el.remove(); }
 }
 
+// A command that switches a report on or off that the filter hides.
+const switchesReports = address => { const c = COMMAND.get(address); return c?.safety === 'report' && !!c.notifies?.some(a => !a.startsWith('/error/') && !LOG_ALARMS.includes(a)); };
+
 class LogView {
   static n = 0;
-  constructor(el, log) {
+  constructor(el, log, { hideReports = true } = {}) {
     this.log = log;
     this.rows = new Map();                 // id of the entry -> its row
     const id = 'log' + ++LogView.n;
@@ -60,11 +63,14 @@ class LogView {
       </select>${iconHtml('chevron-down', 'cds--select__arrow')}</span>
       <button type="button" class="log-copy ${btnClass('tertiary', 'sm')}">${t('log.copy')}</button>
       <button type="button" class="log-clear ${btnClass('ghost', 'sm')}">${t('log.clear')}</button></div>
-      <div class="log-list mono" role="log" aria-live="off" aria-label="${t('log.title')}" tabindex="0"></div>`;
+      <div class="log-list mono" role="log" aria-live="off" aria-label="${t('log.title')}" tabindex="0"></div>
+      <p class="log-hidden" role="status" hidden>${t('log.hidden')} <button type="button" class="log-show ${btnClass('ghost', 'sm')}">${t('log.show')}</button></p>`;
     this.list = el.querySelector('.log-list');
     this.hide = el.querySelector('input');
-    this.hide.checked = true;
-    this.hide.addEventListener('change', () => this.render());
+    this.hide.checked = hideReports;
+    this.hidden = el.querySelector('.log-hidden');       // after a command that switches reports, while they are hidden
+    this.hide.addEventListener('change', () => { this.hidden.hidden = true; this.render(); });
+    el.querySelector('.log-show').addEventListener('click', () => { this.hide.click(); this.hide.focus(); });
     el.querySelector('.log-clear').addEventListener('click', () => log.clear());
     const copy = el.querySelector('.log-copy');
     copy.addEventListener('click', async () => {
@@ -76,6 +82,7 @@ class LogView {
       if (!entry) { this.render(); return; }
       if (dropped) { this.rows.get(dropped.id)?.remove(); this.rows.delete(dropped.id); }
       if (this.isShown(entry)) this.append(entry);
+      if (this.hide.checked && entry.dir === 'tx' && switchesReports(entry.address)) this.hidden.hidden = false;
     });
     this.render();
   }

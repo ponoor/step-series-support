@@ -273,18 +273,105 @@ def test_osc_error(com1):
     expect(why(env)).to_contain_text('/error/osc MessageNotMatch')
 
 
-def test_reports_are_shown_and_counted(com):
-    env = com('/enableBusyReport')
-    expect(env.page.locator('[data-report="/busy"]')).to_contain_text('none yet')
-    env.page.locator('#arg-enable').click()
+def log(env, address):
+    return env.page.locator('#cmd-log .log-row', has=env.page.locator('.log-address', has_text=re.compile(f'^{address}$')))
+
+
+@pytest.mark.parametrize('address, report', [('/enableBusyReport', '/busy'), ('/enableHizReport', '/HiZ'), ('/enableMotorStatusReport', '/motorStatus')])
+def test_reports_are_in_the_log_and_on_the_page(com, address, report):
+    env = com(address)
+    env.board.send_reports = True
+    box = env.page.locator(f'[data-report="{report}"]')
+    expect(box).to_contain_text('none yet')
+    assert env.page.is_checked('#cmd-log input[type=checkbox]') is False     # "Hide reports"
+    if not env.page.is_checked('#arg-enable'):
+        env.page.locator('#arg-enable').click()
     send(env)
-    assert poll_until(lambda: frames(env, '/enableBusyReport'))
-    env.page.evaluate('Monitor.pause(1e9)')                                  # or its answers get into the middle of these frames
-    time.sleep(0.2)
-    for state in (1, 0):
-        env.backend.call(env.board.send_osc('/busy', 'ii', 1, state))
-    expect(env.page.locator('[data-report="/busy"]')).to_contain_text('/busy: 2, the last one at')
-    assert env.page.locator('[data-report="/busy"] dd').all_inner_texts()[1].startswith('0')
+    assert poll_until(lambda: frames(env, address))
+    env.page.evaluate("void sendMotion('/move', 'ii', [1, 400])")
+    assert until(env, lambda: env.board.motors[0]['position'] == 400)
+    expect(log(env, report).first).to_be_visible()
+    n = env.page.evaluate("a => msgLog.entries.filter(e => e.address === a && e.report).length", report)
+    assert n >= 1 and log(env, report).count() == n
+    env.page.wait_for_timeout(200)
+    expect(box).to_contain_text(f'{report}: {n}, the last one at')
+
+
+def test_the_log_says_that_reports_are_hidden(com):
+    env = com('/enableBusyReport')
+    env.board.send_reports = True
+    strip = env.page.locator('#cmd-log .log-hidden')
+    send(env)
+    env.page.wait_for_function('!commandPage.busy')
+    expect(strip).to_be_hidden()                                             # they are shown
+    env.page.check('#cmd-log input[type=checkbox]', force=True)
+    go(env, '/setAcc')
+    send(env)
+    env.page.wait_for_function('!commandPage.busy')
+    expect(strip).to_be_hidden()
+    go(env, '/enableBusyReport')
+    send(env)
+    expect(strip).to_contain_text('Reports are hidden in this log.')
+    env.page.click('#cmd-log .log-show')
+    expect(strip).to_be_hidden()
+    assert env.page.is_checked('#cmd-log input[type=checkbox]') is False
+
+
+def test_fast_position_reports(com1):
+    """All motors every 10 ms (as fast as this fake board can): the page stays quick, and the log keeps its 1000 rows."""
+    env = com1('/setPositionReportInterval')
+    env.board.send_reports = True
+    env.page.select_option('#arg-motorID', '255')
+    fill(env, env.page.evaluate("commandPage.fields[1].arg.name"), 10)
+    send(env)
+    env.page.wait_for_function("msgLog.entries.filter(e => e.address === '/position').length > 200", timeout=15000)
+    # 2000 more at once: the work for one
+    ms = env.page.evaluate("""() => { const t = performance.now();
+        for (let i = 0; i < 2000; i++) deliverOsc({ address: '/position', types: 'ii', args: [1 + i % 4, i] });
+        document.body.offsetHeight; return (performance.now() - t) / 2000; }""")
+    print(f'{ms:.2f} ms for a report')
+    assert env.page.evaluate('msgLog.entries.length') == 1000 and env.page.locator('#cmd-log .log-row').count() == 1000
+    assert '/setPositionReportInterval' in env.page.inner_text('#cmd-log .log-row >> nth=0')     # the commands stay
+
+
+# ------------------------------------------------------------------ what an error means
+IGNORED = 'The board ignored the command in the current state of the motor, the driver or the configuration.'
+BRAKE_OFF, STANDS = 'The brake of this motor is not enabled in the configuration.', 'Works only while the motor stands.'
+
+
+@pytest.mark.parametrize('address, more, other', [('/activate', BRAKE_OFF, STANDS), ('/free', BRAKE_OFF, STANDS), ('/move', STANDS, BRAKE_OFF), ('/combine/move', STANDS, BRAKE_OFF)])
+def test_command_ignored_is_explained_for_the_command(com, address, more, other):
+    env = com('/run')
+    if address.endswith('move'):
+        send(env)
+        assert poll_until(lambda: env.board.motors[0]['motorStatus'])
+        env.page.wait_for_function('!commandPage.busy')
+    go(env, address)
+    send(env)
+    text = f'Probably caused by {address}. {IGNORED} {more}'
+    expect(why(env)).to_contain_text(text)
+    assert other not in why(env).first.inner_text()
+    env.page.click('#tab-testrun')
+    expect(env.page.locator('#run-refused')).to_contain_text(text + ' (CommandIgnored)')
+
+
+def test_the_meaning_of_the_errors(com1):
+    env = com1('/run')
+    said = lambda error, command=None: env.page.evaluate('([e, c]) => errorText(e, c)', [error, command])
+    assert said('CommandIgnored') == said('CommandIgnored', '/setKval') == IGNORED
+    assert said('HomeSwActivating') == 'The HOME switch is on.'
+    assert 'starts only while the switch is off' in said('HomeSwActivating', '/goUntil')
+    assert 'settings prohibit' in said('HomeSwActivating', '/combine/run')
+    for v in DATA['messages']['/error/command']['args'][0]['values']:        # no command is named when none is known
+        assert said(v['value']) and '/' not in said(v['value']), v
+    assert env.page.evaluate("Object.values(ERROR_MORE).flatMap(Object.keys).every(a => COMMAND.has(a))")
+
+
+def test_a_question_is_not_the_cause(com1):
+    env = com1('/free')
+    env.page.evaluate("void sendOsc('/free', 'i', [1]); void sendOsc('/getSpeedProfile', 'i', [1])")
+    env.page.click('#tab-testrun')
+    expect(env.page.locator('#run-refused')).to_contain_text('Probably caused by /free.')
 
 
 # ------------------------------------------------------------------ safety
@@ -311,66 +398,35 @@ def test_space_never_presses_send_of_a_motion(com):
     assert frames(env, '/run') == []
 
 
-@pytest.mark.parametrize('address, field, bad, good', [
-    ('/run', 'speed', 651, 650), ('/run', 'speed', -651, -650), ('/combine/run', 'speed', 651, 600), ('/goUntil', 'speed', 651, 600),
-    ('/runRaw', 'speed', 43700, 43500), ('/combine/runRaw', 'speed', -43700, 43500), ('/goUntilRaw', 'speed', 43700, 43500),
-    ('/move', 'step', 25601, 25600), ('/combine/move', 'step', -25601, 200)])
-def test_limits_of_the_entries(com1, address, field, bad, good):
-    env = com1(address)
-    env.page.wait_for_function("document.getElementById('lim-move').value === '25600'")
-    fill(env, field, bad)
-    send(env)
-    expect(env.page.locator(f'#arg-{field}-err')).to_contain_text('above the limit')
-    assert frames(env, address) == []
-    fill(env, field, good)
-    send(env)
-    assert poll_until(lambda: len(frames(env, address)) == 1)
-
-
-@pytest.mark.parametrize('address, fields', [
-    ('/goTo', {'position': 25601}), ('/goToDir', {'position': -1}), ('/combine/goTo', {'position': 25601}), ('/goHome', {}), ('/goMark', {}),
-    ('/setTargetPosition', {'position': 25601}), ('/setTargetPositionList', {'position-3': -25601})])
-def test_too_far(com1, address, fields):
-    env = com1(address)
-    if address in ('/goHome', '/goMark'):
-        env.board.motors[0].update(position=30000, pos=30000.0)
-    for name, v in fields.items():
-        fill(env, name, v)
-    send(env)
-    expect(why(env)).to_contain_text('Not sent.')
-    expect(why(env)).to_contain_text('steps')
-    assert frames(env, address) == [] and env.page.evaluate('Session.inUse') is False
-
-
-def test_near_enough(com1):
-    env = com1('/goMark')
-    env.board.store['/mark', 1] = [300]
-    for address in ('/goMark', '/goHome', '/goTo', '/goToDir', '/setTargetPosition', '/setTargetPositionList'):
+def test_no_limit_but_the_range(com1):
+    env = com1('/run')
+    env.board.motors[0].update(position=2000000, pos=2000000.0)
+    env.board.cfg['driverSettings']['homingSpeed'][0] = 1500.0
+    for values in (env.board.running, env.board.cfg):
+        values['speedProfile']['maxSpeed'][0] = 5000.0
+    for address, fields in (('/run', {'speed': 15625}), ('/runRaw', {'speed': -1048575}), ('/goTo', {'position': -2097152}), ('/goToDir', {'position': -1}),
+                            ('/goHome', {}), ('/goMark', {}), ('/move', {'step': 4194303}), ('/homing', {})):
         go(env, address)
+        for name, v in fields.items():
+            fill(env, name, v)
         send(env)
         assert poll_until(lambda: len(frames(env, address)) == 1), address
         env.page.wait_for_function('!commandPage.busy')
+        env.page.click('#btn-estop')
+        env.wait_status('All motors have stopped')
+        env.page.evaluate("setStatus('')")
+    assert frames(env, '/getMark') == [] and frames(env, '/getHomingSpeed') == []
 
 
-def test_profile_above_the_limit(com1):
-    env = com1('/move')
-    for values in (env.board.running, env.board.cfg):
-        values['speedProfile']['maxSpeed'][0] = 1200.0
-    send(env)
-    expect(why(env)).to_contain_text('Not sent.')
-    assert frames(env, '/move') == []
-
-
-def test_homing_speed(com1):
-    env = com1('/homing')
-    env.board.cfg['driverSettings']['homingSpeed'][1] = 1500.0
-    env.page.select_option('#arg-motorID', '2')
-    send(env)
-    expect(why(env)).to_contain_text('homing speed of motor 2 (1500 step/s) is above the limit (650)')
-    env.page.select_option('#arg-motorID', '1')
-    send(env)
-    expect(env.page.locator('#cmd-reply')).to_contain_text('/homingStatus')
-    assert frames(env, '/homing') == [[1]]
+def test_outside_the_range_is_not_sent(com1):
+    env = com1('/run')
+    for address, field, bad in (('/run', 'speed', 15626), ('/combine/run', 'speed', -15626), ('/move', 'step', 4194304), ('/goTo', 'position', 2097152),
+                                ('/runRaw', 'speed', 1048576)):
+        go(env, address)
+        fill(env, field, bad)
+        send(env)
+        expect(env.page.locator(f'#arg-{field}-err')).not_to_be_empty()
+        assert frames(env, address) == [], address
 
 
 def test_combined_motion_belongs_to_the_session(com1):

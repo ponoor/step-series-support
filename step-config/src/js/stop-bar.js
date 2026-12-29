@@ -7,7 +7,7 @@ function renderStopBar() {
   const bar = document.getElementById('stop-bar');
   if (!bar.childElementCount) {
     bar.innerHTML =
-      `<span id="running-tag" class="cds--tag tag-warn" role="status" hidden>${t('stop.running')}</span>` +
+      `<span id="running-tag" class="cds--tag tag-warn no-show" role="status">${t('stop.running')}</span>` +
       `<button type="button" id="btn-estop" class="${btnClass('danger')}" title="${escAttr(t('stop.estopTip'))}">${t('stop.estop')}</button>` +
       `<button type="button" id="btn-soft-stop-all" class="${btnClass('tertiary', 'sm')}" title="${escAttr(t('stop.softTip'))}">${t('stop.softAll')}</button>` +
       `<button type="button" id="btn-hard-hiz-all" class="${btnClass('tertiary', 'sm')}" title="${escAttr(t('stop.hizTip'))}">${t('stop.hizAll')}</button>`;
@@ -23,7 +23,7 @@ function renderStopBar() {
 }
 function renderRunning() {
   const tag = document.getElementById('running-tag');
-  if (tag) tag.hidden = !motorsRunning();
+  if (tag) keepPlace(tag, motorsRunning());
 }
 
 function stopCommand(address, motorID) {

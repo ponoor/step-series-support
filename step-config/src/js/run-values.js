@@ -64,12 +64,19 @@ const unitText = u => u === 'step/s/s' ? 'step/s²' : u;
 const labelOf = f => t('val.' + f.key);
 
 // ── The page ─────────────────────────────────────────────────────────────────
+// A lock beside a control that cannot be used now; its hint says why (see .lock in app.js). setLock() fills it.
+const lockHtml = (name, more = '') => `<button type="button" class="tip lock" title="" aria-label="${t('val.locked', { name })}" aria-expanded="false" ${more}>${iconHtml('lock')}</button>`;
+function setLock(lock, why) {
+  if (lock === openTip && (!why || byId('tip-box').textContent !== why)) closeTip();
+  if (lock !== openTip) lock.title = why;
+}
 const valueHtml = f => `<div class="run-val" data-val="${f.key}">
     <div class="val-label"><label for="rv-${f.key}">${labelOf(f)}</label>${tipHtml('-', labelOf(f))}</div>
-    <div class="fld-ctl"><input type="number" step="any" id="rv-${f.key}" class="cds--text-input cds--text-input--sm cds--layout--size-sm mono" aria-describedby="rv-${f.key}-note">
-      <button type="button" class="fld-undo" aria-label="${t('val.undo')}">${iconHtml('reset')}</button></div>
-    <div class="val-note" id="rv-${f.key}-note"><span class="val-tag" hidden></span><span class="val-ma"></span><span class="val-saved"></span><span class="val-why"></span><span class="fld-err" role="alert"></span></div>
-    <button type="button" class="val-reflect ${btnClass('ghost', 'sm')}" aria-label="${t('val.reflectName', { name: labelOf(f) })}" hidden>${t('val.reflect')}</button></div>`;
+    <div class="fld-ctl lockable"><input type="number" step="any" id="rv-${f.key}" class="cds--text-input cds--text-input--sm cds--layout--size-sm mono" aria-describedby="rv-${f.key}-note">
+      <button type="button" class="fld-undo" aria-label="${t('val.undo')}">${iconHtml('reset')}</button>${lockHtml(labelOf(f), 'hidden')}</div>
+    <div class="val-note" id="rv-${f.key}-note"><div class="val-line"><span class="val-tag" hidden></span><span class="val-ma"></span></div>
+      <div class="val-line"><span class="val-saved"></span><button type="button" class="val-reflect" aria-label="${t('val.reflectName', { name: labelOf(f) })}">${t('val.reflect')}</button></div>
+      <div class="fld-err" role="alert"></div></div></div>`;
 const valueSection = (name, inner) => `<section class="run-values" data-part="${name}" aria-labelledby="${name}-title">
   <div class="val-head"><h2 class="cds--type-heading-02" id="${name}-title">${t('val.' + name)}</h2><span class="cds--tag cds--tag--sm cds--tag--blue val-count" role="status" hidden></span>
     ${runButton('btn-reflect-' + name, t('val.reflectAll'), 'tertiary', 'hidden')}</div>${inner}</section>`;
@@ -78,8 +85,9 @@ const valueFields = part => `<div class="val-grid" data-fields="${part}">${RUN_V
 function valuesHtml() {
   return `<p id="val-one" class="run-note" hidden>${t('val.oneMotor')}</p><div id="run-values">` +
     valueSection('speed', valueFields('speed') + curveHtml()) +
-    valueSection('drive', `<div id="drive-mode"><span id="mode-now"></span><span class="val-tag is-applied" id="mode-applied" hidden>${t('val.applied')}</span>
-      ${runButton('btn-mode', '', 'tertiary')}${runButton('btn-mode-hiz', t('mode.release'), 'secondary')}<span class="run-note" id="mode-note"></span></div>` + valueFields('kval') + valueFields('tval')) + '</div>';
+    valueSection('drive', `<div id="drive-mode"><span id="mode-now"></span><span class="val-tag is-applied" id="mode-applied">${t('val.applied')}</span>
+      <span class="lockable">${runButton('btn-mode', '', 'tertiary')}${lockHtml(t('mode.name'))}</span>${runButton('btn-mode-hiz', t('mode.release'), 'secondary')}
+      <span class="run-note" id="mode-note"><span id="mode-saved"></span>${tipHtml(t('mode.savedTip'), t('mode.name'))}</span></div>` + valueFields('kval') + valueFields('tval')) + '</div>';
 }
 
 function wireValues() {
@@ -200,7 +208,8 @@ function updateValue(f, n) {
   if (input.value !== text && (raw === undefined || document.activeElement !== input)) input.value = text;
   const why = whyNot(f, n);
   input.disabled = !!why && !sending.has(key);
-  setText($('.val-why'), why);
+  setLock($('.lock'), why);
+  $('.lock').hidden = !input.disabled;
 
   const applied = state !== 'edited' && isApplied(f, n);
   el.classList.toggle('is-edited', state === 'edited');
@@ -215,9 +224,11 @@ function updateValue(f, n) {
   if (!$('.fld-err').dataset.keep) showValueProblem(f, raw === undefined ? '' : entryProblem(f, raw));
 
   const undo = $('.fld-undo');
-  undo.hidden = form === undefined || !!why || (formCode === board && state !== 'edited');
-  if (!undo.hidden) undo.title = t('val.undoTo', { v: form });
-  $('.val-reflect').hidden = !canReflect(f, n);
+  undo.hidden = input.disabled;                          // the lock is in its place
+  const canUndo = form !== undefined && !why && (formCode !== board || state === 'edited');
+  keepPlace(undo, canUndo);
+  if (canUndo) undo.title = t('val.undoTo', { v: form });
+  keepPlace($('.val-reflect'), canReflect(f, n));
 
   const [min, max] = rangeOf(f), tip = $('.tip');
   if (tip !== openTip) tip.title = t('val.tip', { what: t('val.' + f.key + 'Tip'), board: known ? withUnit(f, f.reg.show(board)) : '—',
@@ -237,13 +248,17 @@ function updateMode(n, mode) {
   if (isL6470Board()) return;
   const m = Monitor.motors[n - 1], known = Monitor.fresh(n) && m?.status, hiz = known && m.status.hiz;
   setText(byId('mode-now'), mode === undefined ? t('mode.unknown') : mode ? t('mode.current') : t('mode.voltage'));
-  byId('mode-applied').hidden = trackMode(n) !== 'applied';
+  keepPlace(byId('mode-applied'), trackMode(n) === 'applied');
   setText(byId('btn-mode'), mode ? t('mode.toVoltage') : t('mode.toCurrent'));
   byId('btn-mode').disabled = mode === undefined || !hiz || sending.has(`${n}/mode`);
-  byId('btn-mode-hiz').hidden = !known || hiz;
+  const lock = document.querySelector('#drive-mode .lock'), why = known && !hiz ? t('val.hizFirst') : '';
+  setLock(lock, why);
+  keepPlace(lock, !!why);
+  keepPlace(byId('btn-mode-hiz'), known && !hiz);
   const saved = configFields.value(MODE, n);
-  setText(byId('mode-note'), [known && !hiz ? t('val.hizFirst') : '',
-    mode !== undefined && saved !== undefined && saved !== mode ? t('mode.saved', { mode: saved ? t('mode.current') : t('mode.voltage') }) : ''].filter(Boolean).join(' '));
+  const differs = mode !== undefined && saved !== undefined && saved !== mode;
+  setText(byId('mode-saved'), t('mode.saved', { mode: saved ? t('mode.current') : t('mode.voltage') }));
+  keepPlace(byId('mode-note'), differs);
 }
 
 // ── To the board ─────────────────────────────────────────────────────────────
@@ -271,7 +286,7 @@ async function sendSetting(n, address, types, args, ask) {
     return 'not sent';
   } finally { off(); clearTimeout(timer); }
 }
-const applyProblem = error => error === 'not sent' ? t('val.notSent') : error === 'no answer' ? t('val.noAnswer') : t('val.refused', { why: ERROR_TEXT[error]?.() ?? error });
+const applyProblem = (error, address) => error === 'not sent' ? t('val.notSent') : error === 'no answer' ? t('val.noAnswer') : t('val.refused', { why: errorText(error, address) });
 
 async function commitValue(f, n) {
   const key = `${n}/${f.key}`, raw = typed.get(key);
@@ -299,7 +314,7 @@ async function commitValue(f, n) {
         ? await sendSetting(n, '/setMaxSpeed', 'if', [n, v], f.ask) : await sendSetting(n, f.command, 'ifff', [n, ...all], f.ask);
     } else error = await sendSetting(n, f.command, f.int ? 'ii' : 'if', [n, v], f.ask);
     if (gate.state !== 'ready') return;
-    if (error) { if (runTarget === n) showValueProblem(f, applyProblem(error), true); return; }
+    if (error) { if (runTarget === n) showValueProblem(f, applyProblem(error, f.command), true); return; }
     sentValues.set(key, v);
     configFields.noteSent(f.setting, n, v);
     if (typed.get(key) === raw) typed.delete(key);       // else something else was typed in the meantime
@@ -328,7 +343,7 @@ async function switchMode(n) {
   const error = await sendSetting(n, to ? '/setCurrentMode' : '/setVoltageMode', 'i', [n], '/getMicrostepMode');
   sending.delete(key);
   if (gate.state !== 'ready') return;
-  if (error) setStatus(applyProblem(error));
+  if (error) setStatus(applyProblem(error, to ? '/setCurrentMode' : '/setVoltageMode'));
   else {
     Monitor.currentMode[n - 1] = to;
     sentValues.set(key, to);

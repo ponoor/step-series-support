@@ -136,7 +136,7 @@ async function runReadLoop() {
 //   unsupported  the last reply does not say that the board takes frames
 // The state is separate from `lastFw`, which every Read from Board clears for a moment.
 const OSC_MIN_FW = [2, 4];
-const gate = { state: 'none', numMotors: 0, product: '', hasLimit: false, hasBrake: null };        // hasBrake null: no `G` reply yet
+const gate = { state: 'none', numMotors: 0, product: '', hasLimit: false, hasBrake: null, firmware: null };        // hasBrake null: no `G` reply yet. firmware: [2, 3, 0], or null
 const gateListeners = new Set();
 function onGateChange(f) { gateListeners.add(f); return () => gateListeners.delete(f); }
 function setGate(state, numMotors = 0) {
@@ -163,6 +163,8 @@ function checkGate(line) {
   try { reply = JSON.parse(line); } catch (_) { return; }
   const board = reply?.board;
   if (!board || typeof board !== 'object') return;
+  const fw = board.firmwareVersion;
+  gate.firmware = Array.isArray(fw) && fw.length >= 2 && fw.every(Number.isInteger) ? fw : null;
   if (!hasOscEntry(board)) { setGate('unsupported'); return; }
   gate.product = String(board.product ?? '');
   if (reply.driverSettings) {            // a `G` reply has only the keys of the parts the board has

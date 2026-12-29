@@ -49,10 +49,9 @@ function closeTip() {
   document.getElementById('tip-box').hidden = true;
   openTip = null;
 }
-function toggleTip(btn) {
-  const again = btn === openTip;
+function showTip(btn) {
+  if (btn === openTip) return;
   closeTip();
-  if (again) return;
   const box = document.getElementById('tip-box');
   box.textContent = btn.title;
   btn.removeAttribute('title');            // not twice on the screen
@@ -63,9 +62,17 @@ function toggleTip(btn) {
   box.style.left = Math.max(8, Math.min(b.left - 16, document.documentElement.clientWidth - w - 8)) + 'px';
   box.style.top = (b.bottom + 6 + h > window.innerHeight ? Math.max(8, b.top - h - 6) : b.bottom + 6) + 'px';
 }
+function toggleTip(btn) { if (btn === openTip) closeTip(); else showTip(btn); }
 document.addEventListener('click', e => {
   const btn = e.target.closest('.tip');
-  if (btn) toggleTip(btn); else closeTip();
+  if (btn?.matches('.lock')) showTip(btn); else if (btn) toggleTip(btn); else closeTip();
+});
+// The lock of a control that cannot be used now says why as soon as it has the focus, or the mouse is on it or on the control.
+// The control itself gets no events while it is disabled, so the box around both (class lockable) takes them.
+document.addEventListener('focusin', e => { if (e.target.matches('.lock')) showTip(e.target); });
+document.addEventListener('mouseover', e => {
+  const lock = e.target.closest?.('.lockable')?.querySelector('.lock:not([hidden], .no-show)');
+  if (lock) showTip(lock); else if (openTip?.matches('.lock') && openTip !== document.activeElement) closeTip();
 });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeTip(); });
 document.addEventListener('focusout', e => { if (e.target === openTip) closeTip(); });
@@ -102,9 +109,17 @@ function showRoute() {
 // The state of the test run on this connection, for the tabs that need it. When the gate is not open,
 // `body` is inert: nothing in it can be clicked, typed into or reached with the keyboard.
 const GATE_TEXT = { none: 'gate.none', checking: 'gate.checking', unsupported: 'gate.unsupported', ready: 'gate.ready' };
+function renderGateLine(el) {
+  el.dataset.gate = gate.state;
+  const old = gate.state === 'unsupported' && gate.firmware && !fwAtLeast(gate.firmware, ...OSC_MIN_FW);
+  el.textContent = old ? t('gate.oldFirmware', { version: gate.firmware.join('.') }) + ' ' : t(GATE_TEXT[gate.state]);
+  if (!old) return;
+  const link = document.createElement('a');
+  Object.assign(link, { href: DOCS_SITE + 'maintenance/firmware-update/', target: '_blank', rel: 'noopener', textContent: t('gate.update') });
+  el.append(link);
+}
 function renderGate(statusEl, bodyEl) {
-  statusEl.textContent = t(GATE_TEXT[gate.state]);
-  statusEl.dataset.gate = gate.state;
+  renderGateLine(statusEl);
   bodyEl.inert = gate.state !== 'ready';
 }
 

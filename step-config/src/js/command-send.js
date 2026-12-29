@@ -1,5 +1,5 @@
 // Sending any command, for the Commands tab. The `safety` of a command (spec/command_categories.yaml) decides how:
-//   motion            the limits of the Test run tab are checked (there is no way around them), then sendMotion()
+//   motion            sendMotion()
 //   setting, report   sendOsc(), and the value is noted as "on the board, not saved". A large KVAL or TVAL asks first
 //   sd_write          as Save to SD: asks, stops the motors of the test run, and sends only when they stand
 //   reset             asks first
@@ -25,11 +25,9 @@ async function askAll(address) {
   catch (e) { slog(address + ': ' + e.message); return null; }
   finally { off(); clearTimeout(timer); }
 }
-// What the curve and the limits need. The Test run tab polls it, but only while it is shown.
+// What the curve needs. The Test run tab polls it, but only while it is shown.
 async function readMotors() {
-  const got = await Promise.all(['/getSpeedProfile', '/getMicrostepMode', '/getMinSpeed', '/getLowSpeedOptimizeThreshold', '/getPositionList'].map(askAll));
-  followStepMode();
-  return got.every(Boolean);
+  await Promise.all(['/getSpeedProfile', '/getMicrostepMode', '/getMinSpeed', '/getLowSpeedOptimizeThreshold', '/getPositionList'].map(askAll));
 }
 
 // ── Arguments ────────────────────────────────────────────────────────────────
@@ -67,49 +65,18 @@ function firstValue(cmd, arg) {
 }
 const isRawProfile = cmd => cmd.category === 'speed_profile' && cmd.address.endsWith('Raw') && cmd.safety === 'setting';
 
-// What is wrong with an entry (a text), or ''. The limits of the test run count for speeds and steps.
+// What is wrong with an entry (a text), or ''.
 function argProblem(cmd, arg, raw) {
   if (arg.type === 'bool' || isMotorArg(arg) || arg.values) return '';
   if (arg.type === 'string') return raw.includes('\0') ? t('cmd.badText') : '';
   const [min, max] = argRange(cmd, arg);
-  const wrong = numberProblem(raw, min ?? (arg.type === 'int' ? -(2 ** 31) : null), max ?? (arg.type === 'int' ? 2 ** 31 - 1 : null), arg.type === 'int');
-  if (wrong || cmd.safety !== 'motion') return wrong;
-  const id = arg.name === 'speed' ? 'lim-speed' : arg.name === 'step' ? 'lim-move' : null;
-  if (!id) return '';
-  const limit = limitOf(id), v = Math.abs(Number(raw)) * (arg.type === 'int' && id === 'lim-speed' ? SPEED_RAW_LSB : 1);
-  return limit === null ? t('move.badLimit') : v > limit ? t('move.aboveLimit', { v: arg.type === 'int' && id === 'lim-speed' ? `${raw.trim()} (${v.toFixed(1)} step/s)` : raw.trim(), max: limit }) : '';
+  return numberProblem(raw, min ?? (arg.type === 'int' ? -(2 ** 31) : null), max ?? (arg.type === 'int' ? 2 ** 31 - 1 : null), arg.type === 'int');
 }
 
 // The motors that a command is for.
 function commandMotors(cmd, args) {
   if (!cmd.args.length || !isMotorArg(cmd.args[0])) return allMotors();
   return [...new Set((isCombined(cmd) ? args.slice(0, 2) : args.slice(0, 1)).flatMap(motorIds))];
-}
-
-// ── Before a motion ──────────────────────────────────────────────────────────
-// Why it is not sent, or ''. The same rules as in the Test run tab: what turns at the speed of the speed profile, and how
-// far it goes, is known only with values of the board, so they are read once now.
-async function motionProblem(cmd, args, ids) {
-  const address = baseAddress(cmd), last = args.at(-1);
-  if (address === '/homing') {
-    const max = limitOf('lim-speed'), speeds = await askAll('/getHomingSpeed');
-    if (max === null) return t('move.badLimit');
-    if (!speeds) return t('move.unknown');
-    const n = ids.find(id => !(speeds[id]?.[1] <= max));
-    return n ? t('cmd.homingTooFast', { n, v: speeds[n]?.[1], max }) : '';
-  }
-  const shorter = to => from => distance(from, to, 'auto');
-  const way = {
-    '/move': () => () => 0,                             // checked in the field
-    '/goTo': () => shorter(last), '/goHome': () => shorter(0),
-    '/goToDir': () => from => distance(from, last, args.at(-2) ? '1' : '0'),
-    '/goMark': marks => (from, n) => distance(from, marks[n][1], 'auto'),
-    '/setTargetPosition': () => from => Math.abs(last - from),
-    '/setTargetPositionList': () => (from, n) => Math.abs(args[n - 1] - from),
-  }[address];
-  if (!way) return '';
-  const [known, marks] = await Promise.all([readMotors(), address === '/goMark' ? askAll('/getMark') : {}]);
-  return known && marks ? wayProblem(ids, way(marks)) : t('move.unknown');
 }
 
 // ── After a setting ──────────────────────────────────────────────────────────
@@ -235,10 +202,6 @@ async function sendCommand(cmd, types, args, view) {
   if (cmd.address === '/resetDevice') return askReboot(t('cmd.resetDevice'), () => sendOsc(cmd.address));
   if (cmd.address === '/resetMotorDriver' && !await confirmDialog(t('cmd.resetDriver'), { ok: t('cmd.resetOk'), danger: true })) return;
   const moves = cmd.safety === 'motion' && !(cmd.address === '/enableServoMode' && !args[1]);      // 0 stops the motor
-  if (moves) {
-    const problem = await motionProblem(cmd, args, ids);
-    if (problem) return view.problem(problem);
-  }
   if (!await mayRaise(cmd, args, ids)) return;
   if (cmd.confirm === 'brake' && !await mayRelease(ids)) return;
   if (gate.state !== 'ready' || isSaving || !view.stillThere()) return;

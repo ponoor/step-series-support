@@ -9,6 +9,7 @@
   --applied-line: var(--cds-support-info);
 }
 [hidden]{display:none !important}
+.no-show{visibility:hidden !important}       /* what comes and goes while the motors work: keepPlace() */
 body{background:var(--cds-background);color:var(--cds-text-primary);font-size:.875rem;line-height:1.43}
 #app{max-width:1600px;margin:0 auto;padding:1rem}
 .mono,input[type].mono{font-family:var(--mono);font-variant-ligatures:none}
@@ -102,7 +103,9 @@ details[open] > .cds--accordion__heading .cds--accordion__arrow{transform:rotate
 .tgl input:not(:checked) + * .tgl-on,.tgl input:checked + * .tgl-off{display:none}
 .tgl .cds--toggle__text{min-width:1.75rem}
 
-/* ── The ? buttons ── */
+/* ── The ? buttons, and the lock at a control that cannot be used now ── */
+.tip.lock{margin:0}
+.lockable :disabled{pointer-events:none}
 .tip{width:1.5rem;height:1.5rem;padding:4px;margin-left:.125rem;border:0;background:none;cursor:pointer;vertical-align:middle;flex-shrink:0}
 .tip svg{display:block;fill:var(--cds-icon-secondary)}
 .tip:hover svg,.tip[aria-expanded=true] svg{fill:var(--cds-icon-primary)}

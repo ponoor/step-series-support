@@ -1,5 +1,4 @@
 """The Test run tab, the stop buttons of the header, and the log. The fake board follows the speed profile."""
-import re
 import time
 
 import pytest
@@ -242,6 +241,27 @@ def test_stop_buttons_and_tab_follow_the_gate(tab, kw, open_):
     expect(bar).to_be_hidden()
 
 
+def test_an_old_firmware_is_named_with_the_way_to_the_update(tab):
+    env = tab(fw=(2, 3, 0)).open().connect()
+    for name in ('testrun', 'commands/run'):
+        env.page.evaluate("h => { location.hash = '#' + h; }", name)
+        line = env.page.locator('.gate:visible')
+        expect(line).to_contain_text('This board runs firmware v2.3.0. Test run and Commands need firmware v2.4.0 or later. Update the firmware to use them.')
+        link = line.locator('a')
+        assert [link.get_attribute(a) for a in ('href', 'target', 'rel')] == [
+            'https://ponoor.com/docs/step-series/en/maintenance/firmware-update/', '_blank', 'noopener']
+    assert b''.join(e['data'] for e in env.backend.since(0, 'tx')) == b'G'
+
+
+@pytest.mark.parametrize('kw', [dict(fw=(2, 4, 0), osc_serial=0), dict(fw=(2, 3, 0), board_patch={'firmwareVersion': None}),
+                                dict(fw=(2, 3, 0), board_patch={'firmwareVersion': 'x'})])
+def test_no_advice_when_the_version_is_not_the_reason(tab, kw):
+    env = tab(**kw).open().connect(wait_status=None)
+    env.page.click('#tab-testrun')
+    env.page.wait_for_function("gate.state === 'unsupported'")
+    expect(env.page.locator('.gate:visible')).to_have_text('Firmware does not support test run')
+
+
 def test_firmware_2_3_0_gets_no_byte_of_a_frame(tab):
     """The bytes are looked at, not only what the board made of them."""
     env = tab(fw=(2, 3, 0)).open().connect()
@@ -371,8 +391,8 @@ def test_goto_in_a_direction(run1):
     env.page.fill('#goto-pos', '600')                                        # 100 steps up, or once around the ring
     env.page.select_option('#goto-dir', '0')
     env.page.click('#btn-goto')
-    assert re.match(r'Motor 1 would move 4,194,204 steps, above the limit \(25,600\)', env.page.inner_text('#goto-pos-err'))
-    assert len(cmds(env)) == 1
+    assert poll_until(lambda: turning(env, 1))
+    assert cmds(env)[1:] == [('/goToDir', [1, 0, 600])]
 
 
 @pytest.mark.parametrize('button,address,hiz', [('softStop', '/softStop', False), ('hardStop', '/hardStop', False),
@@ -401,82 +421,134 @@ def test_all_motors(run, product, n):
     assert cmds(env) == [('/run', [255, 200.0]), ('/softStop', [255]), ('/move', [255, 3200])]
 
 
-# ------------------------------------------------------------------ limits
-@pytest.mark.parametrize('field,value,button,text', [
-    ('#run-speed', '651', '#btn-run', '651 is above the limit (650)'), ('#run-speed', '-5', '#btn-run', ''),
-    ('#run-speed', '', '#btn-run', ''), ('#run-speed', '1e9', '#btn-run', ''),
-    ('#move-steps', '25601', '#btn-move-plus', '25601 is above the limit (25600)'), ('#move-steps', '1.5', '#btn-move-minus', ''),
-    ('#goto-pos', '25601', '#btn-goto', 'Motor 1 would move 25,601 steps, above the limit (25,600)'),
-    ('#goto-pos', '2097152', '#btn-goto', ''), ('#lim-speed', '', '#btn-run', ''), ('#lim-speed', '0', '#btn-move-plus', '')])
-def test_a_value_above_the_limit_is_not_sent(run, field, value, button, text):
+# ------------------------------------------------------------------ the entries
+@pytest.mark.parametrize('field,value,button', [
+    ('#run-speed', '15626', '#btn-run'), ('#run-speed', '-5', '#btn-run'), ('#run-speed', '', '#btn-run'), ('#run-speed', '1e9', '#btn-run'),
+    ('#move-steps', '4194304', '#btn-move-plus'), ('#move-steps', '1.5', '#btn-move-minus'), ('#goto-pos', '2097152', '#btn-goto')])
+def test_a_value_outside_the_range_is_not_sent(run, field, value, button):
     env = run()
     env.page.fill(field, value)
     env.page.click(button)
     time.sleep(0.2)
     assert cmds(env) == []
-    assert env.page.get_attribute(field, 'aria-invalid') == 'true'
-    err = env.page.inner_text(field + '-err')
-    assert err and text in err
+    assert env.page.get_attribute(field, 'aria-invalid') == 'true' and env.page.inner_text(field + '-err')
     assert env.page.evaluate("Session.active") is False
 
 
-def test_jog_above_the_limit_is_not_sent(run):
+def test_jog_outside_the_range_is_not_sent(run):
     env = run()
-    env.page.fill('#jog-speed', '700')
+    env.page.fill('#jog-speed', '20000')
     hold(env)
     time.sleep(0.2)
     env.page.mouse.up()
-    assert cmds(env) == [] and env.page.inner_text('#jog-speed-err') == '700 is above the limit (650)'
+    assert cmds(env) == [] and env.page.inner_text('#jog-speed-err')
 
 
-def test_limits_can_be_changed_for_the_connection(run1):
-    env = run1()
-    env.page.fill('#lim-speed', '20000')                                     # more than the board can do
-    assert env.page.get_attribute('#lim-speed', 'aria-invalid') == 'true'
-    env.page.fill('#lim-speed', '900')
-    env.page.fill('#run-speed', '800')
-    env.page.click('#btn-run')
-    assert poll_until(lambda: cmds(env) == [('/run', [1, 800.0])])
-    env.page.click('#btn-connect')
-    env.wait_status('Disconnected')
-    env.connect()
-    assert env.val('#lim-speed') == '650'
+def test_there_is_no_other_limit_than_the_range(make_env):
+    env = make_env('STEP400', **FW24)
+    env.board.cfg['speedProfile']['maxSpeed'][0] = 5000
+    env.board.load_running()
+    opened(env)
+    assert env.page.locator('#lim-speed, #lim-move, .run-limits').count() == 0
+    for field, value, button in (('#run-speed', '15625', '#btn-run'), ('#move-steps', '4000000', '#btn-move-plus'), ('#goto-pos', '-2097152', '#btn-goto')):
+        env.page.fill(field, value)
+        env.page.click(button)
+        assert poll_until(lambda: turning(env, 1))
+        env.page.click('#btn-hardStop')
+        assert poll_until(lambda: not turning(env, 1))
+    assert [c for c in cmds(env) if c[0] != '/hardStop'] == [('/run', [1, 15625.0]), ('/move', [1, 4000000]), ('/goTo', [1, -2097152])]
 
 
-def test_the_move_limit_follows_the_step_mode(make_env):
+def test_the_first_steps_follow_the_step_mode(make_env):
     env = make_env('STEP400', **FW24)
     env.board.cfg['driverSettings']['stepMode'] = [7, 4, 7, 7]
     env.board.load_running()
     opened(env)
-    env.page.wait_for_function("document.getElementById('lim-move').value === '3200'")      # 200 steps x 16
-    assert env.val('#move-steps') == '400'
+    env.page.wait_for_function("document.getElementById('move-steps').value === '400'")     # 200 steps x 16 / 8
 
 
-def test_moves_look_at_the_speed_profile(make_env):
-    env = make_env('STEP400', **FW24)
-    env.board.cfg['speedProfile']['maxSpeed'][1] = 5000
-    env.board.load_running()
-    opened(env)
-    select(env, 255)
+# ------------------------------------------------------------------ nothing moves by itself
+# Position and size (of texts: only the top and the height) of what is in the header, the list and the panel, in every
+# frame while it is watched. What moved by more than 1 px is remembered.
+WATCH = """() => {
+  const all = '#app-header, #stop-bar button, .run-session, #btn-end-session, .mot-row, #run-panel :is(h2, h3, label, input, select, .cds--btn, .run-row, .run-val, .val-note, .run-status, dt, dd, .curve, .curve-svg, .curve-numbers, section), #testrun-log';
+  const texts = 'h2, h3, label, dt, dd';
+  const now = () => new Map([...document.querySelectorAll(all)].filter(e => !e.closest('#run-refused, #testrun-log *') && !e.matches('.no-show, .no-show *') && e.offsetParent).map(e => {
+    const b = e.getBoundingClientRect(), scrollY = e.closest('#app-header') ? 0 : window.scrollY;      // the header stays at the top
+    return [e, e.matches(texts) ? [0, b.top + scrollY, 0, b.height] : [b.left, b.top + scrollY, b.width, b.height]]; }));
+  const first = now(), name = e => e.id || e.className + ' ' + (e.htmlFor ?? e.textContent.slice(0, 20));
+  window.__moved = new Set(); window.__watched = first.size;
+  const look = () => { for (const [e, b] of now()) { const a = first.get(e); if (a && a.some((v, i) => Math.abs(v - b[i]) > 1)) __moved.add(name(e) + ': ' + a.map(Math.round) + ' -> ' + b.map(Math.round)); }
+    window.__raf = requestAnimationFrame(look); };
+  look(); }"""
+
+
+@pytest.mark.parametrize('product', ['STEP400', 'STEP800'])
+@pytest.mark.parametrize('width', [1500, 1000, 700])
+def test_nothing_moves_when_a_motor_starts_stops_or_a_value_is_sent(make_env, product, width):
+    env = opened(make_env(product, viewport=(width, 1300), **FW24))
+    env.page.wait_for_function("Monitor.motors[0].kval && Monitor.motors[0].speed !== undefined && Monitor.motors[0].brake !== undefined")
+    time.sleep(0.2)
+    env.page.evaluate(WATCH)
+    state = env.page.locator('#st-state')
+    env.page.click('#btn-run')
+    expect(state).to_have_text('Running (constant speed)')
+    expect(env.page.locator('#rv-acc')).to_be_disabled()
+    env.page.fill('#rv-maxSpeed', '700')                                     # sent while it turns
+    env.page.press('#rv-maxSpeed', 'Enter')
+    expect(env.page.locator('[data-val=maxSpeed] .val-saved')).to_have_text('Saved: 650')
+    env.page.click('#btn-move-plus')                                         # refused: the notification
+    expect(env.page.locator('#run-refused')).to_be_visible()
+    env.page.click('#btn-softStop')
+    expect(state).to_have_text('Stopped')
+    env.page.fill('#rv-acc', '2000')
+    env.page.press('#rv-acc', 'Enter')
+    expect(env.page.locator('[data-val=acc] .val-tag')).to_have_text('◆ Applied')
+    env.page.click('[data-val=acc] .fld-undo')
+    expect(env.page.locator('[data-val=acc] .val-tag')).to_be_hidden()
+    env.page.fill('#move-steps', '6400')
     env.page.click('#btn-move-plus')
-    assert 'Motor 2 moves at the max speed of its speed profile (5005 step/s), above the limit (650)' in env.page.inner_text('#move-steps-err')
-    assert cmds(env) == []
+    assert poll_until(lambda: turning(env, 1))
+    expect(state).to_have_text('Stopped')
+    env.page.click('#btn-softHiZ')
+    expect(state).to_have_text('HiZ')
+    if product == 'STEP400':
+        env.page.click('#btn-mode')                                          # to the current mode: the other fields appear
+        expect(env.page.locator('#mode-note')).to_be_visible()
+        env.page.click('#btn-mode')
+        expect(env.page.locator('#mode-note')).to_be_hidden()
+    env.board.motors[0]['ocd'] = True
+    expect(env.page.locator('#btn-clear-alarms')).to_be_visible()
+    env.board.motors[0]['ocd'] = False
+    env.page.click('#btn-clear-alarms')
+    env.board.brake_state[0] = 0
+    expect(env.page.locator('#btn-brake')).to_be_visible()
+    env.page.click('#btn-brake')
+    expect(env.page.locator('#st-brake')).to_have_text('Released')
+    env.page.click('#btn-end-session')
+    env.wait_status('All motors have stopped')
+    assert env.page.evaluate('__watched') > 60
+    moved = env.page.evaluate('[...__moved]')
+    assert not moved, '\n'.join(moved)
 
 
 # ------------------------------------------------------------------ refused commands, alarms
+IGNORED = 'The board ignored the command in the current state of the motor, the driver or the configuration.'
+
+
 def test_a_refused_command_is_shown(run):
     env = run()
     env.board.brake_state = [0, 2, 2, 0]
     env.page.click('#btn-run')
     note = env.page.locator('#run-refused')
     expect(note).to_be_visible()
-    assert '/run was refused (Motor 1)' in note.inner_text() and 'The brake is engaged' in note.inner_text()
+    assert 'The board reported an error (Motor 1)' in note.inner_text() and 'Probably caused by /run.' in note.inner_text() and 'The brake is engaged' in note.inner_text()
     expect(env.page.locator('#pane-testrun .log-error .log-address')).to_have_text('/error/command')
     assert env.page.evaluate("Session.motors.size") == 0                     # nothing to stop
     select(env, 255)
     expect(note).to_be_hidden()
     env.page.click('#btn-run')
-    expect(note).to_contain_text('/run was refused (Motor 1, Motor 4)')
+    expect(note).to_contain_text('The board reported an error (Motor 1, Motor 4)')
     assert env.page.evaluate("[...Session.motors.keys()]") == [2, 3]
 
 
@@ -486,13 +558,15 @@ def test_a_move_of_a_turning_motor_and_the_servo_mode(run):
     assert poll_until(lambda: turning(env, 1))
     env.page.click('#btn-move-plus')
     note = env.page.locator('#run-refused')
-    expect(note).to_contain_text('/move was refused (Motor 1)')
-    expect(note).to_contain_text('CommandIgnored')
+    expect(note).to_contain_text('The board reported an error (Motor 1)')
+    expect(note).to_contain_text(IGNORED + ' Works only while the motor stands. (CommandIgnored)')
+    expect(note).to_contain_text('Probably caused by /move.')
     assert env.page.evaluate("Session.motors.has(1)")                        # it still turns: it has to be stopped
     env.board.motors[1]['isServoMode'] = True
     select(env, 2)
     env.page.click('#btn-run')
-    expect(note).to_contain_text('/run was refused (Motor 2)')
+    expect(note).to_contain_text('The board reported an error (Motor 2)')
+    expect(note).to_contain_text('Probably caused by /run.')
     expect(note).to_contain_text('InServoMode')
     env.page.click('#btn-end-session')
     env.wait_status('All motors have stopped')
@@ -582,7 +656,7 @@ def test_a_motor_of_another_host_is_seen_within_a_second(tab, product, name):
     time.sleep(0.5)
     # timed in the page: a look from outside takes long while other tests run
     env.page.evaluate("""() => { const tag = document.getElementById('running-tag');
-        new MutationObserver(() => { if (!tag.hidden) window.__seen ??= Date.now(); }).observe(tag, { attributes: true }); }""")
+        new MutationObserver(() => { if (!tag.classList.contains('no-show')) window.__seen ??= Date.now(); }).observe(tag, { attributes: true }); }""")
     t = time.time() * 1000
     turn_by_another_host(env, 3)
     expect(env.page.locator('#running-tag')).to_be_visible()
@@ -836,7 +910,7 @@ def test_screenshots(make_env, product, width):
     env.page.click('#btn-softHiZ')
     assert poll_until(lambda: env.board.motors[1]['HiZ'])
     env.board.brake_state = [-1, 0] + [-1] * (env.board.n - 2)
-    env.page.fill('#run-speed', '900')
+    env.page.fill('#run-speed', '99999')
     env.board.motors[3]['ocd'] = True
     select(env, 2)
     env.page.click('#btn-goto')

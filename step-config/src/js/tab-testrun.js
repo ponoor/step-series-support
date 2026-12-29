@@ -2,7 +2,7 @@
 // Everything that moves a motor goes through startMotion().
 
 let runTarget = 1;                     // the motor of the panel, or ALL
-let limitsEdited = false, moveEdited = false;            // else they follow the step mode of the board
+let moveEdited = false;                // else the steps of Move follow the step mode of the board
 let refusal = null;                    // the notification on the screen: {command, error, ids, t}
 const lastCommand = new Map();         // motor ID -> {address, t}: the command that an /error/command belongs to
 
@@ -12,16 +12,11 @@ const [POSITION_MIN, POSITION_MAX] = oscArg('/goTo', 'position').range;
 const POSITIONS = POSITION_MAX - POSITION_MIN + 1;       // the position register is a ring
 const MOVE_MAX = 4194303;              // /move: the driver library cuts longer moves (its text in the spec; it has no range)
 
-// The default limits: the default maximum speed of the board, and one turn of a motor with 200 steps in the step
-// mode of the motors (the coarsest, if they differ): 25600 with 1/128, the default of the board.
-const DEFAULT_LIMIT_SPEED = oscArg('/setMaxSpeed', 'maxSpeed').default;
-const STEPS_PER_TURN = 200;
-function defaultLimitMove() {
+// The first value of Move: 1/8 turn of a motor with 200 steps in the step mode of the motors (the coarsest, if they differ).
+function firstMove() {
   const modes = Monitor.motors.map(m => m.stepMode).filter(Number.isInteger);
-  return STEPS_PER_TURN << (modes.length ? Math.min(...modes) : 0);
+  return (200 << (modes.length ? Math.min(...modes) : 0)) / 8;
 }
-// MAX_SPEED of the driver has steps of 15.26 step/s, so 650 is read back as 656 or so.
-const MAX_SPEED_LSB = 15.26;
 
 // ── The page ─────────────────────────────────────────────────────────────────
 const runField = (id, label, value, attrs = '') => `<div class="run-fld"><label for="${id}" class="cds--label">${label}</label>
@@ -45,31 +40,22 @@ const DIRECTIONS = () => [['1', t('move.cw')], ['0', t('move.ccw')]];
 
 function buildTestrun() {
   document.getElementById('testrun-body').innerHTML = `
-  <div class="run-top">
-    <section class="run-limits" aria-label="${t('run.limits')}">
-      <h2 class="cds--type-heading-02">${t('run.limits')}${tipHtml(t('run.limitTip'), t('run.limits'))}</h2>
-      ${runField('lim-speed', t('run.limitSpeed'), DEFAULT_LIMIT_SPEED)}
-      ${runField('lim-move', t('run.limitMove'), defaultLimitMove())}
-      <p id="lim-why" class="run-note" role="status" hidden></p>
-    </section>
-    <div class="run-session"><span id="run-session-text"></span>${runButton('btn-end-session', t('run.endSession'), 'ghost')}</div>
-  </div>
+  <div class="run-session"><span id="run-session-text"></span>${runButton('btn-end-session', t('run.endSession'), 'ghost')}</div>
   <div class="run-main">
     <div id="run-list" role="group" aria-label="${t('run.motors')}"></div>
     <div id="run-panel">
-      <div id="run-refused" class="note cds--inline-notification cds--inline-notification--low-contrast cds--inline-notification--error" role="alert" hidden>
+      <div id="run-refused-place"><div id="run-refused" class="note cds--inline-notification cds--inline-notification--low-contrast cds--inline-notification--error" role="alert" hidden>
         <div class="cds--inline-notification__details">
           <svg class="cds--inline-notification__icon" aria-hidden="true" width="20" height="20"><use href="#i-error"/></svg>
           <div class="cds--inline-notification__text-wrapper"><div class="cds--inline-notification__title"></div><div class="cds--inline-notification__subtitle"></div></div>
         </div>
         ${runButton('btn-refused-brake', t('brake.release'), 'tertiary', `title="${escAttr(t('brake.releaseNote'))}" hidden`)}
         <button type="button" class="cds--inline-notification__close-button" aria-label="Dismiss" title="Dismiss">${iconHtml('close', 'cds--inline-notification__close-icon')}</button>
-      </div>
-      <h2 class="cds--type-heading-03" id="run-title"></h2>
+      </div></div>
+      <div class="run-head"><h2 class="cds--type-heading-03" id="run-title"></h2>
+        <div id="brake-box">${runButton('btn-brake', t('brake.release'), 'tertiary')}<span class="run-note">${t('brake.releaseNote')}</span></div></div>
       <section aria-label="${t('run.status')}">
-        <dl class="run-status">${STATUS_FIELDS.map(([k, label]) => `<div data-status="${k}"><dt>${label()}</dt><dd id="st-${k}"></dd></div>`).join('')}</dl>
-        ${runButton('btn-clear-alarms', t('run.clear'), 'ghost', 'hidden')}
-        <div id="brake-box" hidden>${runButton('btn-brake', t('brake.release'), 'tertiary')}<span class="run-note">${t('brake.releaseNote')}</span></div>
+        <dl class="run-status">${STATUS_FIELDS.map(([k, label]) => `<div data-status="${k}"><dt>${label()}</dt><dd id="st-${k}"></dd>${k === 'alarms' ? runButton('btn-clear-alarms', t('run.clear'), 'ghost') : ''}</div>`).join('')}</dl>
       </section>
       <section aria-labelledby="run-move-title">
         <h2 class="cds--type-heading-02" id="run-move-title">${t('move.title')}</h2>
@@ -111,7 +97,6 @@ function buildTestrun() {
   for (const [c] of STOP_BUTTONS) on('btn-' + c, () => stopCommand('/' + c, runTarget));
   byId('run-list').addEventListener('click', e => { const row = e.target.closest('.mot-row'); if (row) selectMotor(+row.dataset.id); });
   for (const input of document.querySelectorAll('#testrun-body input[type=number]')) input.addEventListener('input', () => {
-    if (input.id.startsWith('lim-')) limitsEdited = true;
     if (input.id === 'move-steps') moveEdited = true;
     checkFields();
     drawCurve();
@@ -129,12 +114,11 @@ function renderTestrun() {
   renderGate(byId('testrun-gate'), byId('testrun-body'));
   if (gate.state !== 'ready') Jog.forget(ALL);
   if (gate.state === 'ready' && shownGate !== 'ready') {
-    limitsEdited = moveEdited = false;
+    moveEdited = false;
     lastCommand.clear();
     clearRefusal();
     byId('run-list').innerHTML = [...allMotors(), ALL].map(id => `<button type="button" class="mot-row" data-id="${id}">
       <span class="mot-name">${id === ALL ? t('run.all') : t('run.motor', { n: id })}</span><span class="mot-state"></span><span class="mot-pos mono"></span></button>`).join('');
-    byId('lim-speed').value = DEFAULT_LIMIT_SPEED;
     selectMotor(1);
   }
   shownGate = gate.state;
@@ -159,6 +143,8 @@ function selectMotor(id) {
 
 // ── State of the motors ──────────────────────────────────────────────────────
 function setText(el, text) { if (el.textContent !== text) el.textContent = text; }
+// Shows or hides what comes and goes while the motors work: its place stays, so that nothing else moves.
+function keepPlace(el, shown) { el.classList.toggle('no-show', !shown); }
 const num = v => v.toLocaleString('en-US');
 
 const THERMAL = [null, () => t('alarm.thermal1'), () => t('alarm.thermal2'), () => t('alarm.thermal3')];
@@ -174,12 +160,11 @@ function rowState(m) {                 // [text, colour of the tag]
   return m.status.hiz ? [t('state.hiz'), 'cds--tag--gray'] : [t('state.stopped'), 'cds--tag--green'];
 }
 
-// The limit of a move follows the step mode of the board until it is changed.
+// The value of Move follows the step mode of the board until it is changed.
 function followStepMode() {
-  const turn = defaultLimitMove();
-  if (limitsEdited || byId('lim-move').value === String(turn)) return;
-  byId('lim-move').value = turn;
-  if (!moveEdited) byId('move-steps').value = turn / 8;
+  const steps = String(firstMove());
+  if (moveEdited || byId('move-steps').value === steps) return;
+  byId('move-steps').value = steps;
   checkFields();
 }
 function updateTestrun() {
@@ -196,7 +181,6 @@ function updateTestrun() {
     setText(row.querySelector('.mot-pos'), known && m.position !== undefined ? num(m.position) : '—');
   }
   updateStatus();
-  updateLimitWhy();
   updateValues();
   drawCurve();
   setText(byId('run-session-text'), Session.active ? t('run.session') : Session.inUse ? t('stop.failedTitle') : t('run.sessionOff'));
@@ -210,7 +194,8 @@ function updateStatus() {
     const k = el.dataset.status;
     el.hidden = (all && k !== 'state' && k !== 'alarms') || (k === 'limit' && !gate.hasLimit) || (k === 'brake' && !gate.hasBrake);
   }
-  byId('brake-box').hidden = !(known && gate.hasBrake && m.brake === 0);
+  byId('brake-box').hidden = !gate.hasBrake;
+  keepPlace(byId('brake-box'), known && m.brake === 0);
   const show = (k, text) => setText(byId('st-' + k), text ?? '—');
   if (all) {
     const ms = Monitor.motors.filter((x, i) => Monitor.fresh(i + 1) && x.status);
@@ -219,7 +204,7 @@ function updateStatus() {
     const bad = Monitor.motors.flatMap((x, i) => ms.includes(x) && alarmsOf(x).length ? [t('run.motor', { n: i + 1 }) + ': ' + alarmsOf(x).join(', ')] : []);
     show('alarms', bad.join('; ') || t('run.none'));
     byId('st-alarms').classList.toggle('is-alarm', bad.length > 0);
-    byId('btn-clear-alarms').hidden = true;
+    keepPlace(byId('btn-clear-alarms'), false);
     return;
   }
   const alarms = known ? alarmsOf(m) : [];
@@ -228,35 +213,23 @@ function updateStatus() {
   show('speed', known && m.speed !== undefined ? m.speed.toFixed(1) + ' step/s' : null);
   show('alarms', known ? alarms.join(', ') || t('run.none') : null);
   byId('st-alarms').classList.toggle('is-alarm', alarms.length > 0);
-  byId('btn-clear-alarms').hidden = !(known && (m.ocd || m.stall));
+  keepPlace(byId('btn-clear-alarms'), known && (m.ocd || m.stall));
   show('home', known ? (m.status.home ? t('run.on') : t('run.off')) : null);
   show('limit', known && m.limit !== undefined ? (m.limit ? t('run.on') : t('run.off')) : null);
   show('brake', known ? BRAKE[m.brake]?.() : null);
   show('profile', known && m.profile ? t('run.profileValue', { max: Math.round(m.profile.maxSpeed), acc: Math.round(m.profile.acc), dec: Math.round(m.profile.dec) }) : null);
 }
 
-// ── Fields and limits ────────────────────────────────────────────────────────
+// ── Fields ───────────────────────────────────────────────────────────────────
 function setProblem(id, problem) {
   const el = byId(id);
   if (problem) el.setAttribute('aria-invalid', 'true'); else el.removeAttribute('aria-invalid');
   setText(byId(id + '-err'), problem);
   return !problem;
 }
-const limitProblem = { 'lim-speed': raw => numberProblem(raw, 1, SPEED_MAX, false), 'lim-move': raw => numberProblem(raw, 1, MOVE_MAX, true) };
-function limitOf(id) { const raw = byId(id).value; return limitProblem[id](raw) ? null : Number(raw); }
-
-function valueProblem(raw, max, int, limitId) {
-  const wrong = numberProblem(raw, 1, max, int);
-  if (wrong) return wrong;
-  const limit = limitOf(limitId);
-  return limit === null ? t('move.badLimit') : Number(raw) > limit ? t('move.aboveLimit', { v: raw.trim(), max: limit }) : '';
-}
 const FIELD_PROBLEM = {
-  'lim-speed': limitProblem['lim-speed'], 'lim-move': limitProblem['lim-move'],
-  'jog-speed': raw => valueProblem(raw, SPEED_MAX, false, 'lim-speed'),
-  'run-speed': raw => valueProblem(raw, SPEED_MAX, false, 'lim-speed'),
-  'move-steps': raw => valueProblem(raw, MOVE_MAX, true, 'lim-move'),
-  'goto-pos': raw => numberProblem(raw, POSITION_MIN, POSITION_MAX, true),
+  'jog-speed': raw => numberProblem(raw, 1, SPEED_MAX, false), 'run-speed': raw => numberProblem(raw, 1, SPEED_MAX, false),
+  'move-steps': raw => numberProblem(raw, 1, MOVE_MAX, true), 'goto-pos': raw => numberProblem(raw, POSITION_MIN, POSITION_MAX, true),
 };
 // The value of a field, or null: then the field says what is wrong, and nothing may be sent.
 function readField(id) {
@@ -278,29 +251,6 @@ function startMotion(address, types, ...args) {
     e => { slog(address + ': ' + e.message); return false; });
 }
 
-// /move and /goTo turn at the maximum speed of the speed profile of the motor.
-function profileProblem(ids = targets()) {
-  const max = limitOf('lim-speed');
-  if (max === null) return t('move.badLimit');
-  for (const n of ids) {
-    const profile = Monitor.motors[n - 1]?.profile;
-    if (!profile) return t('move.unknown');
-    if (profile.maxSpeed > max + MAX_SPEED_LSB) return t('move.tooFast', { n, v: Math.round(profile.maxSpeed), max });
-  }
-  return '';
-}
-
-// Why /move and /goTo are refused: said at the limit before one is tried.
-function updateLimitWhy() {
-  const max = limitOf('lim-speed'), over = [];
-  if (max !== null) for (const n of targets()) {
-    const v = Monitor.motors[n - 1]?.profile?.maxSpeed;
-    if (v > max + MAX_SPEED_LSB) over.push(t('run.overLimit', { n, v: Math.round(v) }));
-  }
-  setText(byId('lim-why'), over.length ? t('run.limitWhy', { which: over.join(', ') }) : '');
-  byId('lim-why').hidden = !over.length;
-}
-
 // Energizes the motors and releases their brakes. Nothing turns by itself, but a load can move them.
 async function releaseBrake(ids) {
   for (const id of ids) await sendOsc('/activate', 'ii', [id, 1]).catch(e => slog('/activate: ' + e.message));
@@ -309,7 +259,7 @@ async function releaseBrake(ids) {
 
 function moveBy(sign) {
   const steps = readField('move-steps');
-  if (steps !== null && setProblem('move-steps', profileProblem())) startMotion('/move', 'ii', sign * steps);
+  if (steps !== null) startMotion('/move', 'ii', sign * steps);
 }
 
 // The way from `from` to `to` on the ring of positions. dir: '1' = up, '0' = down, 'auto' = the shorter one.
@@ -317,23 +267,10 @@ function distance(from, to, dir) {
   const up = ((to - from) % POSITIONS + POSITIONS) % POSITIONS, down = (POSITIONS - up) % POSITIONS;
   return dir === '1' ? up : dir === '0' ? down : Math.min(up, down);
 }
-// Why a motion to a position is not sent, or ''. way(position of the motor now, its ID) -> the number of steps.
-function wayProblem(ids, way) {
-  const max = limitOf('lim-move'), wrong = max === null ? t('move.badLimit') : profileProblem(ids);
-  if (wrong) return wrong;
-  for (const n of ids) {
-    const m = Monitor.motors[n - 1];
-    if (!Monitor.fresh(n) || m.position === undefined) return t('move.unknown');
-    const d = way(m.position, n);
-    if (d > max) return t('move.tooFar', { n, d: num(d), max: num(max) });
-  }
-  return '';
-}
 function goTo() {
   const position = readField('goto-pos');
   if (position === null) return;
   const dir = byId('goto-dir').value;
-  if (!setProblem('goto-pos', wayProblem(targets(), from => distance(from, position, dir)))) return;
   if (dir === 'auto') startMotion('/goTo', 'ii', position); else startMotion('/goToDir', 'iii', +dir, position);
 }
 
@@ -390,18 +327,38 @@ window.addEventListener('hashchange', () => Jog.stop());
 document.addEventListener('visibilitychange', () => { if (document.hidden) Jog.stop(); });
 
 // ── Commands that the board refused ──────────────────────────────────────────
+// What the board says, for any command; then what it means for the command that probably caused it.
 const ERROR_TEXT = {
   BrakeEngaged: () => t('err.BrakeEngaged'), InServoMode: () => t('err.InServoMode'), CommandIgnored: () => t('err.CommandIgnored'),
   HomeSwActivating: () => t('err.HomeSwActivating'), LimitSwActivating: () => t('err.LimitSwActivating'), MotorNotHiZ: () => t('err.MotorNotHiZ'),
   MotorNotStopped: () => t('err.MotorNotStopped'), MotorIdNotMatch: () => t('err.MotorIdNotMatch'), ArgumentOutOfRange: () => t('err.ArgumentOutOfRange'),
   BrakeReleaseFailed: () => t('err.BrakeReleaseFailed'), BrakeEngagedOnHiZ: () => t('err.BrakeEngagedOnHiZ'), ServoModeCancelledOnHiZ: () => t('err.ServoModeCancelledOnHiZ'),
+  GoUntilTimeout: () => t('err.GoUntilTimeout'), ReleaseSwTimeout: () => t('err.ReleaseSwTimeout'),
 };
+// From `errors` and the descriptions of the specification and from oscListeners.cpp of the firmware.
+const ERROR_MORE = {
+  CommandIgnored: {
+    '/move': () => t('ignored.move'), '/activate': () => t('ignored.brakeOff'), '/free': () => t('ignored.brakeOff'),
+    '/enableElectromagnetBrake': () => t('ignored.brakeSetting'), '/resetMotorDriver': () => t('ignored.resetDriver'),
+    '/homing': () => t('ignored.homing'), '/setVoltageMode': () => t('ignored.driveMode'), '/setCurrentMode': () => t('ignored.driveMode'),
+    '/setPosition': () => t('ignored.position'), '/resetPos': () => t('ignored.position'), '/setElPos': () => t('ignored.elPos'),
+  },
+  HomeSwActivating: { '/goUntil': () => t('homeSw.goUntil'), '/goUntilRaw': () => t('homeSw.goUntil') },
+};
+const HOME_SW_STOPS = ['/run', '/runRaw', '/move', '/goTo', '/goToDir', '/goHome', '/goMark'];
+// command: its address, or null when it is not known.
+function errorText(error, command = null) {
+  const address = command?.replace('/combine', '');
+  const more = ERROR_MORE[error]?.[address]?.() ?? (error === 'HomeSwActivating' && HOME_SW_STOPS.includes(address) ? t('homeSw.prohibited') : '');
+  return [ERROR_TEXT[error]?.() ?? plainText(inLang(OSC_ERRORS[error])), more].filter(Boolean).join(' ');
+}
 const NOT_AN_ANSWER = ['BrakeReleaseFailed', 'BrakeEngagedOnHiZ', 'ServoModeCancelledOnHiZ', 'GoUntilTimeout', 'ReleaseSwTimeout'];
 
-// The board names the error and the motor, not the command: take the last one sent to that motor.
+// The board names the error and the motor, not the command: probably the last one sent to that motor, but no question.
 msgLog.onChange(e => {
-  if (e?.dir === 'tx' && !e.error && Number.isInteger(e.args[0]))
-    for (const id of motorIds(e.args[0])) lastCommand.set(id, { address: e.address, t: performance.now() });
+  if (e?.dir !== 'tx' || e.error || !Number.isInteger(e.args[0]) || COMMAND.get(e.address)?.safety === 'query') return;
+  for (const first of e.address.startsWith('/combine/') ? e.args.slice(0, 2) : [e.args[0]])
+    for (const id of motorIds(first)) lastCommand.set(id, { address: e.address, t: performance.now() });
 });
 onOsc(({ address, args: [error, id] }) => {
   if (address !== '/error/command') return;
@@ -412,8 +369,8 @@ onOsc(({ address, args: [error, id] }) => {
   const ids = [...refusal.ids].sort((a, b) => a - b);
   const motors = ids.map(n => t('run.motor', { n })).join(', ');
   const el = byId('run-refused');
-  setText(el.querySelector('.cds--inline-notification__title'), command ? t('refused.title', { command, motors }) : t('refused.report', { motors }));
-  setText(el.querySelector('.cds--inline-notification__subtitle'), `${ERROR_TEXT[error]?.() ?? ''} (${error})`.trim());
+  setText(el.querySelector('.cds--inline-notification__title'), t('refused.title', { motors }));
+  setText(el.querySelector('.cds--inline-notification__subtitle'), `${command ? t('refused.command', { command }) + ' ' : ''}${errorText(error, command)} (${error})`);
   byId('btn-refused-brake').hidden = error !== 'BrakeEngaged';
   el.hidden = false;
 });

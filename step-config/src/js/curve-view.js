@@ -36,7 +36,6 @@ function chosenCurve(n) {
   const known = curveProfile(n);
   if (!known) return { why: t('curve.noProfile') };
   const id = { run: 'run-speed', move: 'move-steps', goto: 'goto-pos' }[kind], raw = byId(id).value;
-  // The limits of the test run do not count here: the curve shows also what would be refused.
   const problem = kind === 'run' ? numberProblem(raw, 0, SPEED_MAX, false) : kind === 'move' ? numberProblem(raw, 0, MOVE_MAX, true) : FIELD_PROBLEM[id](raw);
   if (problem) return { why: t('curve.noInput') };
   return curveOf(kind, n, known, Number(raw), byId('goto-dir').value);

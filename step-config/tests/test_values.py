@@ -1,4 +1,5 @@
 """Test run tab: the fields of the speed profile and the motor drive, the way into the Config tab, the brake, the curve."""
+import re
 import time
 
 import pytest
@@ -27,7 +28,6 @@ def enter(env, key, text):
 
 
 def is_state(env, key, state):
-    import re
     for s in ('edited', 'applied'):
         check = expect(value(env, key))
         (check.to_have_class if s == state else check.not_to_have_class)(re.compile(rf'\bis-{s}\b'))
@@ -36,7 +36,7 @@ def is_state(env, key, state):
 
 
 def tip(env, key):
-    return value(env, key).locator('.tip').get_attribute('title')
+    return value(env, key).locator('.tip:not(.lock)').get_attribute('title')
 
 
 def ready(env):
@@ -233,13 +233,38 @@ def test_a_turning_motor(run):
     env.page.click('#btn-run')
     expect(env.page.locator('#rv-acc')).to_be_disabled()
     for key in ('acc', 'dec', 'minSpeed'):
-        expect(note(env, key)).to_contain_text('Stop the motor to change this')
+        lock = value(env, key).locator('.lock')
+        expect(lock).to_be_visible()
+        assert 'Stop the motor to change this' in lock.get_attribute('title') and note(env, key).inner_text().strip() == ''
     expect(env.page.locator('#rv-kvalRun')).to_be_enabled()
     enter(env, 'maxSpeed', '150')                                            # possible at any time, with /setMaxSpeed
     is_state(env, 'maxSpeed', 'applied')
     assert cmds(env)[-1] == ('/setMaxSpeed', [1, 150.0]) and turning(env, 1)
     env.page.click('#btn-run-stop')
     expect(env.page.locator('#rv-acc')).to_be_enabled()
+
+
+def test_the_lock_says_why_to_the_mouse_and_to_the_keyboard(run):
+    env = ready(run())
+    lock, box = value(env, 'acc').locator('.lock'), env.page.locator('#tip-box')
+    expect(lock).to_be_hidden()
+    env.page.click('#btn-run')
+    expect(lock).to_be_visible()
+    env.page.locator('#rv-acc').scroll_into_view_if_needed()
+    b = env.page.locator('#rv-acc').bounding_box()
+    env.page.mouse.move(b['x'] + 10, b['y'] + 10)                            # the field itself is disabled and takes no events
+    expect(box).to_contain_text('Stop the motor to change this')
+    env.page.mouse.move(2, 2)
+    expect(box).to_be_hidden()
+    env.page.focus('#rv-minSpeed + .lock, [data-val=minSpeed] .lock')
+    expect(box).to_contain_text('Stop the motor to change this')
+    env.page.keyboard.press('Escape')
+    expect(box).to_be_hidden()
+    env.page.focus('[data-val=acc] .lock')
+    expect(box).to_be_visible()
+    env.page.click('#btn-run-stop')
+    expect(lock).to_be_hidden()
+    expect(box).to_be_hidden()                                               # the reason is gone
 
 
 def test_a_refused_value_stays_edited(run):
@@ -251,7 +276,7 @@ def test_a_refused_value_stays_edited(run):
     env.page.press('#rv-acc', 'Enter')
     expect(note(env, 'acc')).to_contain_text('Refused by the board: The motor has to be stopped first.')
     is_state(env, 'acc', 'edited')
-    assert '/setSpeedProfile was refused (Motor 1)' in env.page.inner_text('#run-refused')
+    assert 'Probably caused by /setSpeedProfile.' in env.page.inner_text('#run-refused')
     assert env.board.running['speedProfile']['acc'][0] == 1000
 
 
@@ -271,7 +296,7 @@ def test_low_speed_optimization(make_env):
     env.board.cfg['speedProfile']['minSpeed'][0] = 80
     env.board.load_running()
     opened(env)
-    expect(note(env, 'minSpeed')).to_contain_text('0 while the low speed optimization is on')
+    expect(value(env, 'minSpeed').locator('.lock')).to_have_attribute('title', re.compile('^0 while the low speed optimization is on'))
     expect(env.page.locator('#rv-minSpeed')).to_be_disabled()
 
 
@@ -330,14 +355,17 @@ def test_the_drive_mode_needs_hiz(run):
     env = ready(run())
     env.page.click('#btn-hardStop')                                          # energized
     expect(env.page.locator('#btn-mode')).to_be_disabled()
-    expect(env.page.locator('#mode-note')).to_contain_text('Release the motor (HiZ) to change this.')
+    lock = env.page.locator('#drive-mode .lock')
+    expect(lock).to_have_attribute('title', 'Release the motor (HiZ) to change this.')
     env.page.click('#btn-mode-hiz')
     expect(env.page.locator('#btn-mode')).to_be_enabled()
     expect(env.page.locator('#btn-mode-hiz')).to_be_hidden()
+    expect(lock).to_be_hidden()
     env.page.click('#btn-mode')
     expect(env.page.locator('#mode-now')).to_have_text('Current mode')
     expect(env.page.locator('#mode-applied')).to_be_visible()
-    expect(env.page.locator('#mode-note')).to_contain_text('Saved: Voltage mode. To keep the new one, set "Current mode enable"')
+    expect(env.page.locator('#mode-note')).to_contain_text('Saved: Voltage mode')
+    assert 'To keep the new one, set "Current mode enable"' in env.page.get_attribute('#mode-note .tip', 'title')
     expect(env.page.locator('#btn-reflect-drive')).to_be_hidden()            # the spec has no setting for it
     assert cmds(env) == [('/hardStop', [1]), ('/softHiZ', [1]), ('/setCurrentMode', [1])]
     expect(env.page.locator('[data-fields=kval]')).to_be_hidden()
@@ -354,7 +382,7 @@ def test_the_drive_mode_needs_hiz(run):
     expect(env.page.locator('#mode-applied')).to_be_hidden()
 
 
-@pytest.mark.parametrize('why,text', [('hiz', 'The motor has to be switched off first (HiZ).'), ('driver', 'Not possible in the current state of the motor')])
+@pytest.mark.parametrize('why,text', [('hiz', 'The motor has to be switched off first (HiZ).'), ('driver', 'The board ignored the command in the current state of the motor, the driver or the configuration. The driver did not take the new drive mode.')])
 def test_a_refused_mode_switch(run, why, text):
     env = ready(run())
     if why == 'hiz':
@@ -366,7 +394,7 @@ def test_a_refused_mode_switch(run, why, text):
     env.page.click('#btn-mode')
     env.wait_status('Refused by the board: ' + text)
     expect(env.page.locator('#mode-now')).to_have_text('Voltage mode')
-    assert '/setCurrentMode was refused' in env.page.inner_text('#run-refused')
+    assert 'Probably caused by /setCurrentMode.' in env.page.inner_text('#run-refused')
 
 
 # ------------------------------------------------------------------ the brake
@@ -459,7 +487,7 @@ def test_closing_the_page_asks(run1):
     assert env.page.evaluate(asked) is True
 
 
-# ------------------------------------------------------------------ the curve, and the limit
+# ------------------------------------------------------------------ the curve
 def number(env, part):
     return env.page.locator('#cv-' + part)
 
@@ -488,15 +516,3 @@ def test_the_curve_follows_the_fields(run):
     env.page.fill('#rv-acc', '0')
     expect(env.page.locator('#cv-svg')).to_contain_text('a value above is not valid')
     assert cmds(env) == [('/setSpeedProfile', [1, 100.0, 1000.0, 650.0])]    # when that field was left
-
-
-def test_the_limit_says_which_value_is_the_reason(run):
-    env = ready(run())
-    expect(env.page.locator('#lim-why')).to_be_hidden()
-    enter(env, 'maxSpeed', '900')
-    expect(env.page.locator('#lim-why')).to_have_text(
-        'Move and GoTo are refused: the max speed of the speed profile is above the limit (motor 1: 900 step/s).')
-    env.page.click('#btn-move-plus')
-    expect(env.page.locator('#move-steps-err')).to_contain_text('Motor 1 moves at the max speed of its speed profile')
-    env.page.fill('#lim-speed', '900')
-    expect(env.page.locator('#lim-why')).to_be_hidden()

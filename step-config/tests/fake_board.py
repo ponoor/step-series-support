@@ -502,6 +502,8 @@ class FakeBoard:
         self.takes_drive_mode = True    # False: the driver does not take /setCurrentMode or /setVoltageMode
         self._brake_due = {}            # motor index -> loop time at which the brake is released
         self.report_errors = True
+        self.send_reports = False                # True: what the board sends by itself, as the settings say (/busy, /position, …)
+        self._reported, self._report_due, self._out_lock = {}, {}, asyncio.Lock()
         self.osc_serial = 1             # the value of board.oscSerial
         self.held = False               # the loop stands still (SD card, G): no time-out is judged
         self._serial_motors = set()     # motors started by a frame
@@ -1260,6 +1262,8 @@ class FakeBoard:
                 if self.motors[i - 1]['goal'] is not None or self.motors[i - 1]['vel']:
                     self._step(i, now - last)
             last = now
+            if self.send_reports and self.io is not None and not self.held:
+                await self._send_reports(now)
             for i in [i for i, t in self._brake_due.items() if now >= t]:
                 del self._brake_due[i]
                 self.brake_state[i - 1] = 2
@@ -1273,11 +1277,29 @@ class FakeBoard:
             b.add_arg(a, typ)
         data = slip(b.build().dgram)
         k = self.rng.randint(1, len(data) - 1)
-        for part in (data[:k], data[k:]):
-            if self.io is None:
-                return
-            await self.io.write(part)
-            await asyncio.sleep(0.001)
+        async with self._out_lock:               # not into the middle of another frame
+            for part in (data[:k], data[k:]):
+                if self.io is None:
+                    return
+                await self.io.write(part)
+                await asyncio.sleep(0.001)
+
+    REPORTS = {'reportBUSY': ('/busy', 'busy'), 'reportHiZ': ('/HiZ', 'HiZ'), 'reportDir': ('/dir', 'dir'), 'reportMotorStatus': ('/motorStatus', 'motorStatus')}
+
+    async def _send_reports(self, now):
+        settings = self.cfg['alarmAndReport']
+        for i, m in enumerate(self.motors, 1):
+            for key, (address, name) in self.REPORTS.items():
+                old, self._reported[address, i] = self._reported.get((address, i)), int(m[name])
+                if settings[key][i - 1] and old not in (None, int(m[name])):
+                    await self.send_osc(address, 'ii', i, int(m[name]))
+        for i, ms in enumerate([*settings['reportPositionInterval'], settings['reportPositionListInterval']], 1):
+            if ms > 0 and now >= self._report_due.get(i, 0):
+                self._report_due[i] = now + ms / 1000
+                if i > self.n:
+                    await self.send_osc('/positionList', 'i' * self.n, *[m['position'] for m in self.motors])
+                else:
+                    await self.send_osc('/position', 'ii', i, self.motors[i - 1]['position'])
 
     def _release(self):
         """restartSerialLinkTimeout()"""

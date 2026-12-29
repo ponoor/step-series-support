@@ -2,7 +2,7 @@
 // Without a connection everything can be read, filled in and copied; only Send is off.
 
 let shownCommand = null;               // the address in the URL (#commands/run -> /run), or null
-const DOCS = 'https://ponoor.com/docs/step-series/en/reference/';
+const DOCS_SITE = 'https://ponoor.com/docs/step-series/en/', DOCS = DOCS_SITE + 'reference/';
 const entries = new Map();             // '/run speed' -> what is in the field, kept while the page is open
 const reports = new Map();             // address of a message the board sent by itself -> {count, msg, time}
 let commandPage = null;                // {cmd, fields, reply, …}: the page on the screen
@@ -27,7 +27,7 @@ function buildCommands() {
   document.getElementById('commands-body').append(
     el('div', { id: 'cmd-nav' }, search, el('p', { id: 'cmd-none', class: 'run-note', role: 'status', hidden: true }, t('cmd.none')), nav),
     el('div', { id: 'cmd-main' }, el('div', { id: 'cmd-page' }), el('section', { id: 'cmd-log', 'aria-label': t('log.title') })));
-  new LogView(byId('cmd-log'), msgLog);
+  new LogView(byId('cmd-log'), msgLog, { hideReports: false });       // here one looks at what a report command does
   search.addEventListener('input', filterCommands);
   openCategory('motion');
 }
@@ -59,8 +59,7 @@ function filterCommands() {
 // ── The page of a command ────────────────────────────────────────────────────
 function renderCommands() {
   const gateEl = document.getElementById('commands-gate');
-  gateEl.textContent = t(GATE_TEXT[gate.state]);
-  gateEl.dataset.gate = gate.state;
+  renderGateLine(gateEl);
   if (!document.getElementById('cmd-page')) buildCommands();
   reports.clear();
   renderPage();                        // the ranges are those of the board
@@ -116,7 +115,7 @@ function renderPage() {
   showProblems();
   showReport();
   updateCommands();
-  if (CURVE_OF[cmd.address] || cmd.safety === 'motion') refreshPage();
+  refreshPage();
 }
 
 const TYPE_NAME = { int: () => t('cmd.int'), float: () => t('cmd.float'), bool: () => t('cmd.bool'), string: () => t('cmd.string') };
@@ -236,10 +235,11 @@ async function onSend() {
 
 // ── What came back ───────────────────────────────────────────────────────────
 const OSC_ERRORS = Object.fromEntries(['/error/osc', '/error/command', '/error/saveConfig'].flatMap(a => OSC_COMMANDS.messages[a].args[0].values.map(v => [v.value, v])));
-function messageNode(msg) {
+// command: the address of the one that was sent just before, for an answer to it.
+function messageNode(msg, command = null) {
   const spec = OSC_COMMANDS.messages[msg.address]?.args ?? [];
   if (msg.error) {
-    const [error, id] = msg.args, text = ERROR_TEXT[error]?.() ?? plainText(inLang(OSC_ERRORS[error]));
+    const [error, id] = msg.args, text = (command && msg.address === '/error/command' ? t('refused.command', { command }) + ' ' : '') + errorText(error, command);
     return el('p', { class: 'cmd-error' }, el('b', { class: 'mono' }, `${msg.address} ${msg.args.join(' ')}`), ` ${id === undefined || id === ALL ? '' : t('run.motor', { n: id }) + ': '}${text}`);
   }
   return el('div', { class: 'cmd-answer' }, el('b', { class: 'mono' }, msg.address), el('dl', {}, ...msg.args.map((v, i) => {
@@ -251,7 +251,7 @@ function messageNode(msg) {
 }
 // done: false while more may come, null before anything was sent.
 function showReply(messages, done) {
-  const { cmd } = commandPage, nodes = messages.map(messageNode), answered = REPLY_OF.has(cmd.address) || cmd.safety === 'sd_write';
+  const { cmd } = commandPage, nodes = messages.map(m => messageNode(m, cmd.address)), answered = REPLY_OF.has(cmd.address) || cmd.safety === 'sd_write';
   if (!messages.length && done !== null) {
     if (!answered) nodes.push(el('p', {}, t('cmd.sent') + (['setting', 'report'].includes(cmd.safety) && changedSettings(cmd, cmd.args.map(() => 0)).length ? ' ' + t('cmd.sentNote') : '')));
     else nodes.push(done ? el('p', { class: 'cmd-error' }, t('cmd.noAnswer')) : el('p', {}, t('cmd.waiting')));
@@ -303,7 +303,6 @@ function drawCommandCurve() {
   const n = Math.min(+fields[0].input.value, gate.numMotors || 1), n1 = +fields[0].input.value === ALL ? 1 : n;
   const known = gate.state === 'ready' ? curveProfile(n1, false) : null, value = fields.at(-1), raw = value.input.value;
   const [min, max] = argRange(cmd, value.arg);
-  // The limits of the test run do not count here: the curve shows also what would be refused.
   const wrong = numberProblem(raw, min, max, value.arg.type === 'int');
   const dir = cmd.address === '/goToDir' ? (fields[1].input.checked ? '1' : '0') : 'auto';
   const c = !known ? { why: gate.state === 'ready' ? t('cmd.curveUnknown') : t('cmd.curveNoBoard') } : wrong ? { why: t('cmd.curveNoInput') }
@@ -315,19 +314,19 @@ function drawCommandCurve() {
   renderCurve('cc', c);
 }
 
-// Reads once what the curve and the limits need: when the page of a motion is opened, and when its motor has stopped.
+// Reads once what the curve needs: when the page of a motion is opened, and when its motor has stopped.
 async function refreshPage() {
-  if (gate.state !== 'ready' || isSaving || byId('pane-commands').hidden) return;
+  if (!CURVE_OF[commandPage.cmd?.address] || gate.state !== 'ready' || isSaving || byId('pane-commands').hidden) return;
   const page = commandPage;
   await readMotors();
-  if (page === commandPage && page.cmd) { showProblems(); updateCommands(); }
+  if (page === commandPage && page.cmd) updateCommands();
 }
 
 function updateCommands() {
   if (!commandPage?.cmd || byId('pane-commands').hidden) return;
   const { cmd, busy } = commandPage, why = whyNotSent(cmd);
   byId('cmd-send').disabled = !!why || busy;
-  setText(byId('cmd-why'), why || (cmd.safety === 'motion' ? t('cmd.limits', { speed: limitOf('lim-speed') ?? '—', move: limitOf('lim-move') ?? '—' }) : ''));
+  setText(byId('cmd-why'), why);
   const moving = Monitor.motors.some(m => m.status?.motion);
   if (commandPage.moving && !moving) refreshPage();      // the position is another one now
   commandPage.moving = moving;
