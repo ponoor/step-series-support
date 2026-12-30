@@ -4,7 +4,7 @@ title: STEPシリーズ
 
 # STEPシリーズ
 
-STEPシリーズは、EthernetでOSC（Open Sound Control）メッセージを送信して制御するステッピングモータドライバです。STEP400は4台、STEP800は8台のモータを駆動します。STEP100とSTEP200は、それぞれ1台と2台のモータを駆動する自作版です。
+STEPシリーズは、OSC（Open Sound Control）によって制御するステッピングモータドライバです。STEP400は4台、STEP800は8台のモータを駆動します。STEP100とSTEP200は、それぞれ1台と2台のモータを駆動する自作版です。
 
 このドキュメントが対象とするファームウェアのバージョンは**v2.4.0**です。古いバージョンをお使いの場合は、更新の前に[移行ガイド](maintenance/migration-guide.md)をご覧ください。
 
