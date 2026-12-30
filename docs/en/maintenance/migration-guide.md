@@ -4,13 +4,44 @@ title: Migration guide
 
 # Migration guide
 
-This page is for people who update the firmware to v2.3.0. Each item says what changed, who is affected, and what to do. The details are in the guides and the reference; this page gives the points and the actions only. For the full list of the changes, see the [Firmware changelog](changelog.md#v2-3-0).
+This page is for people who update the firmware to v2.4.0. Each item says what changed, who is affected, and what to do. The details are in the guides and the reference; this page gives the points and the actions only. For the full list of the changes, see the [Firmware changelog](changelog.md#v2-4-0).
 
-- From **v2.2.0**: read [Updating from v2.2.0](#from-v2-2-0).
-- From **v2.1.0**: read [Updating from v2.1.0](#from-v2-1-0) (the changes of v2.2.0), and then [Updating from v2.2.0](#from-v2-2-0) (the changes of v2.3.0). Both apply.
-- From **v2.0.0**: read [Updating from v2.0.0](#from-v2-0-0) first, and then the two sections above.
+- From **v2.3.0**: read [Updating from v2.3.0](#from-v2-3-0).
+- From **v2.2.0**: read [Updating from v2.2.0](#from-v2-2-0) (the changes of v2.3.0), and then [Updating from v2.3.0](#from-v2-3-0).
+- From **v2.1.0**: read [Updating from v2.1.0](#from-v2-1-0) (the changes of v2.2.0), and then the sections for v2.2.0 and v2.3.0 on this page. All apply.
+- From **v2.0.0**: read [Updating from v2.0.0](#from-v2-0-0) first, and then the three sections above.
 
-To go back to an earlier version, see [Going back to v2.2.0](#downgrade-v2-2-0) and [Going back to v2.1.0](#downgrade).
+To go back to an earlier version, see [Going back to v2.3.0](#downgrade-v2-3-0), [Going back to v2.2.0](#downgrade-v2-2-0) and [Going back to v2.1.0](#downgrade).
+
+## Updating from v2.3.0 {#from-v2-3-0}
+
+The OSC addresses, the format of the configuration file (`configVersion` 1.2) and the driver libraries (v1.2.0) are the same as in v2.3.0. **Nothing changes for the OSC clients over UDP, and nothing changes in the configuration files.** What is new is that the board accepts OSC messages on USB serial. See the [Firmware changelog](changelog.md#v2-4-0) for the list.
+
+### Checklist {#checklist-v2-4-0}
+
+- [ ] You want to use the **Test run** and **Commands** tabs of the browser configuration tool → update the firmware to v2.4.0 and use the tool v2.3.0 ([Firmware update](firmware-update.md#updating))
+- [ ] You write a client that sends OSC over USB serial → [Frames and older firmware](#serial-frames)
+- [ ] You have a program that sends text or reads text on the USB serial port → [Programs that use the USB serial port](#serial-programs)
+
+### Frames and older firmware {#serial-frames}
+
+**What changed.** The board takes OSC messages as SLIP frames on the USB serial port. See [OSC over USB serial](../guides/osc-over-usb-serial.md).
+
+**Who is affected.** Clients that send frames. **Firmware v2.3.0 and earlier reads every byte of the port as a one-letter command**, so a frame can restart the board (`R`) or move the motors (`t`).
+
+**What to do.** Before you send a frame, send `T` and check that `board.oscSerial` is there and is 1 or more ([Checking the board before you send](../guides/osc-over-usb-serial.md#check)). Motors that a frame started are stopped as by `/softStop` when no valid frame comes for 1 s, so send a message about every 250 ms while a motor runs ([Motors stop when the host is gone](../guides/osc-over-usb-serial.md#stop)). `/setDestIp` from USB serial is answered with `CommandIgnored`.
+
+### Programs that use the USB serial port {#serial-programs}
+
+**What changed.** The replies of `G` and `T` have `oscSerial` in `board`, and the output of `p` has three more lines (`serialReceive`, `serialSend`, `serialDropped`). The one-letter commands work as before. A byte `0xC0` followed by `/` now starts a frame.
+
+**Who is affected.** A program that reads the output of the diagnosis commands and refuses an unknown key or line, or that sends binary data to the port.
+
+**What to do.** Ignore the keys and lines that you do not know. Do not send `0xC0` followed by `/` unless you mean a frame.
+
+### Going back to v2.3.0 {#downgrade-v2-3-0}
+
+v2.3.0 reads the same files and uses the same driver libraries. The USB serial port goes back to taking its bytes as one-letter commands; the **Test run** and **Commands** tabs of the tool close and show the update notice. Stop sending frames before you go back.
 
 ## Updating from v2.2.0 {#from-v2-2-0}
 

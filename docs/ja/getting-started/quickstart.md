@@ -12,7 +12,7 @@ title: クイックスタート
 - 4線のバイポーラ型ステッピングモータ。このページでは、入手しやすく安価な、MERCURY MOTORの`SM-42BYG011-25`を使います。別のモータを使う場合は、そのモータに合わせて、いくつかの設定を変える必要があるかもしれません。
 - 電源。このサイズのモータ1台なら、24V 1AのACアダプタで十分です。
 - LANケーブルと、EthernetポートのあるPC（またはUSB-Ethernet変換）。
-- OSCメッセージを送るソフトウェア。[OSCを送るソフトウェア](index.md#software)をご覧ください。
+- OSCメッセージを送信するソフトウェア。[OSCを送信するソフトウェア](index.md#software)をご覧ください。USBで試すときは、ブラウザ設定ツールでも送信できます（[通信の確認](#checking)の注記をご覧ください）。
 
 microSDカードは使いません。
 
@@ -78,7 +78,7 @@ DIPスイッチが1で、初期設定のとき、ボードのネットワーク�
 
 ## PCの設定 {#pc-settings}
 
-ボードはPCのIPアドレスにメッセージを送りますので、ボードをつないだEthernetポートに固定のIPアドレスを設定します（設定のしかたは、お使いのOSの説明をご覧ください）。PCのIPv4アドレスを次のように設定してください。
+ボードはPCのIPアドレスにメッセージを送信しますので、ボードをつないだEthernetポートに固定のIPアドレスを設定します（設定のしかたは、お使いのOSの説明をご覧ください）。PCのIPv4アドレスを次のように設定してください。
 
 | 項目 | 設定値 |
 | --- | --- |
@@ -89,23 +89,27 @@ DIPスイッチが1で、初期設定のとき、ボードのネットワーク�
 
 Macのターミナルや、Windowsのコマンドプロンプトで、`ping 10.0.0.101`を実行します。pingが通れば、接続できています。
 
-ここから先は、使う環境によって実際の操作が異なりますので、送受信するOSCメッセージだけを書きます。メッセージは、ボードのIPアドレスと、ボードが受信するポートに送ります。どちらも上の表にあります。
+ここから先は、使う環境によって実際の操作が異なりますので、送受信するOSCメッセージだけを書きます。メッセージは、ボードのIPアドレスと、ボードが受信するポートに送信します。どちらも上の表にあります。
 
-まず、[`/setDestIp`](../reference/system-settings.md#setdestip)を送って、返信の送り先をボードに教えます。
+まず、[`/setDestIp`](../reference/system-settings.md#setdestip)を送信して、返信の送信先をボードに教えます。
 
 ```
 /setDestIp
 ```
 
-初期設定では、ボードはこのコマンドを受け取るまで、`/booted`以外のOSCメッセージを送りません。コマンドを受け取ると、ボードはPCが受信するポートに、返信の[`/destIp`](../reference/system-settings.md#setdestip)を送ります。
+初期設定では、ボードはこのコマンドを受け取るまで、`/booted`以外のOSCメッセージを送信しません。コマンドを受け取ると、ボードはPCが受信するポートに、返信の[`/destIp`](../reference/system-settings.md#setdestip)を送信します。
 
-PCを替えたときやネットワークを変えたときは、`/setDestIp`を送り直してください。そのときに、ボードがPCのMACアドレスを調べます。詳しくは、[送信先と`/setDestIp`](../guides/communication-and-messages.md#setdestip)をご覧ください。
+PCを替えたときやネットワークを変えたときは、`/setDestIp`を送信し直してください。そのときに、ボードがPCのMACアドレスを調べます。詳しくは、[送信先と`/setDestIp`](../guides/communication-and-messages.md#setdestip)をご覧ください。
+
+!!! note "USBで試すとき（ブラウザ設定ツール）"
+    ブラウザ設定ツールの**Commands**タブや**Test run**タブから、USBでボードにメッセージを送信するときは、このページのネットワークの設定も`/setDestIp`も要りません。USBの返信は、USBに返るためです。USBで`/setDestIp`を送信しても、ボードは何も変更せず、`/error/command CommandIgnored 255`を返します（設定ツールでは、一覧で薄く表示され、送信できません）。
+    使うには、ファームウェアv2.4.0以降と、Google ChromeまたはMicrosoft Edge、データ通信ができるUSBケーブルが必要です。USBだけでは、制御回路にしか電源が入りません。モータを回すときは、モータの電源も入れてください。詳しくは、[ブラウザ設定ツール](../connections/browser-config-tool.md#requirements)をご覧ください。
 
 `/destIp`が届かないときは、PCのネットワーク設定をもう一度確認してください。Windowsでは、使っているアプリケーションの通信がファイアウォールで許可されているかも確認してください。[返信や位置レポートが届かない](../maintenance/troubleshooting.md#no-reply)もご覧ください。
 
 ## モータを回す {#running}
 
-[`/run`](../reference/motor-control.md#run)を送ると、モータが指定の速度で回ります。
+ボードに[`/run`](../reference/motor-control.md#run)を送信すると、モータが指定の速度で回ります。
 
 ```
 /run 1 200.
@@ -113,7 +117,7 @@ PCを替えたときやネットワークを変えたときは、`/setDestIp`を
 
 最初の引数はモータIDで、モータをつないだコネクタの横に、ボードに印刷されている番号です。255はすべてのモータを表します。[モータID](../reference/index.md#motor-id)をご覧ください。2番目の引数は速度で、単位はstep/sです。マイナスの値を指定すると、逆向きに回ります。1回転が200stepのモータ（`SM-42BYG011-25`など）では、`200.`で1秒に1回転します。速度の範囲は、[`/run`](../reference/motor-control.md#run)のリファレンスにあります。
 
-モータは回りましたか？止めるときは、`/run 1 0`を送るか、[`/softStop`](../reference/motor-control.md#softstop)（減速して止めます）または[`/hardHiZ`](../reference/motor-control.md#hardhiz)で、すべてのモータを止めます。
+モータは回りましたか？停止するときは、`/run 1 0`を送信するか、[`/softStop`](../reference/motor-control.md#softstop)（減速して停止します）または[`/hardHiZ`](../reference/motor-control.md#hardhiz)で、すべてのモータを停止します。
 
 ```
 /softStop 255
@@ -171,7 +175,7 @@ KVALを上げるとトルクが上がりますが、モータの発熱が大き�
 
 | コマンド | 引数 | 説明 |
 | --- | --- | --- |
-| [`/setDestIp`](../reference/system-settings.md#setdestip) | - | モータの状態に変化があったときに通知するメッセージや、問い合わせへ返信するメッセージなどの送り先IPアドレス（`destIp`）を指定します。このメッセージを送信したIPアドレスを`destIp`に設定します。このアドレスは保存されません。`/saveConfig`は、ファイルの`destIp`をそのまま残します。 |
+| [`/setDestIp`](../reference/system-settings.md#setdestip) | - | モータの状態に変化があったときに通知するメッセージや、問い合わせへ返信するメッセージなどの送信先IPアドレス（`destIp`）を指定します。このメッセージを送信したIPアドレスを`destIp`に設定します。このアドレスは保存されません。`/saveConfig`は、ファイルの`destIp`をそのまま残します。 |
 | [`/run`](../reference/motor-control.md#run) | (int)motorID (float)speed | モータを指定速度で回転させます。事前に設定したスピードプロファイルの加速度に従って加速します。指定する回転速度は、maxSpeedを超えるとmaxSpeedでリミットされます。指定速度に到達するまではBUSY状態になります。 |
 | [`/softStop`](../reference/motor-control.md#softstop) | (int)motorID | スピードプロファイルに従って減速したのち、モータを励磁したまま停止します。モータが停止するまではBUSY状態になります。もともと無励磁状態だった場合は、停止したままモータが励磁します。 |
 | [`/hardHiZ`](../reference/motor-control.md#hardhiz) | (int)motorID | モータを即座に無励磁にします。モータが停止するまではBUSY状態になります。 |

@@ -42,14 +42,14 @@ title: モータドライバの設定
 
 定電流制御モード（current mode）では、Full-stepから1/16 microstepまでしか使えません。
 
-モータは無励磁でなければなりません。励磁して位置を保っているモータは無励磁ではありません。先に[`/softHiZ`](motor-control.md#softhiz)か[`/hardHiZ`](motor-control.md#hardhiz)を送ってください。そうでないときは`MotorNotHiZ`を返し、何も適用されません。STEP400の電流モードでは、1/16より細かいステップモードに`ArgumentOutOfRange`を返します。
+モータは無励磁でなければなりません。励磁して位置を保っているモータは無励磁ではありません。先に[`/softHiZ`](motor-control.md#softhiz)か[`/hardHiZ`](motor-control.md#hardhiz)を送信してください。そうでないときは`MotorNotHiZ`を返し、何も適用されません。STEP400の電流モードでは、1/16より細かいステップモードに`ArgumentOutOfRange`を返します。
 
 0〜7の範囲外の値には`ArgumentOutOfRange`を返し、何も適用されません。
 
 #### エラー
 
-- `MotorNotHiZ`: ドライバのレジスタのうち、出力が無励磁のときだけ書き込めるものをコマンドが書き込もうとしたが、モータが無励磁ではなかった。励磁して位置を保っているモータは無励磁ではない。先に`/softHiZ`か`/hardHiZ`を送る。何も適用されない。v2.2.0で追加。
-- `ArgumentOutOfRange`: 値がコマンドの範囲外である。何も適用されない。モータID 255で送ったときは、モータごとに1回送信される（`/setPositionListReportInterval`はモータID 255で1回）。v2.3.0で追加。
+- `MotorNotHiZ`: ドライバのレジスタのうち、出力が無励磁のときだけ書き込めるものをコマンドが書き込もうとしたが、モータが無励磁ではなかった。励磁して位置を保っているモータは無励磁ではない。先に`/softHiZ`か`/hardHiZ`を送信する。何も適用されない。v2.2.0で追加。
+- `ArgumentOutOfRange`: 値がコマンドの範囲外である。何も適用されない。モータID 255で送信したときは、モータごとに1回送信される（`/setPositionListReportInterval`はモータID 255で1回）。v2.3.0で追加。
 
 #### 初期値
 
@@ -203,7 +203,7 @@ title: モータドライバの設定
 
 #### エラー
 
-- `ArgumentOutOfRange`: 値がコマンドの範囲外である。何も適用されない。モータID 255で送ったときは、モータごとに1回送信される（`/setPositionListReportInterval`はモータID 255で1回）。v2.3.0で追加。
+- `ArgumentOutOfRange`: 値がコマンドの範囲外である。何も適用されない。モータID 255で送信したときは、モータごとに1回送信される（`/setPositionListReportInterval`はモータID 255で1回）。v2.3.0で追加。
 - `MotorNotStopped`: 停止中か無励磁のときだけ書き込めるドライバのレジスタをコマンドが書き込もうとしたが、モータが回転していた。何も適用されない。v2.2.0で追加。
 
 #### 初期値
@@ -657,7 +657,7 @@ Low speed optimization thresholdの現在の設定値を取得します。
 
 #### エラー
 
-- `ArgumentOutOfRange`: 値がコマンドの範囲外である。何も適用されない。モータID 255で送ったときは、モータごとに1回送信される（`/setPositionListReportInterval`はモータID 255で1回）。v2.3.0で追加。
+- `ArgumentOutOfRange`: 値がコマンドの範囲外である。何も適用されない。モータID 255で送信したときは、モータごとに1回送信される（`/setPositionListReportInterval`はモータID 255で1回）。v2.3.0で追加。
 
 #### 初期値
 
@@ -669,7 +669,7 @@ Low speed optimization thresholdの現在の設定値を取得します。
 
 #### 変更
 
-- **v2.2.0**: 65535を超える値には`/error/command CommandIgnored`を返し、何も適用されません。以前は32768以上が負の値として読まれ、通知が止まっていました。負の間隔で通知が止まる点は変わりません。
+- **v2.2.0**: 65535を超える値には`/error/command CommandIgnored`を返し、何も適用されません。以前は32768以上が負の値として解釈され、通知が停止していました。負の間隔で通知が停止する点は変わりません。
 - **v2.2.0**: 1つのモータで通知を有効にしたとき（間隔が0より大きいとき）は、保存されている位置リスト通知の間隔も、255の場合と同じように消去されます。以前は、リスト通知から1つのモータの通知に切り替えて保存した設定が、次の起動でリスト通知を再び始め、そのモータの通知を消していました。
 - **v2.3.0**: 65535を超える値には、`CommandIgnored`の代わりに`/error/command ArgumentOutOfRange`を返します。
 <!-- generated:end osc /setPositionReportInterval -->
@@ -709,7 +709,7 @@ Low speed optimization thresholdの現在の設定値を取得します。
 
 #### エラー
 
-- `ArgumentOutOfRange`: 値がコマンドの範囲外である。何も適用されない。モータID 255で送ったときは、モータごとに1回送信される（`/setPositionListReportInterval`はモータID 255で1回）。v2.3.0で追加。
+- `ArgumentOutOfRange`: 値がコマンドの範囲外である。何も適用されない。モータID 255で送信したときは、モータごとに1回送信される（`/setPositionListReportInterval`はモータID 255で1回）。v2.3.0で追加。
 
 #### 初期値
 
@@ -721,7 +721,7 @@ Low speed optimization thresholdの現在の設定値を取得します。
 
 #### 変更
 
-- **v2.2.0**: 65535を超える値には`/error/command CommandIgnored 255`を返し、何も適用されません。以前は32768以上が負の値として読まれ、通知が止まっていました。負の間隔で通知が止まる点は変わりません。
+- **v2.2.0**: 65535を超える値には`/error/command CommandIgnored 255`を返し、何も適用されません。以前は32768以上が負の値として解釈され、通知が停止していました。負の間隔で通知が停止する点は変わりません。
 - **v2.3.0**: 65535を超える値には、`CommandIgnored`の代わりに`/error/command ArgumentOutOfRange 255`を返します。
 <!-- generated:end osc /setPositionListReportInterval -->
 
@@ -816,7 +816,7 @@ STEP400のみ。
 
 #### 変更
 
-- **v2.2.0**: STATUSレジスタをGetStatusではなくGetParamで読み出すため、ラッチされたドライバのフラグ（OCD、ストールのフラグ、UVLO、SW_EVNなど）を消さなくなりました。レジスタの値は同じです。フラグを消すのはファームウェアのSTATUSレジスタの読み出し（5msごと）だけになったため、直前に別の`/getStatus`を送っていても、先の返信に出ていたフラグが次の返信にも出ることがあります（次の読み出しまでの最大5ms）。
+- **v2.2.0**: STATUSレジスタをGetStatusではなくGetParamで読み出すため、ラッチされたドライバのフラグ（OCD、ストールのフラグ、UVLO、SW_EVNなど）を消さなくなりました。レジスタの値は同じです。フラグを消すのはファームウェアのSTATUSレジスタの読み出し（5msごと）だけになったため、直前に別の`/getStatus`を送信していても、先の返信に出ていたフラグが次の返信にも出ることがあります（次の読み出しまでの最大5ms）。
 <!-- generated:end osc /getStatus -->
 
 <!-- osc: /getConfigRegister -->

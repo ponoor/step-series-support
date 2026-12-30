@@ -4,16 +4,16 @@ title: STEPシリーズ
 
 # STEPシリーズ
 
-STEPシリーズは、EthernetでOSC（Open Sound Control）メッセージを送って制御するステッピングモータドライバです。STEP400は4台、STEP800は8台のモータを駆動します。STEP100とSTEP200は、それぞれ1台と2台のモータを駆動する自作版です。
+STEPシリーズは、OSC（Open Sound Control）によって制御するステッピングモータドライバです。STEP400は4台、STEP800は8台のモータを駆動します。STEP100とSTEP200は、それぞれ1台と2台のモータを駆動する自作版です。
 
-このドキュメントが対象とするファームウェアのバージョンは**v2.3.0**です。古いバージョンをお使いの場合は、更新の前に[移行ガイド](maintenance/migration-guide.md)をご覧ください。
+このドキュメントが対象とするファームウェアのバージョンは**v2.4.0**です。古いバージョンをお使いの場合は、更新の前に[移行ガイド](maintenance/migration-guide.md)をご覧ください。
 
 初めての方は、[概要](getting-started/index.md)をご覧になってから、[クイックスタート](getting-started/quickstart.md)でモータを回してみてください。
 
 ## 目的から探す {#sections}
 
 - **初めて動かす:**
-    - [概要](getting-started/index.md) : 製品の違い、できること、OSCを送るソフトウェア
+    - [概要](getting-started/index.md) : 製品の違い、できること、OSCを送信するソフトウェア
     - [クイックスタート](getting-started/quickstart.md) : モータ1台を手順どおりに動かす
 - **配線する、設定する:**
     - [接続と設定](connections/power-supply-and-motor.md) : 電源とモータ、センサとスイッチ、ネットワークとDIPスイッチ、電磁ブレーキ、microSDカードとブラウザ設定ツールでの設定
@@ -22,7 +22,7 @@ STEPシリーズは、EthernetでOSC（Open Sound Control）メッセージを�
 - **コマンドを調べる:**
     - [OSCリファレンス](reference/index.md) : 各コマンドの引数、範囲、初期値、返信
     - [コマンド一覧](reference/command-list.md) : すべてのコマンドの一覧
-- **ボードの仕様を確かめる:**
+- **ボードの仕様を確認する:**
     - [STEP400](hardware/step400.md) : 寸法と3Dモデル、ピン割り振り、主な部品
     - [STEP800](hardware/step800.md) : 寸法と3Dモデル、ピン割り振り、主な部品
     - [EMB-STEP400](hardware/emb-step400.md) : 仕様、基板外形図、回路図、付属品

@@ -265,7 +265,7 @@ Bridge shutdown, Device shutdown状態では、通知の有無にかかわらず
 
 #### エラー
 
-- `ArgumentOutOfRange`: 値がコマンドの範囲外である。何も適用されない。モータID 255で送ったときは、モータごとに1回送信される（`/setPositionListReportInterval`はモータID 255で1回）。v2.3.0で追加。
+- `ArgumentOutOfRange`: 値がコマンドの範囲外である。何も適用されない。モータID 255で送信したときは、モータごとに1回送信される（`/setPositionListReportInterval`はモータID 255で1回）。v2.3.0で追加。
 
 #### 初期値
 
@@ -410,7 +410,7 @@ Bridge shutdown, Device shutdown状態では、通知の有無にかかわらず
 
 #### エラー
 
-- `ArgumentOutOfRange`: 値がコマンドの範囲外である。何も適用されない。モータID 255で送ったときは、モータごとに1回送信される（`/setPositionListReportInterval`はモータID 255で1回）。v2.3.0で追加。
+- `ArgumentOutOfRange`: 値がコマンドの範囲外である。何も適用されない。モータID 255で送信したときは、モータごとに1回送信される（`/setPositionListReportInterval`はモータID 255で1回）。v2.3.0で追加。
 
 #### 初期値
 
@@ -514,7 +514,7 @@ HOMEスイッチがオンの状態で、原点復帰方向へのモーション�
 
 #### 変更
 
-- **v2.2.0**: ドライバが無励磁のモータには、HOMEスイッチでの自動の即停止を送りません。電磁ブレーキが無効でも同じです（即停止は無励磁のドライバを励磁してしまうため）。
+- **v2.2.0**: ドライバが無励磁のモータには、HOMEスイッチでの自動の即停止を送信しません。電磁ブレーキが無効でも同じです（即停止は無励磁のドライバを励磁してしまうため）。
 <!-- generated:end osc /setProhibitMotionOnHomeSw -->
 
 <!-- osc: /getProhibitMotionOnHomeSw -->

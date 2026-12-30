@@ -35,15 +35,18 @@ The STEP100 and the STEP200 are built from an Arduino Zero, an Ethernet shield a
 
 ## Software to send OSC {#software}
 
-The STEP Series communicate with the Open Sound Control (OSC) protocol, so you need an application or a program that sends and receives OSC. Many environments can do it. These example files are provided:
+The STEP Series communicate with the Open Sound Control (OSC) protocol, so you need an application or a program that sends and receives OSC. OSC is available in many environments. These example files are provided. The examples for Max and TouchDesigner cover the functions most completely:
 
-- [Max](https://github.com/ponoor/step-series-example-Max) (recommended: its example covers the functions most completely. [Download Max](https://cycling74.com/downloads))
+- [Max](https://github.com/ponoor/step-series-example-Max)
 - [Processing](https://github.com/yuskegoto/STEP400_Processing) (thanks [@yuskegoto](https://github.com/yuskegoto))
 - [openFrameworks](https://github.com/ponoor/step-series-example-openFrameworks) (thanks [@niimi](https://github.com/niimi))
 - [Unity](https://github.com/ponoor/step-series-example-Unity) (thanks [@niimi](https://github.com/niimi))
 - [TouchDesigner](https://github.com/ponoor/step-series-example-TouchDesigner) (thanks [@loveandsheep](https://github.com/loveandsheep), [@yuskegoto](https://github.com/yuskegoto))
 - [Node-RED](https://github.com/yuskegoto/STEP400_Node-RED) (thanks [@yuskegoto](https://github.com/yuskegoto))
 - [Python library](https://github.com/ponoor/python-step-series) (thanks [@JulianOrteil](https://github.com/JulianOrteil))
+- [Browser configuration tool](../connections/browser-config-tool.md) (connects over USB; it needs firmware v2.4.0 or later and Google Chrome or Microsoft Edge)
+
+When you communicate over the network (UDP), as the examples above do, first send [`/setDestIp`](../reference/system-settings.md#setdestip) to tell the board where to send its replies (see the [Quick start](quickstart.md#checking)). The browser configuration tool connects over USB, so it needs neither network settings nor `/setDestIp`. If you send `/setDestIp` over USB, the board changes nothing and replies `/error/command CommandIgnored 255`.
 
 ## How this documentation is organized {#organization}
 

@@ -8,13 +8,13 @@ title: アラームと保護
 
 ## 概要 {#overview}
 
-各アラームには、ドライバの状態にフラグがあります。ボードは5msごとにすべてのドライバの状態を読み、変化したときにメッセージを送ります（[通知のタイミング](#timing)をご覧ください）。メッセージを送るかどうかは、アラームごとの`/enable...Report`コマンドで設定します。ドライバが何をするかは、アラームによって異なります。
+各アラームには、ドライバの状態にフラグがあります。ボードは5msごとにすべてのドライバの状態を読み出し、変化したときにメッセージを送信します（[通知のタイミング](#timing)をご覧ください）。メッセージを送信するかどうかは、アラームごとの`/enable...Report`コマンドで設定します。ドライバが何をするかは、アラームによって異なります。
 
 | アラーム | ドライバの動作 | メッセージ |
 | --- | --- | --- |
-| 電源電圧の低下（UVLO） | 出力を止める。モータは無励磁になる | [`/uvlo`](../reference/automatically-sent-messages.md#uvlo) |
+| 電源電圧の低下（UVLO） | 出力を停止する。モータは無励磁になる | [`/uvlo`](../reference/automatically-sent-messages.md#uvlo) |
 | 過熱 | 警告のとき: 何もしない。ブリッジの遮断かデバイスの遮断のとき: モータは無励磁になる | [`/thermalStatus`](../reference/automatically-sent-messages.md#thermalstatus) |
-| 過電流 | 出力を止める。モータは無励磁になる | [`/overCurrent`](../reference/automatically-sent-messages.md#overcurrent) |
+| 過電流 | 出力を停止する。モータは無励磁になる | [`/overCurrent`](../reference/automatically-sent-messages.md#overcurrent) |
 | ストール | 何もしない（フラグだけ） | [`/stall`](../reference/automatically-sent-messages.md#stall) |
 
 STEP400のPowerSTEP01とSTEP800のL6470では、細かい点が異なります。異なる点は、そのつど書いています。
@@ -23,47 +23,47 @@ STEP400のPowerSTEP01とSTEP800のL6470では、細かい点が異なります�
 
 ### UVLO: 電源電圧の低下 {#uvlo}
 
-ドライバの電源電圧が、遮断の閾値を下回ると、UVLOが起きます。ドライバはすべての出力をすぐに止めるため、モータは無励磁になり、この状態の間は動かせません。電圧が復帰の閾値を上回ると、状態は終わります。そのあとは[再開](#resuming)をご覧ください。閾値はSTEP400とSTEP800で異なります。ドライバICのデータシートをご覧ください。
+ドライバの電源電圧が、遮断の閾値を下回ると、UVLOが起きます。ドライバはすべての出力をすぐに停止するため、モータは無励磁になり、この状態の間は動かせません。電圧が復帰の閾値を上回ると、状態は終わります。そのあとは[再開](#resuming)をご覧ください。閾値はSTEP400とSTEP800で異なります。ドライバICのデータシートをご覧ください。
 
-[`/enableUvloReport`](../reference/alarm-settings.md#enableuvloreport)で通知を有効にします（状態が変わると[`/uvlo`](../reference/automatically-sent-messages.md#uvlo)が送られます）。[`/getUvlo`](../reference/alarm-settings.md#getuvlo)で状態を読み出せます。
+[`/enableUvloReport`](../reference/alarm-settings.md#enableuvloreport)で通知を有効にします（状態が変わると[`/uvlo`](../reference/automatically-sent-messages.md#uvlo)が送信されます）。[`/getUvlo`](../reference/alarm-settings.md#getuvlo)で状態を読み出せます。
 
 ### 過熱 {#thermal}
 
-ドライバは自分の温度を監視しています。警告のレベルでは、フラグが立つだけで、動作は制限されません。遮断のレベルでは、出力が止まり、モータは無励磁になります。STEP400には遮断のレベルが2つ（ブリッジの遮断とデバイスの遮断）あり、STEP800には1つあります。温度は[`/thermalStatus`](../reference/automatically-sent-messages.md#thermalstatus)に載せています。
+ドライバは自分の温度を監視しています。警告のレベルでは、フラグが立つだけで、動作は制限されません。遮断のレベルでは、出力が停止し、モータは無励磁になります。STEP400には遮断のレベルが2つ（ブリッジの遮断とデバイスの遮断）あり、STEP800には1つあります。温度は[`/thermalStatus`](../reference/automatically-sent-messages.md#thermalstatus)に載せています。
 
 [`/enableThermalStatusReport`](../reference/alarm-settings.md#enablethermalstatusreport)で通知を有効にし、[`/getThermalStatus`](../reference/alarm-settings.md#getthermalstatus)で状態を読み出します。通知の有無によらず、モータは無励磁になります。遮断のあとは[再開](#resuming)をご覧ください。
 
 ### 過電流 {#overcurrent}
 
-ドライバは、パワートランジスタの電流を測っています。電流が閾値を超えると、ドライバは出力を止めます（ファームウェアはこの保護を有効にしています）。モータは無励磁になります。この保護は重要なものなので、無効にすることは想定していません。
+ドライバは、パワートランジスタの電流を測っています。電流が閾値を超えると、ドライバは出力を停止します（ファームウェアはこの保護を有効にしています）。モータは無励磁になります。この保護は重要なものなので、無効にすることは想定していません。
 
-[`/setOverCurrentThreshold`](../reference/alarm-settings.md#setovercurrentthreshold)で閾値を設定し、[`/enableOverCurrentReport`](../reference/alarm-settings.md#enableovercurrentreport)で通知を有効にすると、過電流が起きたときに[`/overCurrent`](../reference/automatically-sent-messages.md#overcurrent)が送られます。原因がなくなったあとにモータをもう一度動かす方法は、[再開](#resuming)をご覧ください（電磁ブレーキのモータでは、先に`/activate 1`が必要です）。
+[`/setOverCurrentThreshold`](../reference/alarm-settings.md#setovercurrentthreshold)で閾値を設定し、[`/enableOverCurrentReport`](../reference/alarm-settings.md#enableovercurrentreport)で通知を有効にすると、過電流が起きたときに[`/overCurrent`](../reference/automatically-sent-messages.md#overcurrent)が送信されます。原因がなくなったあとにモータをもう一度動かす方法は、[再開](#resuming)をご覧ください（電磁ブレーキのモータでは、先に`/activate 1`が必要です）。
 
 ### ストール {#stall}
 
-ストール検出は、モータの電流から、モータが負荷に逆らって回れなくなったことをドライバが見つける機能です。ドライバはフラグを立てるだけで、モータは止めません。STEP400では、電圧モードでだけ検出が動作します。電流モードでは使えません。
+ストール検出は、モータの電流から、モータが負荷に逆らって回れなくなったことをドライバが見つける機能です。ドライバはフラグを立てるだけで、モータは停止しません。STEP400では、電圧モードでだけ検出が動作します。電流モードでは使えません。
 
 [`/setStallThreshold`](../reference/alarm-settings.md#setstallthreshold)で閾値を設定し、[`/enableStallReport`](../reference/alarm-settings.md#enablestallreport)で通知を有効にします。[ストール検出の使い方](#using-stall)をご覧ください。
 
 ## 通知のタイミング {#timing}
 
-- ボードは5msごとにドライバの状態を読みます。[`/busy`](../reference/automatically-sent-messages.md#busy)、[`/HiZ`](../reference/automatically-sent-messages.md#hiz)、[`/uvlo`](../reference/automatically-sent-messages.md#uvlo)、[`/thermalStatus`](../reference/automatically-sent-messages.md#thermalstatus)などのメッセージは、状態が変わったときに送られ、読み出しのたびには送られません。
-- [`/overCurrent`](../reference/automatically-sent-messages.md#overcurrent)と[`/stall`](../reference/automatically-sent-messages.md#stall)は、状態が始まったときにすぐ送られます。続いている間は、モータごと、種類ごとに、最短200ms間隔で送られます。200msの間の検出は失われず、間隔の終わりに1つのメッセージになります。通知が無効の間の検出は、あとで送られません。
-- [`/getStatus`](../reference/motor-driver-settings.md#getstatus)と[`/getStatusList`](../reference/motor-driver-settings.md#getstatuslist)は、ラッチされたフラグ（OCD、ストール、UVLO、SW_EVNなど）を消さずに、ドライバのSTATUSレジスタを読みます。フラグを消すのは、ボードが5msごとに行う読み出しだけです。このため、`/getStatus`や`/getStatusList`を続けて送ると、前の返信に出ていたフラグが次の返信にも出ることがあります（次の読み出しまで、最大5ms）。
+- ボードは5msごとにドライバの状態を読み出します。[`/busy`](../reference/automatically-sent-messages.md#busy)、[`/HiZ`](../reference/automatically-sent-messages.md#hiz)、[`/uvlo`](../reference/automatically-sent-messages.md#uvlo)、[`/thermalStatus`](../reference/automatically-sent-messages.md#thermalstatus)などのメッセージは、状態が変わったときに送信され、読み出しのたびには送信されません。
+- [`/overCurrent`](../reference/automatically-sent-messages.md#overcurrent)と[`/stall`](../reference/automatically-sent-messages.md#stall)は、状態が始まったときにすぐ送信されます。続いている間は、モータごと、種類ごとに、最短200ms間隔で送信されます。200msの間の検出は失われず、間隔の終わりに1つのメッセージになります。通知が無効の間の検出は、あとで送信されません。
+- [`/getStatus`](../reference/motor-driver-settings.md#getstatus)と[`/getStatusList`](../reference/motor-driver-settings.md#getstatuslist)は、ラッチされたフラグ（OCD、ストール、UVLO、SW_EVNなど）を消さずに、ドライバのSTATUSレジスタを読み出します。フラグを消すのは、ボードが5msごとに行う読み出しだけです。このため、`/getStatus`や`/getStatusList`を続けて送信すると、前の返信に出ていたフラグが次の返信にも出ることがあります（次の読み出しまで、最大5ms）。
 
 ## ドライバが自分で無励磁になったとき {#hiz-by-itself}
 
 過電流の遮断、過熱の遮断、UVLOで、ドライバがモータを無励磁にしたとき、ボードは次の順に動作します（各メッセージは、それぞれの設定に従います）。
 
 1. [`/HiZ`](../reference/automatically-sent-messages.md#hiz)（[`/enableHizReport`](../reference/motor-driver-settings.md#enablehizreport)が有効のとき）
-2. モータがサーボモードのとき: サーボモードを解除し、`/error/command ServoModeCancelledOnHiZ`を送ります。ドライバには何も送りません。
-3. 電磁ブレーキのモータで、ブレーキが解放されているとき: 次の状態の読み出し（最大5ms後）でブレーキを保持状態にし、`/error/command BrakeEngagedOnHiZ`を送ります。[電磁ブレーキ](electromagnetic-brake.md#transitions)をご覧ください。
+2. モータがサーボモードのとき: サーボモードを解除し、`/error/command ServoModeCancelledOnHiZ`を送信します。ドライバには何も送信しません。
+3. 電磁ブレーキのモータで、ブレーキが解放されているとき: 次の状態の読み出し（最大5ms後）でブレーキを保持状態にし、`/error/command BrakeEngagedOnHiZ`を送信します。[電磁ブレーキ](electromagnetic-brake.md#transitions)をご覧ください。
 
-エラーは[`/reportError`](../reference/system-settings.md#reporterror)に従います。モータを無励磁にするコマンド（`/softHiZ`、`/hardHiZ`、`/activate 0`、`/free`、`/resetMotorDriver`）は、先にサーボモードを解除し、`ServoModeCancelledOnHiZ`は送りません。
+エラーは[`/reportError`](../reference/system-settings.md#reporterror)に従います。モータを無励磁にするコマンド（`/softHiZ`、`/hardHiZ`、`/activate 0`、`/free`、`/resetMotorDriver`）は、先にサーボモードを解除し、`ServoModeCancelledOnHiZ`は送信しません。
 
 ### 再開 {#resuming}
 
-原因（過電流、温度、電源電圧）がなくなっても、モータは無励磁のままです。動作コマンドで、もう一度動かします。電磁ブレーキを有効にしているモータでは、ボードがブレーキを保持状態にしているため、先に`/activate 1`が必要です（ブレーキが保持状態の間、動作コマンドは`BrakeEngaged`で拒否されます）。サーボモードを再開するには、`/enableServoMode 1`を送ります（ブレーキのモータでは`/activate 1`の後です）。現在位置が目標位置になります。原因が残っていると、ドライバはまた遮断します。
+原因（過電流、温度、電源電圧）がなくなっても、モータは無励磁のままです。動作コマンドで、もう一度動かします。電磁ブレーキを有効にしているモータでは、ボードがブレーキを保持状態にしているため、先に`/activate 1`が必要です（ブレーキが保持状態の間、動作コマンドは`BrakeEngaged`で拒否されます）。サーボモードを再開するには、`/enableServoMode 1`を送信します（ブレーキのモータでは`/activate 1`の後です）。現在位置が目標位置になります。原因が残っていると、ドライバはまた遮断します。
 
 ## 閾値と電流の換算 {#thresholds}
 
@@ -88,7 +88,7 @@ STEP400のPowerSTEP01とSTEP800のL6470では、細かい点が異なります�
 
 ## スイッチによる動作の禁止 {#switches}
 
-HOMEスイッチとLIMITスイッチによる動作の禁止（[`/setProhibitMotionOnHomeSw`](../reference/alarm-settings.md#setprohibitmotiononhomesw)、[`/setProhibitMotionOnLimitSw`](../reference/alarm-settings.md#setprohibitmotiononlimitsw)）は、[原点復帰と位置管理](homing-and-position.md#collision-prevention)で説明しています。禁止された向きの動作コマンドは、`HomeSwActivating`か`LimitSwActivating`で拒否されます。STEP400では、v2.3.0から、LIMITスイッチに向かってすでに動いているモータは、スイッチがオンになると、[`/setLimitSwMode`](../reference/home-and-limit-sensors.md#setlimitswmode)の設定によらず即停止します。無励磁のモータには即停止を送りません。以前は、次のコマンドが拒否されるだけでした。
+HOMEスイッチとLIMITスイッチによる動作の禁止（[`/setProhibitMotionOnHomeSw`](../reference/alarm-settings.md#setprohibitmotiononhomesw)、[`/setProhibitMotionOnLimitSw`](../reference/alarm-settings.md#setprohibitmotiononlimitsw)）は、[原点復帰と位置管理](homing-and-position.md#collision-prevention)で説明しています。禁止された向きの動作コマンドは、`HomeSwActivating`か`LimitSwActivating`で拒否されます。STEP400では、v2.3.0から、LIMITスイッチに向かってすでに動いているモータは、スイッチがオンになると、[`/setLimitSwMode`](../reference/home-and-limit-sensors.md#setlimitswmode)の設定によらず即停止します。無励磁のモータには即停止を送信しません。以前は、次のコマンドが拒否されるだけでした。
 
 ## 関連するコマンドと設定項目 {#related}
 

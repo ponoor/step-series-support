@@ -4,7 +4,7 @@ title: Diagnosis via USB serial port
 
 # Diagnosis via USB serial port
 
-You can connect a computer to the USB connector of the board to check its status and settings. This is practical for troubleshooting, for example when you cannot reach the board over the Ethernet network. The USB serial port also takes the commands that the [browser configuration tool](../connections/browser-config-tool.md) uses.
+You can connect a computer to the USB connector of the board to check its status and settings. This is practical for troubleshooting, for example when you cannot reach the board over the Ethernet network. The USB serial port also takes the commands that the [browser configuration tool](../connections/browser-config-tool.md) uses, and, from firmware v2.4.0, OSC messages (see [The port also takes OSC frames](#osc-frames)).
 
 > The examples of the output on this page were made from the source code of firmware v2.3.0, not copied from a board. The values are examples.
 
@@ -38,7 +38,7 @@ Type `m` in the text box at the top and press the Send button (or the Return key
 
 ![file](../../assets/images/image-1616474112646.png)
 
-The menu of firmware v2.3.0 is:
+The menu of firmware v2.4.0 (the same as that of v2.3.0) is:
 
 ```
 ============== Diagnosis menu ==============
@@ -211,6 +211,12 @@ The items that are listed are the items of the configuration file; see [Configur
 
 `t` makes all the motors rotate 25600 steps forward: one rotation for a 200-step motor at 1/128 microsteps. A motor that cannot start now (for example a motor with the brake enabled and the transition not done, or a motor in the servo mode) is skipped.
 
+## The port also takes OSC frames {#osc-frames}
+
+From firmware v2.4.0, the same port also takes OSC messages as SLIP frames, in addition to the one-letter commands. A frame starts with the byte `0xC0` followed by `/`, so you do not meet it when you type commands in a serial monitor. The commands for clients that you write are in [OSC over USB serial](../guides/osc-over-usb-serial.md).
+
+**Do not send such bytes to firmware v2.3.0 or earlier.** It reads every byte as a one-letter command: `R` restarts the board and `t` moves the motors. To find out whether the board accepts frames, read `oscSerial` of `board` in the reply of `G` or `T` (below): it is there and is 1 or more only if the board accepts them.
+
 ## Commands for the settings {#commands}
 
 These commands are used by the [browser configuration tool](../connections/browser-config-tool.md). You can also send them from any serial terminal.
@@ -224,12 +230,12 @@ These commands are used by the [browser configuration tool](../connections/brows
 | `R` | Restarts the board |
 | `p` | Prints the timing statistics and resets them |
 
-- **`G`**: `board` (the product, the number of motors, the firmware version and the configuration file name) and the sections of the saved settings: the board's copy of the settings, which `/saveConfig` writes ([Running values and saved values](../connections/how-settings-work.md#saved-values)). It has the values read at the start, the changes made by OSC commands and the values saved with `{`, but not the values that the firmware changes by itself. Before v2.3.0, `G` printed the running settings.
-- **`T`**: `board` has the product, the MCU (`mcu`), the reset cause (`resetCause`, and `resetCauseRaw` of the MCU), the firmware version, the IP address, the ID, the link, the destination MAC address (`destMac`, 6 numbers; 255 x 6 after a broadcast), `arpPending` (the MAC address of the destination is being resolved), and the state of the card and the configuration. Each element of `motors` has the position, speed, state, switch states and so on. `ocd` and `stall` are the flags of the last status read of the driver (a few ms old), also when their reports are disabled. Before v2.3.0 they were always false. The meaning of `resetCause` is in [`/booted`](../reference/automatically-sent-messages.md#booted).
+- **`G`**: `board` (the product, the number of motors, the firmware version, the configuration file name and, from v2.4.0, `oscSerial`) and the sections of the saved settings: the board's copy of the settings, which `/saveConfig` writes ([Running values and saved values](../connections/how-settings-work.md#saved-values)). It has the values read at the start, the changes made by OSC commands and the values saved with `{`, but not the values that the firmware changes by itself. Before v2.3.0, `G` printed the running settings.
+- **`T`**: `board` has the product, the MCU (`mcu`), the reset cause (`resetCause`, and `resetCauseRaw` of the MCU), the firmware version, `oscSerial` (from v2.4.0: an integer, the level of [OSC over USB serial](../guides/osc-over-usb-serial.md#check); 1 for v2.4.0; the key is not there before v2.4.0), the IP address, the ID, the link, the destination MAC address (`destMac`, 6 numbers; 255 x 6 after a broadcast), `arpPending` (the MAC address of the destination is being resolved), and the state of the card and the configuration. Each element of `motors` has the position, speed, state, switch states and so on. `ocd` and `stall` are the flags of the last status read of the driver (a few ms old), also when their reports are disabled. Before v2.3.0 they were always false. The meaning of `resetCause` is in [`/booted`](../reference/automatically-sent-messages.md#booted).
 - **`{...}`**: see [Saving a configuration with `{`](#save-json) below.
 - **`F<path>`**: from v2.3.0, the board accepts only the names that it reads at the start: `/config.txt`, or a `*.json` file in the root folder whose name does not start with `.`, at most 63 bytes, without `"` or `\`. It replies `{"result":"ok","configFilename":"/my.json"}`, or for another name `{"result":"error","message":"Filename must be /config.txt or /*.json (not starting with '.'), at most 63 bytes"}`, and then the file to save to does not change. See [The name set by `F<path>`](../connections/microsd-card.md#f-path).
 - **`R`**: replies `{"result":"ok","message":"Rebooting..."}` first. The board waits at least 50 ms, stops the turning motors that have the brake enabled and not engaged, engages their brakes and waits for the transition duration (at most 1 s), and then restarts. See [Restart, watchdog and CPU fault](../guides/electromagnetic-brake.md#restart).
-- **`p`**: the times of the loop and of the processing (maximum, average and count, in microseconds), and the counters of the sends and of the resolution of the MAC address of the destination (`udpSendFailed`, `udpSendDropped`, `arpResolve`, `arpProbe` and others). See [Resolving the MAC address](../guides/communication-and-messages.md#arp).
+- **`p`**: the times of the loop and of the processing (maximum, average and count, in microseconds), and the counters of the sends and of the resolution of the MAC address of the destination (`udpSendFailed`, `udpSendDropped`, `arpResolve`, `arpProbe` and others). From v2.4.0, `serialReceive` (the time to handle a frame from USB serial, with its replies) and `serialSend` (the time to send a frame to USB serial) are listed with the times, and `serialDropped` is the number of frames that were dropped because the host did not read. See [Resolving the MAC address](../guides/communication-and-messages.md#arp).
 
 ### Saving a configuration with `{` {#save-json}
 

@@ -12,26 +12,26 @@ title: ファームウェアの更新
 
 確認する方法は2つあります。
 
-- OSC（Open Sound Control）のコマンド`/getVersion`を送る。
-- ボードにUSBケーブルをつないで、シリアルモニタから`s`を送る。
+- OSC（Open Sound Control）のコマンド`/getVersion`を送信する。
+- ボードにUSBケーブルをつないで、シリアルモニタから`s`を送信する。
 
 ### OSCコマンドで {#osc}
 
-ボードに[`/getVersion`](../reference/system-settings.md#getversion)を送ります。返信に、ファームウェアの名前、バージョン、ビルドの日付が入っています。たとえば次のようになります。
+ボードに[`/getVersion`](../reference/system-settings.md#getversion)を送信します。返信に、ファームウェアの名前、バージョン、ビルドの日付が入っています。たとえば次のようになります。
 
 ```
-/version "STEP800_R1_UNIVERSAL 2.3.0 Dec 16 2026 10:00:00"
+/version "STEP800_R1_UNIVERSAL 2.4.0 Dec 29 2026 10:00:00"
 ```
 
 ### USBで {#usb}
 
-ボードとPCをUSB Type-Cケーブルでつなぎ、シリアルモニタを開いて、`s`を送ります。状態の最初の部分に、ファームウェアの情報が出ます。たとえば次のようになります。
+ボードとPCをUSB Type-Cケーブルでつなぎ、シリアルモニタを開いて、`s`を送信します。状態の最初の部分に、ファームウェアの情報が出ます。たとえば次のようになります。
 
 ```
 -------------- Firmware --------------
 Firmware name : STEP800_R1_UNIVERSAL
-Firmware version : 2.3.0
-Compile date : Dec 16 2026, 10:00:00
+Firmware version : 2.4.0
+Compile date : Dec 29 2026, 10:00:00
 ```
 
 続きは[USBシリアル診断](usb-serial-diagnosis.md#status)をご覧ください。
@@ -40,9 +40,9 @@ Compile date : Dec 16 2026, 10:00:00
 
 最新のバージョンは、ファームウェアのリポジトリの[Releases](https://github.com/ponoor/step-series-universal-firmware/releases)のページにあります。
 
-2022年3月までは、STEP400とSTEP800のファームウェアは、別々のリポジトリで管理していました。その後、1つの「STEP-series Universal Firmware」に移り、バージョン番号も一度リセットしました。ボードのファームウェアが最新かどうかは、次の手順で確かめてください。
+2022年3月までは、STEP400とSTEP800のファームウェアは、別々のリポジトリで管理していました。その後、1つの「STEP-series Universal Firmware」に移り、バージョン番号も一度リセットしました。ボードのファームウェアが最新かどうかは、次の手順で確認してください。
 
-1. ボードから取得したファームウェアの名前に`UNIVERSAL`が入っているかどうかを確かめます。
+1. ボードから取得したファームウェアの名前に`UNIVERSAL`が入っているかどうかを確認します。
 2. 入っていなければ、ファームウェアが古いので、更新が必要です。
 3. 入っていれば、バージョンを[Releases](https://github.com/ponoor/step-series-universal-firmware/releases)のページのバージョンと比べます。
 
