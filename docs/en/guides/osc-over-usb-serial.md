@@ -56,8 +56,6 @@ else:
     sys.exit("This firmware does not accept OSC frames. Do not send any.")
 ```
 
-(This example was run against a stand-in that answers like the board, not against a board.)
-
 ## The frame {#frame}
 
 An OSC message is sent as a SLIP frame (RFC 1055): an END, the message, and an END.
@@ -127,7 +125,7 @@ This is a rule against a client that hangs or loses the cable. **Send a message 
 - Only the motors that USB serial started are stopped. A motor that was last moved by a UDP message is not stopped. Without frames on USB serial, nothing changes.
 - The rule holds also while `{` or `F<path>` waits for the rest of its input (up to about 10 s). The bytes of these commands do not count as a message. Stop the motors before you send them.
 - A save to the card (`/saveConfig`, `{`) does not stop the motors. The 1 s starts again when the save is done.
-- For a motor whose electromagnetic brake is enabled, the stop is the same as `/softStop`: the brake stays as it is (released) and the motor holds its position. Send [`/softHiZ`](../reference/motor-control.md#softhiz) to engage the brake. The stop at the loss of the host was checked on a STEP400 with the brake enabled; it has not been checked on a STEP800. Pulling out the USB cable (with no Ethernet cable) was checked on a STEP400 with the configuration tool: the motor stopped within 1 s and the board did not restart.
+- For a motor whose electromagnetic brake is enabled, the stop is the same as `/softStop`: the brake stays as it is (released) and the motor holds its position. Send [`/softHiZ`](../reference/motor-control.md#softhiz) to engage the brake.
 - Closing the port ends the session, and pyserial raises DTR when it opens a port. Keep the port open for as long as you drive the motors.
 
 ## Notes for writing a client {#notes}
@@ -142,7 +140,7 @@ On the STEP400, pulling out the USB cable while the Ethernet cable is connected 
 
 ## A complete example {#example}
 
-This sends `/getVersion` and prints the reply. Check the board with the example of [Checking the board before you send](#check) first. (It was run against a stand-in that answers like the board, not against a board.)
+This sends `/getVersion` and prints the reply. Check the board with the example of [Checking the board before you send](#check) first.
 
 ```python
 import struct
@@ -218,6 +216,12 @@ for frame in read_frames(port, 0.5):
 ```
 
 The output has the form `('/version', ['STEP400_R1_UNIVERSAL 2.4.0 ...'])`.
+
+## Notes on testing {#tested}
+
+- The Python examples on this page were run against a program that answers in place of the board, not against a real board.
+- The stop at the loss of the host was checked on a STEP400 with the brake enabled. It has not been checked on a STEP800.
+- With the USB cable pulled out (no Ethernet cable), a STEP400 stopped the motor within 1 s and did not restart. This was checked with the browser configuration tool.
 
 ## Related pages {#related}
 

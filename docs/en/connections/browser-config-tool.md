@@ -20,13 +20,13 @@ The tool has three tabs:
 
 ![The Config tab](../../assets/images/config-tool-config.png)
 
-*The Config tab. The values in this and the next pictures are from a stand-in board, not from a real one.*
+*The Config tab.*
 
 For what the settings mean and when they take effect, see [How the settings work](how-settings-work.md).
 
 ## What you need {#requirements}
 
-- Google Chrome or Microsoft Edge (the Web Serial API is required). The tool has been tried in Google Chrome on macOS; other combinations, such as Edge or Windows, have not been checked yet. Firefox 151 or later has the Web Serial API and should work, but this has not been checked with a board. Safari has no Web Serial API: the tool shows a banner, and only **Load JSON** and **Download JSON** work.
+- Google Chrome or Microsoft Edge (the Web Serial API is required). Firefox 151 or later also has the Web Serial API. Safari has no Web Serial API: the tool shows a banner, and only **Load JSON** and **Download JSON** work.
 - A USB cable (a cable for data, not only for charging) between the computer and the board.
 - Firmware v2.1.0 or later on the board. For Test run and Commands, v2.4.0 or later.
 - To save to the card, a microSD card in the board; see [Configuration with a microSD card](microsd-card.md).
@@ -47,7 +47,7 @@ The tool shows the banner "Serial connection lost". Plug in the USB cable again,
 
 If you pull the cable out while the tool is saving, the tool cannot know whether the board saved the settings. Connect again and check the settings with **Read from Board**.
 
-If a motor was running in a test run when the cable was pulled out, the board stops it by itself about 1 s after the last message from the tool, as with [`/softStop`](../reference/motor-control.md#softstop) (see [Motors stop when the page stops answering](#session)). Check the state of the motors after you connect again. This was checked on a STEP400 without the Ethernet cable: the motor stopped within 1 s and the board did not restart. (With the Ethernet cable connected, the STEP400 can restart when the USB cable is pulled out; see [STEP400](../hardware/step400.md#usb-unplug).)
+If a motor was running in a test run when the cable was pulled out, the board stops it by itself about 1 s after the last message from the tool, as with [`/softStop`](../reference/motor-control.md#softstop) (see [Motors stop when the page stops answering](#session)). Check the state of the motors after you connect again.
 
 **Disconnect** does not show this banner.
 
@@ -161,7 +161,7 @@ When the electromagnetic brake of the motor is engaged, **Release brake** is sho
 
 The first motion command starts a **test run session**, and the tool shows `Test run on`. While the session is on, the tool sends a light message to the board about every 250 ms. If the page stops answering (the page is closed, the browser crashes or the cable is pulled out), the board stops the motors of the session by itself about 1 s later, in the same way as [`/softStop`](../reference/motor-control.md#softstop). This is the rule of the board that is described in [OSC over USB serial](../guides/osc-over-usb-serial.md#stop). It does not stop a motor that another host moves over the network. **End session** ends the session.
 
-For a motor whose electromagnetic brake is enabled, this stop does not engage the brake: the motor holds its position, with the brake released. It was checked on a STEP400; it has not been checked on a STEP800.
+For a motor whose electromagnetic brake is enabled, this stop does not engage the brake: the motor holds its position, with the brake released.
 
 **Save to SD**, **Reboot** and **Disconnect** stop the motors of the test run first, and wait until the board confirms it (3 s, or longer when the speed and the deceleration of the motors need it, up to 15 s). If it is not confirmed, the save or the reboot is not done.
 
@@ -197,6 +197,44 @@ The **Commands** tab lists every OSC command by category, with a search box and 
 - For `/run`, `/move`, `/goTo` and `/goToDir` the tool draws the expected speed from the values that you entered.
 
 While the Commands tab is open, the tool asks the board about the state of the motors about every 0.1 s, and about the switches, the brake and the speed profile less often. The board also sends its reports over USB while it is asked, and the log of every tab takes them in.
+
+## Using the tool on your computer {#local}
+
+The tool is one file, `index.html` (about 650 KB). The styles, the scripts, the fonts and the descriptions of the OSC commands are all inside it, and it loads nothing from the network. So you can keep a copy on your computer and use it without a network connection, or when <https://ponoor.com/tools/step-config/> cannot be reached. It sends nothing over the network: it talks only to the board over USB.
+
+### Where to download it {#local-download}
+
+Use one of these. The file is the same: the file on the web page, the file on GitHub (the `main` branch) and the published tool were compared on 2026-12-29 and are identical.
+
+- **From the web page.** Open <https://ponoor.com/tools/step-config/> in Chrome or Edge, choose **Save Page As** (Ctrl+S, or Command+S on a Mac) and choose the format **Webpage, HTML Only**. Save it with the name `index.html` (or another name that ends with `.html`).
+- **From GitHub.** Open [`step-config/index.html`](https://github.com/ponoor/step-series-support/blob/main/step-config/index.html) in the repository [ponoor/step-series-support](https://github.com/ponoor/step-series-support) and click **Download raw file** (the arrow icon at the top right of the file). Do not open the "Raw" address in the browser to run the tool: GitHub serves it as plain text, and it is shown as text.
+- **The whole repository** (**Code** → **Download ZIP**, or `git clone`) has the file too, at `step-config/index.html`.
+
+### The files {#local-files}
+
+Only `index.html` is needed. The other files in the folder `step-config/` of the repository are the source of the tool, for people who change it.
+
+| File | Needed to use the tool? | What it is |
+| --- | --- | --- |
+| `step-config/index.html` | **Yes** | The tool. It is made from the files below, and nothing else is loaded |
+| `step-config/README.md` | No | The description of the tool, its changes and how it is built |
+| `step-config/src/` | No | The source of `index.html` (HTML, CSS, JavaScript and the data of the commands) |
+| `step-config/build.py` | No | The script that makes `index.html` from `src/` |
+| `step-config/vendor/`, `step-config/tests/` | No | The files for the styles, and the tests of the tool |
+
+Do not edit `index.html` by hand. It is made from `src/`; a change in `src/` needs `python3 step-config/build.py`.
+
+### Opening it {#local-open}
+
+Open `index.html` in Chrome or Edge: double-click it (if the browser for `.html` is Chrome or Edge), drag it into a window of the browser, or use **File** → **Open File**. The address bar then shows `file:///…/index.html`. Everything works as with the published tool: **Connect** asks for the serial port in the dialog of the browser, and the three tabs (Config, Test run, Commands) work. Safari opens the file, but there is no Web Serial API, so only **Load JSON** and **Download JSON** work (see [Working without a board](#offline)).
+
+The tool needs no web server. Without a network connection the Config tab, the Test run tab and the Commands tab work as usual, including the descriptions of the commands. Only the links that lead to web pages (for example **Firmware update ↗** and the pages of this documentation) need a connection.
+
+### Keeping it up to date {#local-update}
+
+The copy does not update itself. The version of the tool is shown beside its name at the top: `v2.3.0 · checked with firmware v2.4.0`. To see whether the published tool is newer, open <https://ponoor.com/tools/step-config/> and compare the version, or read the changes in [`step-config/README.md`](https://github.com/ponoor/step-series-support/blob/main/step-config/README.md) on GitHub. If it is newer, download the file again in the same way and replace your copy. A new firmware version can need a new tool (the tool says so after it reads the board, see [Firmware versions](#versions)), so update the copy when you update the firmware.
+
+Keep the copy together with the version of the firmware that you use, if you need to work with an older board later: the tool of that time works with it. The Config tab also works with firmware v2.1.0 or later in the newest tool.
 
 ## Working without a board {#offline}
 
@@ -276,3 +314,10 @@ The console of the browser (the developer tools) shows what the tool does. A lin
 ## Older firmware {#legacy}
 
 For firmware before v2.1.0, use the configuration tools of the products; see [Older firmware (before v2.1.0)](microsd-card.md#legacy).
+
+## Notes on testing {#tested}
+
+- The pictures on this page were taken against a program that answers in place of the board, not against a real board.
+- The tool was checked in Google Chrome on macOS, including opening it as a file and connecting it to a board. Other combinations, such as Edge or Windows, have not been checked. Firefox has not been checked with a board.
+- The automatic stop of the motors (including a motor with the electromagnetic brake enabled) was checked on a STEP400. It has not been checked on a STEP800.
+- With the USB cable pulled out and no Ethernet cable connected, a STEP400 stopped the motor within 1 s and did not restart. With the Ethernet cable connected, the STEP400 can restart when the USB cable is pulled out; see [STEP400](../hardware/step400.md#usb-unplug).

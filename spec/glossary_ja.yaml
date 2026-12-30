@@ -89,9 +89,9 @@ terms:
     concept: STEP400/800 の基板のスイッチ。STEP100/200 の Arduino・シールドのリセットボタンは別
     avoid: [リセットスイッチ, RESETボタン]
   - use: ブラウザ設定ツール
-    concept: ponoor.com の設定ツール（v2.1.0 以降のファームウェア用）。単独の「設定ツール」とは書かない。v2.1.0 より前の「製品ごとの設定ツール」と、GitHub のフォルダ名 /configTool は別
-    avoid: [設定ツール, configTool, Config Tool]
-    allow: ["ブラウザ設定ツール", "製品ごとの設定ツール", "/configTool"]
+    concept: ponoor.com の設定ツール（v2.1.0 以降のファームウェア用）。各ページの初出は「ブラウザ設定ツール」と書き、以降は「設定ツール」と略してよい。v2.1.0 より前の「製品ごとの設定ツール」や GitHub のフォルダ名 /configTool と紛らわしい箇所では、正式名（ブラウザ設定ツール）を使う
+    avoid: [configTool, Config Tool]
+    allow: ["/configTool"]
   - use: MCU
     concept: microcontroller
     avoid: [マイコン]

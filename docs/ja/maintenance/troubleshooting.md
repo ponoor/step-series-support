@@ -10,7 +10,7 @@ title: トラブルシューティング
 
 ### 返信や位置レポートが届かない {#no-reply}
 
-コマンドは効くのに、何も返ってこないことがあります。次の点を確認してください。
+コマンドは実行されるのに、返信が届かないことがあります。次の点を確認してください。
 
 - **`/setDestIp`を送っていない。** ボードは、[`/setDestIp`](../reference/system-settings.md#setdestip)を受け取るまで、PCにメッセージを送りません（ブロードキャストの`/booted`と、`canSendMsgBeforeDestIp`の設定がオンのときを除きます）。[送信先と`/setDestIp`](../guides/communication-and-messages.md#setdestip)をご覧ください。
 - **`/destIp`が返ってこない。** ボードは、返信する前に送信先のMACアドレスを解決しますが、失敗することがあります。`/setDestIp`を送り直してください。[MACアドレスの解決](../guides/communication-and-messages.md#arp)をご覧ください。
@@ -23,7 +23,7 @@ title: トラブルシューティング
 
 ### PCを替えたら返信が届かなくなった（ファームウェアv2.1.0まで） {#pc-replaced}
 
-v2.1.0までのファームウェアでは、同じIPアドレスの別のPC（または別のネットワークアダプタ）に替えると、ボードは古いPCのMACアドレスに送り続けます。コマンドは効きますが、返信もレポートも届かず、`/setDestIp`を送っても直りません。ボードを再起動するか、別のIPアドレスから先に`/setDestIp`を送ってから、元のIPアドレスで送り直してください。
+v2.1.0までのファームウェアでは、同じIPアドレスの別のPC（または別のネットワークアダプタ）に替えると、ボードは古いPCのMACアドレスに送り続けます。コマンドは実行されますが、返信もレポートも届かず、`/setDestIp`を送っても直りません。ボードを再起動するか、別のIPアドレスから先に`/setDestIp`を送ってから、元のIPアドレスで送り直してください。
 
 v2.2.0からは、新しいPCから`/setDestIp`を送ります。古いPCの最後のパケットから、1.5s以上あけてください。[`/setDestIp`を送るとき](../guides/communication-and-messages.md#when)をご覧ください。
 
@@ -32,7 +32,7 @@ v2.2.0からは、新しいPCから`/setDestIp`を送ります。古いPCの最�
 これはファームウェアv2.2.0だけで起き、v2.3.0で直っています。ファームウェアを更新してください（[ファームウェアの更新](firmware-update.md)）。v2.2.0では、設定`canSendMsgBeforeDestIp`は、「`/setDestIp`を受信したか」と同じ値です。
 
 - `/setDestIp`を受信したあとに設定を保存する（`/saveConfig`、またはブラウザ設定ツールの**Save to SD**）と、保存したファイルに`true`が書かれます。次の起動から、ボードは`/setDestIp`を受信する前からメッセージを送ります。
-- ツールで`false`を書き込むと、使用中の値も`false`になり、`/setDestIp`を送り直すまで、ボードは返信を送りません。
+- ブラウザ設定ツールで`false`を書き込むと、使用中の値も`false`になり、`/setDestIp`を送り直すまで、ボードは返信を送りません。
 
 v2.2.0では、保存したあとに`/setDestIp`を送り直し、保存したファイルの値を確かめてください。v2.2.0で保存したファイルには、v2.3.0に更新したあとも`true`が残っていることがあります。ファイルの値を確かめ、`/setDestIp`の前にボードが送らないようにしたいときは、直してください。[`network.canSendMsgBeforeDestIp`](../connections/configuration-items.md#network-cansendmsgbeforedestip)をご覧ください。
 
@@ -56,7 +56,7 @@ v2.2.0では、保存したあとに`/setDestIp`を送り直し、保存した�
 
 ### ブラウザ設定ツールにつながらない {#tool-no-connect}
 
-ChromeまたはEdgeと、データ通信ができるUSBケーブルを使い、シリアルポートの一覧を確認してください。ツールの[トラブルシューティング](../connections/browser-config-tool.md#troubleshooting)をご覧ください。
+ChromeまたはEdgeと、データ通信ができるUSBケーブルを使い、シリアルポートの一覧を確認してください。ブラウザ設定ツールの[トラブルシューティング](../connections/browser-config-tool.md#troubleshooting)をご覧ください。
 
 ## 動作 {#motion}
 
@@ -69,17 +69,17 @@ ChromeまたはEdgeと、データ通信ができるUSBケーブルを使い、�
 
 ### Test runタブが開かない {#test-run}
 
-- **ファームウェアがv2.4.0より古い。** タブに、ボードのファームウェアが古いと出て、更新へのリンクが出ます。ファームウェアを更新してください（[ファームウェアの更新](firmware-update.md#updating)）。ツールは、そのボードに何も送りません。
-- **ボードの返信に`oscSerial`がない。** ツールは、`T`か`G`の返信の`board.oscSerial`が1以上のときだけ、タブを開きます。シリアルモニタで、手で確かめてください（[USBシリアルでのOSC](../guides/osc-over-usb-serial.md#check)）。
-- **ブラウザがChromeでもEdgeでもない。** Web Serial APIが必要です。ツールの[トラブルシューティング](../connections/browser-config-tool.md#test-run-closed)をご覧ください。
+- **ファームウェアがv2.4.0より古い。** タブに、ボードのファームウェアが古いと表示され、更新へのリンクも表示されます。ファームウェアを更新してください（[ファームウェアの更新](firmware-update.md#updating)）。ブラウザ設定ツールは、そのボードに何も送信しません。
+- **ボードの返信に`oscSerial`がない。** ブラウザ設定ツールは、`T`か`G`の返信の`board.oscSerial`が1以上のときだけ、タブを開きます。シリアルモニタで、手で確認してください（[USBシリアルでのOSC](../guides/osc-over-usb-serial.md#check)）。
+- **ブラウザがChromeでもEdgeでもない。** Web Serial APIが必要です。ブラウザ設定ツールの[トラブルシューティング](../connections/browser-config-tool.md#test-run-closed)をご覧ください。
 
-### USBシリアルで動かしたモータが、約1sで勝手に止まる {#serial-stop}
+### USBシリアルで動かしたモータが、約1sで自動的に停止する {#serial-stop}
 
-USBシリアルのOSCメッセージで始めたモータは、有効なメッセージが1s届かないとき、またはホストがポートを閉じたときに、ボードが`/softStop`と同じ処理で止めます。モータが動いている間は、約250msごとにメッセージ（たとえば`/getVersion`）を送ってください。有効なフレームでないメッセージや、`{`と`F`のバイトは数えません。UDPで動かしたモータは止まりません。[ホストがいなくなるとモータが止まる](../guides/osc-over-usb-serial.md#stop)をご覧ください。
+USBシリアルのOSCメッセージで始めたモータは、ボードが有効なメッセージを1s受信しないとき、またはホストがポートを閉じたときに、ボードが`/softStop`と同じ処理で停止します。モータが動いている間は、約250msごとにボードにメッセージ（たとえば`/getVersion`）を送信してください。有効なフレームでないメッセージや、`{`と`F`のバイトは、メッセージとして数えません。UDPで動かしたモータは停止しません。[通信が途絶えた際のモータ自動停止](../guides/osc-over-usb-serial.md#stop)をご覧ください。
 
 ### 再起動すると原点復帰が逆の方向に動く（ファームウェアv2.1.0とv2.2.0） {#homing-direction}
 
-ファームウェアv2.1.0とv2.2.0では、原点復帰の方向の正転（ファイルの`homingDirection`が`true`。`/saveConfig`とブラウザ設定ツールはこの形で書きます）が、次の起動で逆転方向として読まれていました。[`/setHomingDirection`](../reference/homing.md#sethomingdirection)で設定した値は、再起動までは効きます。v2.3.0で直っているので、ファームウェアを更新してください。古いファームウェアでは、ファイルに`true`の代わりに`1`と書くか、起動のたびに`/setHomingDirection`を送ってください。
+ファームウェアv2.1.0とv2.2.0では、原点復帰の方向の正転（ファイルの`homingDirection`が`true`。`/saveConfig`とブラウザ設定ツールはこの形で書きます）が、次の起動で逆転方向として読まれていました。[`/setHomingDirection`](../reference/homing.md#sethomingdirection)で設定した値は、再起動まで有効です。v2.3.0で直っているので、ファームウェアを更新してください。古いファームウェアでは、ファイルに`true`の代わりに`1`と書くか、起動のたびに`/setHomingDirection`を送ってください。
 
 ## ボードとファームウェア {#board}
 
