@@ -12,7 +12,7 @@ title: クイックスタート
 - 4線のバイポーラ型ステッピングモータ。このページでは、入手しやすく安価な、MERCURY MOTORの`SM-42BYG011-25`を使います。別のモータを使う場合は、そのモータに合わせて、いくつかの設定を変える必要があるかもしれません。
 - 電源。このサイズのモータ1台なら、24V 1AのACアダプタで十分です。
 - LANケーブルと、EthernetポートのあるPC（またはUSB-Ethernet変換）。
-- OSCメッセージを送信するソフトウェア。[OSCを送信するソフトウェア](index.md#software)をご覧ください。
+- OSCメッセージを送信するソフトウェア。[OSCを送信するソフトウェア](index.md#software)をご覧ください。USBで試すときは、ブラウザ設定ツールでも送信できます（[通信の確認](#checking)の注記をご覧ください）。
 
 microSDカードは使いません。
 
@@ -100,6 +100,10 @@ Macのターミナルや、Windowsのコマンドプロンプトで、`ping 10.0
 初期設定では、ボードはこのコマンドを受け取るまで、`/booted`以外のOSCメッセージを送信しません。コマンドを受け取ると、ボードはPCが受信するポートに、返信の[`/destIp`](../reference/system-settings.md#setdestip)を送信します。
 
 PCを替えたときやネットワークを変えたときは、`/setDestIp`を送信し直してください。そのときに、ボードがPCのMACアドレスを調べます。詳しくは、[送信先と`/setDestIp`](../guides/communication-and-messages.md#setdestip)をご覧ください。
+
+!!! note "USBで試すとき（ブラウザ設定ツール）"
+    ブラウザ設定ツールの**Commands**タブや**Test run**タブから、USBでボードにメッセージを送信するときは、このページのネットワークの設定も`/setDestIp`も要りません。USBの返信は、USBに返るためです。USBで`/setDestIp`を送信しても、ボードは何も変更せず、`/error/command CommandIgnored 255`を返します（設定ツールでは、一覧で薄く表示され、送信できません）。
+    使うには、ファームウェアv2.4.0以降と、Google ChromeまたはMicrosoft Edge、データ通信ができるUSBケーブルが必要です。USBだけでは、制御回路にしか電源が入りません。モータを回すときは、モータの電源も入れてください。詳しくは、[ブラウザ設定ツール](../connections/browser-config-tool.md#requirements)をご覧ください。
 
 `/destIp`が届かないときは、PCのネットワーク設定をもう一度確認してください。Windowsでは、使っているアプリケーションの通信がファイアウォールで許可されているかも確認してください。[返信や位置レポートが届かない](../maintenance/troubleshooting.md#no-reply)もご覧ください。
 

@@ -35,15 +35,18 @@ STEP100とSTEP200は、Arduino Zero、Ethernetシールド、X-NUCLEOボード�
 
 ## OSCを送信するソフトウェア {#software}
 
-STEPシリーズはOpen Sound Control（OSC）プロトコルで通信しますので、OSCを送受信するアプリケーション（またはプログラム）が必要です。多くの環境で扱えます。次のサンプルファイルを用意しています。
+STEPシリーズはOpen Sound Control（OSC）プロトコルで通信しますので、OSCを送受信するアプリケーション（またはプログラム）が必要です。OSCは多くの環境で扱えます。次のサンプルファイルを用意しています。MaxとTouchDesignerのサンプルが最も機能を網羅しています。
 
-- [Max](https://github.com/ponoor/step-series-example-Max)（おすすめです。サンプルが最も機能を網羅しています。[Maxをダウンロード](https://cycling74.com/downloads)）
+- [Max](https://github.com/ponoor/step-series-example-Max)
 - [Processing](https://github.com/yuskegoto/STEP400_Processing)（提供: [@yuskegoto](https://github.com/yuskegoto)）
 - [openFrameworks](https://github.com/ponoor/step-series-example-openFrameworks)（提供: [@niimi](https://github.com/niimi)）
 - [Unity](https://github.com/ponoor/step-series-example-Unity)（提供: [@niimi](https://github.com/niimi)）
 - [TouchDesigner](https://github.com/ponoor/step-series-example-TouchDesigner)（提供: [@loveandsheep](https://github.com/loveandsheep)、[@yuskegoto](https://github.com/yuskegoto)）
 - [Node-RED](https://github.com/yuskegoto/STEP400_Node-RED)（提供: [@yuskegoto](https://github.com/yuskegoto)）
 - [Pythonライブラリ](https://github.com/ponoor/python-step-series)（提供: [@JulianOrteil](https://github.com/JulianOrteil)）
+- [ブラウザ設定ツール](../connections/browser-config-tool.md)（USBで接続します。ファームウェアv2.4.0以降と、Google ChromeまたはMicrosoft Edgeが必要です）
+
+上のサンプルのようにネットワーク（UDP）で通信するときは、最初に[`/setDestIp`](../reference/system-settings.md#setdestip)を送信して、返信の送信先をボードに教えます（[クイックスタート](quickstart.md#checking)をご覧ください）。ブラウザ設定ツールはUSBで接続するので、ネットワークの設定も`/setDestIp`も要りません。USBで`/setDestIp`を送信しても、ボードは何も変更せず、`/error/command CommandIgnored 255`を返します。
 
 ## このドキュメントの構成 {#organization}
 

@@ -44,6 +44,9 @@ The STEP Series communicate with the Open Sound Control (OSC) protocol, so you n
 - [TouchDesigner](https://github.com/ponoor/step-series-example-TouchDesigner) (thanks [@loveandsheep](https://github.com/loveandsheep), [@yuskegoto](https://github.com/yuskegoto))
 - [Node-RED](https://github.com/yuskegoto/STEP400_Node-RED) (thanks [@yuskegoto](https://github.com/yuskegoto))
 - [Python library](https://github.com/ponoor/python-step-series) (thanks [@JulianOrteil](https://github.com/JulianOrteil))
+- [Browser configuration tool](../connections/browser-config-tool.md) (connects over USB; it needs firmware v2.4.0 or later and Google Chrome or Microsoft Edge)
+
+When you communicate over the network (UDP), as the examples above do, first send [`/setDestIp`](../reference/system-settings.md#setdestip) to tell the board where to send its replies (see the [Quick start](quickstart.md#checking)). The browser configuration tool connects over USB, so it needs neither network settings nor `/setDestIp`. If you send `/setDestIp` over USB, the board changes nothing and replies `/error/command CommandIgnored 255`.
 
 ## How this documentation is organized {#organization}
 

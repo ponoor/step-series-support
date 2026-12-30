@@ -12,7 +12,7 @@ This page takes a board just out of the box to a motor turning. You connect one 
 - A bipolar stepper motor with 4 wires. This page uses the Mercury Motor `SM-42BYG011-25`, which is easy to get and inexpensive. If you use another motor, some settings may need to be changed to match it.
 - A power supply: an AC adapter of 24 V and 1 A is enough for one motor of this size.
 - An Ethernet cable, and a PC with an Ethernet port (or a USB-Ethernet converter).
-- Software that sends OSC messages. See [Software to send OSC](index.md#software).
+- Software that sends OSC messages. See [Software to send OSC](index.md#software). To try the board over USB, the browser configuration tool can send them too (see the note in [Checking the connection](#checking)).
 
 You do not need a microSD card.
 
@@ -100,6 +100,10 @@ First, tell the board where to send its replies by sending [`/setDestIp`](../ref
 With the initial settings, the board sends no OSC message except `/booted` until it receives this command. When the board has received the command, it replies [`/destIp`](../reference/system-settings.md#setdestip) to the port that the PC receives on.
 
 Send `/setDestIp` again when you replace the PC or change the network. The board learns the MAC address of the PC at that time; the details are in [The destination and `/setDestIp`](../guides/communication-and-messages.md#setdestip).
+
+!!! note "Trying the board over USB (browser configuration tool)"
+    When you send messages to the board over USB from the **Commands** or **Test run** tab of the browser configuration tool, you need neither the network settings of this page nor `/setDestIp`, because the replies over USB come back over USB. If you send `/setDestIp` over USB, the board changes nothing and replies `/error/command CommandIgnored 255` (the tool shows it dimmed in the list and does not send it).
+    You need firmware v2.4.0 or later, Google Chrome or Microsoft Edge, and a USB cable that carries data. USB alone powers only the control circuit: turn on the motor power too when you run a motor. See [Browser configuration tool](../connections/browser-config-tool.md#requirements).
 
 If `/destIp` does not come, check the settings of the PC again, and, on Windows, whether the firewall allows the communication of your application. See [Replies and position reports do not arrive](../maintenance/troubleshooting.md#no-reply).
 
