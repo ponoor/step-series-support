@@ -15,8 +15,8 @@ title: トラブルシューティング
 - **`/setDestIp`を送信していない。** ボードは、[`/setDestIp`](../reference/system-settings.md#setdestip)を受け取るまで、PCにメッセージを送信しません（ブロードキャストの`/booted`と、`canSendMsgBeforeDestIp`の設定がオンのときを除きます）。[送信先と`/setDestIp`](../guides/communication-and-messages.md#setdestip)をご覧ください。
 - **`/destIp`が返ってこない。** ボードは、返信する前に送信先のMACアドレスを解決しますが、失敗することがあります。`/setDestIp`を送信し直してください。[MACアドレスの解決](../guides/communication-and-messages.md#arp)をご覧ください。
 - **IPアドレス、サブネット、ポートが違う。** ボードとPCは、同じネットワークにある必要があります。DIPスイッチのIDは、IPアドレスと送信ポートに加算されるので、PCは、IDを加算したポートで受信する必要があります。結果が範囲を超えるときは、ボードはIDを加算せず、USBシリアルに警告を表示します。[ネットワークとDIPスイッチ](../connections/network-and-dip-switch.md#adding-id)をご覧ください。
-- **PCのファイアウォールがメッセージを停止している。**
-- USBで`s`を送信し、`Ethernet link status`、`isDestIpSet`、`Destination Ip`を確認してください（[Ethernet](usb-serial-diagnosis.md#status-ethernet)）。
+- **PCのファイアウォールがメッセージを遮断している。**
+- ボードにUSBで`s`を送信し、`Ethernet link status`、`isDestIpSet`、`Destination Ip`を確認してください（[Ethernet](usb-serial-diagnosis.md#status-ethernet)）。
 - **ボードを再起動した直後である**（実機で見られた現象）。再起動の約0.1s後に送信した`/setDestIp`は、無視されることがあります。少し待ってから送信し直してください。再起動の後の最初のOSCコマンドには、ボードがMACアドレスを解決している間、返信がないことがあります（[MACアドレスの解決](../guides/communication-and-messages.md#arp)をご覧ください）。もう一度送信してください。
 - **ボードが設定を保存している。** ボードが保存している間（約0.1sから0.7s）に届いたOSCメッセージは失われます。[保存の間](../connections/how-settings-work.md#saving)をご覧ください。
 - **設定を保存した。** 次の項目をご覧ください。

@@ -105,7 +105,7 @@ PCを替えたときやネットワークを変えたときは、`/setDestIp`を
 
 ## モータを回す {#running}
 
-[`/run`](../reference/motor-control.md#run)を送信すると、モータが指定の速度で回ります。
+ボードに[`/run`](../reference/motor-control.md#run)を送信すると、モータが指定の速度で回ります。
 
 ```
 /run 1 200.
