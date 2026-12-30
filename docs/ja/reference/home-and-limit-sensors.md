@@ -304,7 +304,7 @@ HOME端子に入力があった際に即停止するかどうか（Switch mode�
 
 #### エラー
 
-- `MotorNotHiZ`: ドライバのレジスタのうち、出力が無励磁のときだけ書き込めるものをコマンドが書き込もうとしたが、モータが無励磁ではなかった。励磁して位置を保っているモータは無励磁ではない。先に`/softHiZ`か`/hardHiZ`を送る。何も適用されない。v2.2.0で追加。
+- `MotorNotHiZ`: ドライバのレジスタのうち、出力が無励磁のときだけ書き込めるものをコマンドが書き込もうとしたが、モータが無励磁ではなかった。励磁して位置を保っているモータは無励磁ではない。先に`/softHiZ`か`/hardHiZ`を送信する。何も適用されない。v2.2.0で追加。
 
 #### 初期値
 
@@ -393,7 +393,7 @@ User disposalでも、[`/setProhibitMotionOnLimitSw`](alarm-settings.md#setprohi
 
 #### 変更
 
-- **v2.2.0**: ドライバが無励磁のモータには、LIMITスイッチでの自動の即停止（`SW_HARD_STOP`）を送りません。電磁ブレーキが無効でも同じです（即停止は無励磁のドライバを励磁してしまうため）。
+- **v2.2.0**: ドライバが無励磁のモータには、LIMITスイッチでの自動の即停止（`SW_HARD_STOP`）を送信しません。電磁ブレーキが無効でも同じです（即停止は無励磁のドライバを励磁してしまうため）。
 - **v2.3.0**: LIMITスイッチの動作がUser disposalで、[`/setProhibitMotionOnLimitSw`](alarm-settings.md#setprohibitmotiononlimitsw)が有効なとき、スイッチに向かって動いているモータを、スイッチがオンになったときに即停止します。以前は、次のコマンドを拒否するだけでした。
 <!-- generated:end osc /setLimitSwMode -->
 

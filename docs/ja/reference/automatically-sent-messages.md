@@ -6,7 +6,7 @@ title: 自動送信されるメッセージ
 
 ## 概要 {#summary}
 
-ボードから送信されるメッセージの多くは、コマンド（問い合わせ）への返信です。たとえば、モータの現在位置を取得する[`/getPosition`](position-management.md#getposition)を送ると、ボードは[`/position`](#position)を返信します。一方、いくつかのメッセージは、特定のコマンドへの返信ではなく、ボードの状態が変化したときなどに、自動的に送信されます（通知）。このページでは、自動送信されるメッセージを説明します。返信だけで送信されるメッセージは、各コマンドの「返信」の欄に載せています。
+ボードから送信されるメッセージの多くは、コマンド（問い合わせ）への返信です。たとえば、モータの現在位置を取得する[`/getPosition`](position-management.md#getposition)を送信すると、ボードは[`/position`](#position)を返信します。一方、いくつかのメッセージは、特定のコマンドへの返信ではなく、ボードの状態が変化したときなどに、自動的に送信されます（通知）。このページでは、自動送信されるメッセージを説明します。返信だけで送信されるメッセージは、各コマンドの「返信」の欄に載せています。
 
 ## 起動の通知 {#startup-notification}
 
@@ -46,7 +46,7 @@ title: 自動送信されるメッセージ
 #### 変更
 
 - **v2.2.0**: 第2引数`resetCause`（`i`）が追加されました: `/booted myId resetCause`。引数の数を厳密に確認しているクライアントは影響を受けます。
-- **v2.2.0**: ボードの処理が約250ms止まったことをウォッチドッグが検出すると、まずすべてのブレーキ出力を保持し、電磁ブレーキが有効でブレーキが保持されていないモータのうち最長の`brakeTransitionDuration`（最大1秒）を待ってから、ボードをリセットします。そのため、リセットは以前より最大1秒遅れます。`resetCause`は4のままです。v2.1.0は、処理が止まってから約62.5ms後にボードをリセットしていました。
+- **v2.2.0**: ボードの処理が約250ms停止したことをウォッチドッグが検出すると、まずすべてのブレーキ出力を保持し、電磁ブレーキが有効でブレーキが保持されていないモータのうち最長の`brakeTransitionDuration`（最大1秒）を待ってから、ボードをリセットします。そのため、リセットは以前より最大1秒遅れます。`resetCause`は4のままです。v2.1.0は、処理が停止してから約62.5ms後にボードをリセットしていました。
 - **v2.2.0**: CPU動作異常（HardFault）では、すべてのブレーキ出力をすぐに保持し、上と同じように待って（最大1秒）から、`resetCause` 6で再起動します。
 - **v2.2.0**: [`/resetDevice`](system-settings.md#resetdevice)によるリセットでは、`resetCause`が5（ソフトウェア）になります。
 <!-- generated:end osc-message /booted -->
@@ -83,7 +83,7 @@ title: 自動送信されるメッセージ
 - **v2.2.0**: `MissingArgument`が新しく追加されました。引数が足りないコマンドにはこのエラーを返し、何も適用しません。以前は、足りない引数が0として適用されていました（`/setKval 1`はモータ1のすべてのKVALを0に、`/setSpeedProfile 1`はacc、dec、最大速度を0にし、`/setTargetPositionList`の足りない位置は0になっていました）。
 - **v2.2.0**: `WrongDataType`は、型の誤った引数（数値の位置の文字列、NaN、無限大、`/setConfigName`の文字列以外）に対して返され、何も適用されません。以前は、その引数が0として適用されていました。
 - **v2.2.0**: 512バイトを超えるパケットと、16個を超える引数を持つメッセージには、`OscSyntaxError`を返します。
-- **v2.2.0**: 以前のOSCライブラリがアドレスパターンの末尾を越えて読んでいた一部の特殊なケース（たとえば`{...}`のリストの後ろに文字が続く場合）では、マッチの結果が以前と異なることがあります。
+- **v2.2.0**: 以前のOSCライブラリがアドレスパターンの末尾を越えて読み込んでいた一部の特殊なケース（たとえば`{...}`のリストの後ろに文字が続く場合）では、マッチの結果が以前と異なることがあります。
 - **v2.3.0**: 整数の引数に32ビット整数の範囲外のfloatを指定すると、`WrongDataType`で拒否します。
 <!-- generated:end osc-message /error/osc -->
 
@@ -103,7 +103,7 @@ title: 自動送信されるメッセージ
 | 値 | 意味 |
 | --- | --- |
 | CommandIgnored | コマンドが実行可能なタイミングではない（モータやドライバの状態がコマンドを拒否した）。タイミング参照。 |
-| MotorIdNotMatch | モータIDが適切でない値になっている。0〜255の範囲外のモータIDは、送信された値のまま返される。**v2.2.0**: 0〜255の範囲外のモータIDは、送信された値のまま返されます。以前は、257と511が1と255として読まれていました。 |
+| MotorIdNotMatch | モータIDが適切でない値になっている。0〜255の範囲外のモータIDは、送信された値のまま返される。**v2.2.0**: 0〜255の範囲外のモータIDは、送信された値のまま返されます。以前は、257と511が1と255として解釈されていました。 |
 | BrakeEngaged | 電磁ブレーキが効いた状態のままモーションコマンドを送信した。ブレーキが保持されている間、解放中、保持への移行中の`/enableServoMode 1`と`/homing`でも送信される（停止処理中と`/free`の後は除く）。 |
 | HomeSwActivating | HOMEスイッチがオンの状態から原点復帰方向に移動しようとした。HOMEスイッチがすでにオンのときの`/goUntil`と`/goUntilRaw`でも送信される。**v2.2.0**: `/goUntil`と`/goUntilRaw`が、HOMEスイッチがすでにオンのときに送信します。以前は`HomeSwActivated`として送信されていました。 |
 | LimitSwActivating | LIMITスイッチがオンの状態から原点復帰方向の逆向きに移動しようとした。（STEP400のみ） |
@@ -113,9 +113,9 @@ title: 自動送信されるメッセージ
 | BrakeReleaseFailed | `/activate 1`を送信したが、ドライバが無励磁のままだった（たとえばモータ電源がない）ため、ブレーキは保持されたままになった。v2.2.0で追加。 |
 | BrakeEngagedOnHiZ | ブレーキが解放されている間に、ドライバのアラーム（過電流、過熱、電源電圧の低下）で無励磁になった結果、ブレーキを保持した。v2.2.0で追加。 |
 | ServoModeCancelledOnHiZ | サーボモード中に、ドライバのアラーム（過電流、過熱、電源電圧の低下）で無励磁になった結果、サーボモードを取り消した。`/enableServoMode 1`でもう一度有効にする。v2.2.0で追加。 |
-| MotorNotHiZ | ドライバのレジスタのうち、出力が無励磁のときだけ書き込めるものをコマンドが書き込もうとしたが、モータが無励磁ではなかった。励磁して位置を保っているモータは無励磁ではない。先に`/softHiZ`か`/hardHiZ`を送る。何も適用されない。v2.2.0で追加。 |
+| MotorNotHiZ | ドライバのレジスタのうち、出力が無励磁のときだけ書き込めるものをコマンドが書き込もうとしたが、モータが無励磁ではなかった。励磁して位置を保っているモータは無励磁ではない。先に`/softHiZ`か`/hardHiZ`を送信する。何も適用されない。v2.2.0で追加。 |
 | MotorNotStopped | 停止中か無励磁のときだけ書き込めるドライバのレジスタをコマンドが書き込もうとしたが、モータが回転していた。何も適用されない。v2.2.0で追加。 |
-| ArgumentOutOfRange | 値がコマンドの範囲外である。何も適用されない。モータID 255で送ったときは、モータごとに1回送信される（`/setPositionListReportInterval`はモータID 255で1回）。v2.3.0で追加。 |
+| ArgumentOutOfRange | 値がコマンドの範囲外である。何も適用されない。モータID 255で送信したときは、モータごとに1回送信される（`/setPositionListReportInterval`はモータID 255で1回）。v2.3.0で追加。 |
 
 #### 説明
 
@@ -128,7 +128,7 @@ title: 自動送信されるメッセージ
 
 - **v2.2.0**: 新しいエラー: `BrakeReleaseFailed`、`BrakeEngagedOnHiZ`、`ServoModeCancelledOnHiZ`（電磁ブレーキとサーボモード）、`MotorNotHiZ`と`MotorNotStopped`（特定の状態でしか書き込めないレジスタ）。いずれも[`/reportError`](system-settings.md#reporterror)に従います。
 - **v2.2.0**: `CommandIgnored`は、値がコマンドの範囲外のときにも返され、何も適用されません: 65535を超える[`/setPositionReportInterval`](motor-driver-settings.md#setpositionreportinterval)と[`/setPositionListReportInterval`](motor-driver-settings.md#setpositionlistreportinterval)（[`/setPositionListReportInterval`](motor-driver-settings.md#setpositionlistreportinterval)では、モータID 255でエラーを返します）、0未満の[`/setGoUntilTimeout`](homing.md#setgountiltimeout)と[`/setReleaseSwTimeout`](homing.md#setreleaseswtimeout)、0〜3の範囲外のフルステップまたは0〜127の範囲外のマイクロステップの[`/setElPos`](position-management.md#setelpos)、負のゲインの[`/setServoParam`](servo-mode_reference.md#setservoparam)、0〜65535の範囲外の[`/setBrakeTransitionDuration`](brake.md#setbraketransitionduration)、127を超えるTON_MINまたはTOFF_MINの[`/setDecayModeParam`](voltage-and-current-mode-settings.md#setdecaymodeparam)。
-- **v2.2.0**: `MotorIdNotMatch`は、0〜255の範囲外のモータIDに対して、送信された値とともに返されます。以前は、257と511が1と255として読まれていました。
+- **v2.2.0**: `MotorIdNotMatch`は、0〜255の範囲外のモータIDに対して、送信された値とともに返されます。以前は、257と511が1と255として解釈されていました。
 - **v2.2.0**: `HomeSwActivating`は、HOMEスイッチがオンのときの`/goUntil`と`/goUntilRaw`が返します。以前は`HomeSwActivated`として送信され、今は他のコマンドのエラーと同じように`/reportError`に従います。
 - **v2.3.0**: 新しいエラー`ArgumentOutOfRange`を追加しました。値がコマンドの範囲外のときに返します。次のコマンドでは、`CommandIgnored`の代わりに返します: [`/setPositionReportInterval`](motor-driver-settings.md#setpositionreportinterval)、[`/setPositionListReportInterval`](motor-driver-settings.md#setpositionlistreportinterval)（モータIDは255のまま）、[`/setDecayModeParam`](voltage-and-current-mode-settings.md#setdecaymodeparam)、[`/setGoUntilTimeout`](homing.md#setgountiltimeout)、[`/setReleaseSwTimeout`](homing.md#setreleaseswtimeout)、[`/setServoParam`](servo-mode_reference.md#setservoparam)、[`/setElPos`](position-management.md#setelpos)、[`/setBrakeTransitionDuration`](brake.md#setbraketransitionduration)、電流モードで1/16より細かい[`/setMicrostepMode`](motor-driver-settings.md#setmicrostepmode)。モータID 255のときは、モータごとにそのモータIDで送信します（`CommandIgnored`は255で1回だけ送信していました。`/setMicrostepMode`は以前から、電流モードのモータごとに送信していました）。モータやドライバの状態がコマンドを拒否した場合は、これまでどおり`CommandIgnored`を返します。
 - **v2.3.0**: これまで別の値に置き換わっていた範囲外の値を、`ArgumentOutOfRange`で拒否します: 0〜7の範囲外の[`/setMicrostepMode`](motor-driver-settings.md#setmicrostepmode)、レジスタの範囲外の[`/setOverCurrentThreshold`](alarm-settings.md#setovercurrentthreshold)と[`/setStallThreshold`](alarm-settings.md#setstallthreshold)、レジスタの幅を超える値を指定した6つのRawのスピードプロファイルのコマンド、負の速度を指定した[`/setMaxSpeed`](speed-profile.md#setmaxspeed)、[`/setMinSpeed`](speed-profile.md#setminspeed)、[`/setFullstepSpeed`](speed-profile.md#setfullstepspeed)、[`/setLowSpeedOptimizeThreshold`](motor-driver-settings.md#setlowspeedoptimizethreshold)、[`/setSpeedProfile`](speed-profile.md#setspeedprofile)。
@@ -361,8 +361,8 @@ STEP400のみ。
 | --- | --- | --- | --- | --- |
 | 0 | Normal | - | - | 通常 |
 | 1 | Warning | 135℃ | 125℃ | 温度警告。動作は制限されません。 |
-| 2 | Bridge shutdown | 155℃ | 145℃ | 過熱遮断。ブリッジを止めます。 |
-| 3 | Device shutdown | 170℃ | 130℃ | 過熱遮断。内部の電源も止めます。 |
+| 2 | Bridge shutdown | 155℃ | 145℃ | 過熱遮断。ブリッジを停止します。 |
+| 3 | Device shutdown | 170℃ | 130℃ | 過熱遮断。内部の電源も停止します。 |
 
 ##### 温度の状態 - STEP800
 
@@ -370,7 +370,7 @@ STEP400のみ。
 | --- | --- | --- | --- | --- |
 | 0 | Normal | - | - | 通常 |
 | 1 | Warning | 130℃ | 130℃ | 温度警告。動作は制限されません。 |
-| 2 | Bridge shutdown | 160℃ | 130℃ | 過熱遮断。ブリッジを止めます。 |
+| 2 | Bridge shutdown | 160℃ | 130℃ | 過熱遮断。ブリッジを停止します。 |
 <!-- generated:end osc-message /thermalStatus -->
 
 <!-- osc-message: /overCurrent -->

@@ -35,7 +35,7 @@ STEP400と、本体にマイクを取り付けたモータで、2つのモード
 
 レジスタ値の算出方法は、STMicroelectronics社のアプリケーションノート[AN4144](https://www.st.com/resource/en/application_note/dm00061093-voltage-mode-control-operation-and-parameter-optimization-stmicroelectronics.pdf)に記載されています。いくつかのモータについては、データシートの数値と実測値から算出した値を[モータ別のパラメータ例](../connections/example-parameters.md)に載せています。現在は少数ですが、今後増やす予定です。載っていないモータで、ご自身で値を求められた方は、私たちやコミュニティと共有していただけるとありがたいです。
 
-これらの値は電源電圧によって変わります。ある電圧に合わせた値が、別の電圧では強すぎることがあります。24Vでは、既定のBEMF補償が強すぎました。電源を変えたときは、値を確かめ直してください。
+これらの値は電源電圧によって変わります。ある電圧に合わせた値が、別の電圧では強すぎることがあります。24Vでは、既定のBEMF補償が強すぎました。電源を変えたときは、値を確認し直してください。
 
 ## 電流モードの設定 {#current-mode-setting}
 
@@ -54,7 +54,7 @@ STEP400と、本体にマイクを取り付けたモータで、2つのモード
 - [`/setVoltageMode`](../reference/voltage-and-current-mode-settings.md#setvoltagemode): 電圧モードに切り替えます。
 - [`/setCurrentMode`](../reference/voltage-and-current-mode-settings.md#setcurrentmode): 電流モードに切り替えます。
 
-切り替える前に、モータが無励磁になっている必要があります。位置を保っている（励磁している）モータは無励磁ではありません。例えば、モータ1を電流モードに切り替えるときは、次の順にコマンドを送ります。
+切り替える前に、モータが無励磁になっている必要があります。位置を保っている（励磁している）モータは無励磁ではありません。例えば、モータ1を電流モードに切り替えるときは、次の順にコマンドを送信します。
 
 1. `/hardHiZ 1`
 2. `/setCurrentMode 1`

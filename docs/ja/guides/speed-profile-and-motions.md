@@ -23,7 +23,7 @@ title: スピードプロファイルと動作
 
 [`/setSpeedProfile`](../reference/speed-profile.md#setspeedprofile)で、3つの値を設定します。加速度と減速度は、モータが停止している（または無励磁の）ときしか設定できません。モータが回転している間は、`/error/command MotorNotStopped`を返し、元の値のままです。最大速度は、[`/setMaxSpeed`](../reference/speed-profile.md#setmaxspeed)でいつでも設定できます。
 
-モータの停止中にしかドライバに書き込めない設定は、ほかにもあります。[`/setAcc`](../reference/speed-profile.md#setacc)、[`/setDec`](../reference/speed-profile.md#setdec)、[`/setMinSpeed`](../reference/speed-profile.md#setminspeed)、[`/enableLowSpeedOptimize`](../reference/motor-driver-settings.md#enablelowspeedoptimize)と、それぞれのRaw版です。どのコマンドがどの状態で実行できるかは、各コマンドの「実行可能タイミング」に載せています。[コマンドを実行可能なタイミング](../reference/index.md#command-executable-timing)もご覧ください。
+モータの停止中にしかドライバに書き込めない設定は、ほかにもあります。[`/setAcc`](../reference/speed-profile.md#setacc)、[`/setDec`](../reference/speed-profile.md#setdec)、[`/setMinSpeed`](../reference/speed-profile.md#setminspeed)、[`/enableLowSpeedOptimize`](../reference/motor-driver-settings.md#enablelowspeedoptimize)と、それぞれのRawコマンドです。どのコマンドがどの状態で実行できるかは、各コマンドの「実行可能タイミング」に載せています。[コマンドを実行可能なタイミング](../reference/index.md#command-executable-timing)もご覧ください。
 
 加速度と減速度は、ドライバのレジスタで表せる最も近い値に丸められます。[`/getSpeedProfile`](../reference/speed-profile.md#getspeedprofile)が返す値は、設定した値と少し異なることがあります。
 
@@ -33,7 +33,7 @@ title: スピードプロファイルと動作
 
 ### 一定速運転 {#constant-speed}
 
-[`/run`](../reference/motor-control.md#run)は、モータを一定の速度で回します。スピードプロファイルの加速度・減速度に従って指定した速度に達し、`/run 0`か停止コマンドを送るまで、その速度を保ちます。スピードプロファイルの最大速度を超えては回りません。それより速い速度は、最大速度に制限されます。加速中と減速中は、BUSY状態になります。
+[`/run`](../reference/motor-control.md#run)は、モータを一定の速度で回します。スピードプロファイルの加速度・減速度に従って指定した速度に達し、`/run 0`か停止コマンドを送信するまで、その速度を保ちます。スピードプロファイルの最大速度を超えては回りません。それより速い速度は、最大速度に制限されます。加速中と減速中は、BUSY状態になります。
 
 [`/goUntil`](../reference/homing.md#gountil)と[`/releaseSw`](../reference/homing.md#releasesw)も、一定速運転のコマンドです。
 
@@ -100,8 +100,8 @@ title: スピードプロファイルと動作
 | [`/hardHiZ`](../reference/motor-control.md#hardhiz) | (int)motorID | モータを即座に無励磁にします。モータが停止するまではBUSY状態になります。 |
 | [`/combine/run`](../reference/motor-control.md#combine-run) | (int)motorID1 (int)motorID2 (float)speed | 2つのモータに対する`/run`と同じです。速度の符号が方向になります。絶対値が範囲を超える速度は、ドライバライブラリによってレジスタの最大値（0xFFFFF、約15625step/s）に制限されます。 |
 | [`/combine/move`](../reference/motor-control.md#combine-move) | (int)motorID1 (int)motorID2 (int)step | 2つのモータに対する`/move`と同じです。絶対値が4,194,303（22ビット）を超えるステップ数は拒否されず、ドライバライブラリによって4,194,303に制限されます。 |
-| [`/combine/goTo`](../reference/motor-control.md#combine-goto) | (int)motorID1 (int)motorID2 (int)position | 2つのモータに対する`/goTo`と同じです。範囲外の位置は拒否されません。4,194,303を超える位置は、ドライバライブラリによって4,194,303に制限され、ドライバはこれを-1として読みます。それ以外の位置は、下位22ビットだけが使われ、符号付きの数として読まれます。2,097,152は-2,097,152に、-2,097,153は2,097,151になります。 |
-| [`/combine/goToDir`](../reference/motor-control.md#combine-gotodir) | (int)motorID1 (int)motorID2 (bool)DIR (int)position | 2つのモータに対する`/goToDir`と同じです。範囲外の位置は拒否されません。4,194,303を超える位置は、ドライバライブラリによって4,194,303に制限され、ドライバはこれを-1として読みます。それ以外の位置は、下位22ビットだけが使われ、符号付きの数として読まれます。2,097,152は-2,097,152に、-2,097,153は2,097,151になります。 |
+| [`/combine/goTo`](../reference/motor-control.md#combine-goto) | (int)motorID1 (int)motorID2 (int)position | 2つのモータに対する`/goTo`と同じです。範囲外の位置は拒否されません。4,194,303を超える位置は、ドライバライブラリによって4,194,303に制限され、ドライバはこれを-1として解釈します。それ以外の位置は、下位22ビットだけが使われ、符号付きの数として解釈されます。2,097,152は-2,097,152に、-2,097,153は2,097,151になります。 |
+| [`/combine/goToDir`](../reference/motor-control.md#combine-gotodir) | (int)motorID1 (int)motorID2 (bool)DIR (int)position | 2つのモータに対する`/goToDir`と同じです。範囲外の位置は拒否されません。4,194,303を超える位置は、ドライバライブラリによって4,194,303に制限され、ドライバはこれを-1として解釈します。それ以外の位置は、下位22ビットだけが使われ、符号付きの数として解釈されます。2,097,152は-2,097,152に、-2,097,153は2,097,151になります。 |
 | [`/combine/softStop`](../reference/motor-control.md#combine-softstop) | (int)motorID1 (int)motorID2 | 2つのモータに対する`/softStop`と同じです。motorID1、続いてmotorID2に対して、`/softStop`として処理されます。 |
 | [`/combine/hardStop`](../reference/motor-control.md#combine-hardstop) | (int)motorID1 (int)motorID2 | 2つのモータに対する`/hardStop`と同じです。motorID1、続いてmotorID2に対して、`/hardStop`として処理されます。 |
 | [`/combine/softHiZ`](../reference/motor-control.md#combine-softhiz) | (int)motorID1 (int)motorID2 | 2つのモータに対する`/softHiZ`と同じです。motorID1、続いてmotorID2に対して、`/softHiZ`として処理されます。 |

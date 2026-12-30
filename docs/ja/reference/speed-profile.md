@@ -27,13 +27,13 @@ title: スピードプロファイル
 
 スピードプロファイルの加速度（`acc`）、減速度（`dec`）、最大速度（`maxSpeed`）をまとめて設定します。
 
-スピードプロファイルは、モータドライバに書き込んでおく加速度・減速度・最大速度の組です。コマンドごとに送るものではなく、書き込んだ後のすべての動作（[`/run`](motor-control.md#run)、[`/goTo`](motor-control.md#goto)など）に使われます。最小速度は[`/setMinSpeed`](speed-profile.md#setminspeed)で別に設定します。
+スピードプロファイルは、モータドライバに書き込んでおく加速度・減速度・最大速度の組です。コマンドごとに送信するものではなく、書き込んだ後のすべての動作（[`/run`](motor-control.md#run)、[`/goTo`](motor-control.md#goto)など）に使われます。最小速度は[`/setMinSpeed`](speed-profile.md#setminspeed)で別に設定します。
 
 ACCとDECは最も近いレジスタ値に丸められるため、書き込まれる値は1LSBずれることがあります。MAX_SPEEDだけはいつでも書き込めますが、`MotorNotStopped`を返したモータには何も書き込まれません。最大速度が負の値のときは`ArgumentOutOfRange`を返し、何も適用されません。そのほかの範囲外の値は拒否されません。ドライバには範囲の端の値が書き込まれ、保存される値は範囲内（最大速度0〜15610step/s、加速度0〜59575step/s/s、減速度0〜59590step/s/s）に制限されます。STEP400では、最大速度0は1として書き込まれます（レジスタ値0は予約されています）。
 
 #### エラー
 
-- `ArgumentOutOfRange`: 値がコマンドの範囲外である。何も適用されない。モータID 255で送ったときは、モータごとに1回送信される（`/setPositionListReportInterval`はモータID 255で1回）。v2.3.0で追加。
+- `ArgumentOutOfRange`: 値がコマンドの範囲外である。何も適用されない。モータID 255で送信したときは、モータごとに1回送信される（`/setPositionListReportInterval`はモータID 255で1回）。v2.3.0で追加。
 - `MotorNotStopped`: 停止中か無励磁のときだけ書き込めるドライバのレジスタをコマンドが書き込もうとしたが、モータが回転していた。何も適用されない。v2.2.0で追加。
 
 #### 初期値
@@ -114,7 +114,7 @@ ACCとDECは最も近いレジスタ値に丸められるため、書き込ま�
 
 #### エラー
 
-- `ArgumentOutOfRange`: 値がコマンドの範囲外である。何も適用されない。モータID 255で送ったときは、モータごとに1回送信される（`/setPositionListReportInterval`はモータID 255で1回）。v2.3.0で追加。
+- `ArgumentOutOfRange`: 値がコマンドの範囲外である。何も適用されない。モータID 255で送信したときは、モータごとに1回送信される（`/setPositionListReportInterval`はモータID 255で1回）。v2.3.0で追加。
 
 #### 初期値
 
@@ -183,7 +183,7 @@ ACCとDECは最も近いレジスタ値に丸められるため、書き込ま�
 
 #### エラー
 
-- `ArgumentOutOfRange`: 値がコマンドの範囲外である。何も適用されない。モータID 255で送ったときは、モータごとに1回送信される（`/setPositionListReportInterval`はモータID 255で1回）。v2.3.0で追加。
+- `ArgumentOutOfRange`: 値がコマンドの範囲外である。何も適用されない。モータID 255で送信したときは、モータごとに1回送信される（`/setPositionListReportInterval`はモータID 255で1回）。v2.3.0で追加。
 
 #### 初期値
 
@@ -309,7 +309,7 @@ ACCとDECは最も近いレジスタ値に丸められるため、書き込ま�
 
 #### エラー
 
-- `ArgumentOutOfRange`: 値がコマンドの範囲外である。何も適用されない。モータID 255で送ったときは、モータごとに1回送信される（`/setPositionListReportInterval`はモータID 255で1回）。v2.3.0で追加。
+- `ArgumentOutOfRange`: 値がコマンドの範囲外である。何も適用されない。モータID 255で送信したときは、モータごとに1回送信される（`/setPositionListReportInterval`はモータID 255で1回）。v2.3.0で追加。
 - `MotorNotStopped`: 停止中か無励磁のときだけ書き込めるドライバのレジスタをコマンドが書き込もうとしたが、モータが回転していた。何も適用されない。v2.2.0で追加。
 
 #### 初期値
@@ -323,7 +323,7 @@ ACCとDECは最も近いレジスタ値に丸められるため、書き込ま�
 #### 変更
 
 - **v2.2.0**: 低速最適化が無効の間は、モータは停止中か無励磁でなければなりません。回転中のモータには`/error/command MotorNotStopped`を返し、元の値のままにします。
-- **v2.2.0**: `/setMinSpeed 255`（全モータ）は、モータごとに低速最適化の設定を確認します。以前は、不正な配列の要素を読んでいました。
+- **v2.2.0**: `/setMinSpeed 255`（全モータ）は、モータごとに低速最適化の設定を確認します。以前は、不正な配列の要素を読み込んでいました。
 - **v2.3.0**: 負の値には`/error/command ArgumentOutOfRange`を返し、何も適用されません。以前は、最大の速度になっていました。
 - **v2.3.0**: 範囲を超える速度は、使用中の値と保存される値も976.5step/sに制限されます。以前は、指定した値がそのまま使われていました。
 <!-- generated:end osc /setMinSpeed -->
@@ -423,7 +423,7 @@ ACCとDECは最も近いレジスタ値に丸められるため、書き込ま�
 
 #### エラー
 
-- `ArgumentOutOfRange`: 値がコマンドの範囲外である。何も適用されない。モータID 255で送ったときは、モータごとに1回送信される（`/setPositionListReportInterval`はモータID 255で1回）。v2.3.0で追加。
+- `ArgumentOutOfRange`: 値がコマンドの範囲外である。何も適用されない。モータID 255で送信したときは、モータごとに1回送信される（`/setPositionListReportInterval`はモータID 255で1回）。v2.3.0で追加。
 - `MotorNotStopped`: 停止中か無励磁のときだけ書き込めるドライバのレジスタをコマンドが書き込もうとしたが、モータが回転していた。何も適用されない。v2.2.0で追加。
 
 #### 関連
@@ -494,7 +494,7 @@ ACCとDECは最も近いレジスタ値に丸められるため、書き込ま�
 
 #### エラー
 
-- `ArgumentOutOfRange`: 値がコマンドの範囲外である。何も適用されない。モータID 255で送ったときは、モータごとに1回送信される（`/setPositionListReportInterval`はモータID 255で1回）。v2.3.0で追加。
+- `ArgumentOutOfRange`: 値がコマンドの範囲外である。何も適用されない。モータID 255で送信したときは、モータごとに1回送信される（`/setPositionListReportInterval`はモータID 255で1回）。v2.3.0で追加。
 
 #### 関連
 
@@ -529,7 +529,7 @@ ACCとDECは最も近いレジスタ値に丸められるため、書き込ま�
 
 #### エラー
 
-- `ArgumentOutOfRange`: 値がコマンドの範囲外である。何も適用されない。モータID 255で送ったときは、モータごとに1回送信される（`/setPositionListReportInterval`はモータID 255で1回）。v2.3.0で追加。
+- `ArgumentOutOfRange`: 値がコマンドの範囲外である。何も適用されない。モータID 255で送信したときは、モータごとに1回送信される（`/setPositionListReportInterval`はモータID 255で1回）。v2.3.0で追加。
 - `MotorNotStopped`: 停止中か無励磁のときだけ書き込めるドライバのレジスタをコマンドが書き込もうとしたが、モータが回転していた。何も適用されない。v2.2.0で追加。
 
 #### 関連
@@ -567,7 +567,7 @@ ACCとDECは最も近いレジスタ値に丸められるため、書き込ま�
 
 #### エラー
 
-- `ArgumentOutOfRange`: 値がコマンドの範囲外である。何も適用されない。モータID 255で送ったときは、モータごとに1回送信される（`/setPositionListReportInterval`はモータID 255で1回）。v2.3.0で追加。
+- `ArgumentOutOfRange`: 値がコマンドの範囲外である。何も適用されない。モータID 255で送信したときは、モータごとに1回送信される（`/setPositionListReportInterval`はモータID 255で1回）。v2.3.0で追加。
 
 #### 関連
 
@@ -602,7 +602,7 @@ ACCとDECは最も近いレジスタ値に丸められるため、書き込ま�
 
 #### エラー
 
-- `ArgumentOutOfRange`: 値がコマンドの範囲外である。何も適用されない。モータID 255で送ったときは、モータごとに1回送信される（`/setPositionListReportInterval`はモータID 255で1回）。v2.3.0で追加。
+- `ArgumentOutOfRange`: 値がコマンドの範囲外である。何も適用されない。モータID 255で送信したときは、モータごとに1回送信される（`/setPositionListReportInterval`はモータID 255で1回）。v2.3.0で追加。
 - `MotorNotStopped`: 停止中か無励磁のときだけ書き込めるドライバのレジスタをコマンドが書き込もうとしたが、モータが回転していた。何も適用されない。v2.2.0で追加。
 
 #### 関連
@@ -639,7 +639,7 @@ ACCとDECは最も近いレジスタ値に丸められるため、書き込ま�
 
 #### エラー
 
-- `ArgumentOutOfRange`: 値がコマンドの範囲外である。何も適用されない。モータID 255で送ったときは、モータごとに1回送信される（`/setPositionListReportInterval`はモータID 255で1回）。v2.3.0で追加。
+- `ArgumentOutOfRange`: 値がコマンドの範囲外である。何も適用されない。モータID 255で送信したときは、モータごとに1回送信される（`/setPositionListReportInterval`はモータID 255で1回）。v2.3.0で追加。
 - `MotorNotStopped`: 停止中か無励磁のときだけ書き込めるドライバのレジスタをコマンドが書き込もうとしたが、モータが回転していた。何も適用されない。v2.2.0で追加。
 
 #### 関連

@@ -32,9 +32,9 @@ title: サーボモード
 
 サーボモード（位置追従モード）をオンオフします。急に動き出すことを避けるため、有効になった瞬間の現在位置が目標位置にセットされます。
 
-このモードで動作している間は、`/run`や`/goTo`など他のモータ制御コマンドを送ることはできません。
+このモードで動作している間は、`/run`や`/goTo`など他のモータ制御コマンドを送信することはできません。
 
-サーボモードを有効にすると、そのモータのBUSY、モータの状態、方向の通知（[`/enableBusyReport`](motor-driver-settings.md#enablebusyreport)、[`/enableMotorStatusReport`](motor-driver-settings.md#enablemotorstatusreport)、[`/enableDirReport`](motor-driver-settings.md#enabledirreport)）がオフになります。サーボモードを無効にしても、オンには戻りません。必要なら、有効にするコマンドをもう一度送ってください。積分項とPID制御の前回の誤差もリセットされます。サーボモード中に[`/goUntil`](homing.md#gountil)、[`/goUntilRaw`](motor-control.md#gountilraw)、[`/releaseSw`](homing.md#releasesw)、[`/homing`](homing.md#homing)を送ると`InServoMode`を返します。
+サーボモードを有効にすると、そのモータのBUSY、モータの状態、方向の通知（[`/enableBusyReport`](motor-driver-settings.md#enablebusyreport)、[`/enableMotorStatusReport`](motor-driver-settings.md#enablemotorstatusreport)、[`/enableDirReport`](motor-driver-settings.md#enabledirreport)）がオフになります。サーボモードを無効にしても、オンには戻りません。必要なら、有効にするコマンドをもう一度送信してください。積分項とPID制御の前回の誤差もリセットされます。サーボモード中に[`/goUntil`](homing.md#gountil)、[`/goUntilRaw`](motor-control.md#gountilraw)、[`/releaseSw`](homing.md#releasesw)、[`/homing`](homing.md#homing)を送信すると`InServoMode`を返します。
 
 電磁ブレーキが有効なとき、ブレーキが保持されている間、解放中、保持への移行中の`/enableServoMode 1`は`BrakeEngaged`を返し、何もしません（停止処理中と`/free`の後はコマンドが実行されます）。`/enableServoMode 0`は、ブレーキが保持されている間と[`/free`](brake.md#free)の後は何もしません。
 
@@ -71,10 +71,10 @@ title: サーボモード
 - **v2.2.0**: 電磁ブレーキが有効なとき、ブレーキが保持されている間と`/free`の後（モータが無励磁）の`/enableServoMode 0`は、何もしません。以前は、モータを励磁していました。
 - **v2.2.0**: サーボモード中にドライバが過電流、過熱、電源電圧の低下（UVLO）による遮断で自分で無励磁になったとき、サーボモードを取り消し、`/error/command ServoModeCancelledOnHiZ`を送信します（[`/reportError`](system-settings.md#reporterror)に従います）。ブレーキの有無によらず同じです。電磁ブレーキが有効なときは、`BrakeEngagedOnHiZ`も送信されます。以前は、ブレーキが無効だと、次のサーボの更新でドライバが再び励磁されていました。ドライバを無励磁にするコマンドは、先にサーボモードを取り消すので、このエラーは送信されません。
 - **v2.2.0**: サーボモードを有効にすると、PID制御の積分値と前回の誤差がリセットされます。以前は、前回サーボモードを使ったときの値が残っていました。
-- **v2.2.0**: 更新周期が10msから5msになりました（位置レポートが有効なときに7〜13msの間で変動することもなくなりました。複数の返信を送るOSCメッセージが、1回の更新を遅らせることはあります。実測で最大7.75ms）。積分項と微分項は周期に応じて換算されるので、同じ`kP`、`kI`、`kD`でほぼ同じ動きになるように設計されていますが、必要に応じてゲインを調整してください。
-- **v2.2.0**: STEP400: HOMEスイッチとLIMITスイッチを別々に判定します。オンのHOMEスイッチは`homingDirection`に向かう動作を止め（`/setProhibitMotionOnHomeSw`が有効か、HOMEスイッチの動作が即停止のとき）、オンのLIMITスイッチは`homingDirection`と逆向きの動作を止めます（`/setProhibitMotionOnLimitSw`が有効か、LIMITスイッチの動作が即停止のとき）。ここまでは以前と同じです。以前は、HOMEスイッチがオンの間はLIMITスイッチを確認していませんでした。動作が変わるのは、2つのスイッチが両方オンのモータだけです。
-- **v2.2.0**: サーボモード中のセンサイベントでの自動の即停止は、ドライバが無励磁のモータには送りません。
-- **v2.2.0**: 保留中の動作を取り消します。ブレーキが無効なモータでも同じです。取り消されるのは、BUSYフラグが下りるのを待っている`/goTo`、`/goToDir`、`/goHome`、`/goMark`（以前は、モータがBUSYでなくなったときに送られていたため、止まっていたモータが再び動き出していました）、原点復帰（以前は、そのタイムアウトで送られる即停止が、その間に無励磁になったモータを励磁していました）、サーボモードです。
+- **v2.2.0**: 更新周期が10msから5msになりました（位置レポートが有効なときに7〜13msの間で変動することもなくなりました。複数の返信を送信するOSCメッセージが、1回の更新を遅らせることはあります。実測で最大7.75ms）。積分項と微分項は周期に応じて換算されるので、同じ`kP`、`kI`、`kD`でほぼ同じ動きになるように設計されていますが、必要に応じてゲインを調整してください。
+- **v2.2.0**: STEP400: HOMEスイッチとLIMITスイッチを別々に判定します。オンのHOMEスイッチは`homingDirection`に向かう動作を停止し（`/setProhibitMotionOnHomeSw`が有効か、HOMEスイッチの動作が即停止のとき）、オンのLIMITスイッチは`homingDirection`と逆向きの動作を停止します（`/setProhibitMotionOnLimitSw`が有効か、LIMITスイッチの動作が即停止のとき）。ここまでは以前と同じです。以前は、HOMEスイッチがオンの間はLIMITスイッチを確認していませんでした。動作が変わるのは、2つのスイッチが両方オンのモータだけです。
+- **v2.2.0**: サーボモード中のセンサイベントでの自動の即停止は、ドライバが無励磁のモータには送信しません。
+- **v2.2.0**: 保留中の動作を取り消します。ブレーキが無効なモータでも同じです。取り消されるのは、BUSYフラグが下りるのを待っている`/goTo`、`/goToDir`、`/goHome`、`/goMark`（以前は、モータがBUSYでなくなったときに送信されていたため、停止していたモータが再び動き出していました）、原点復帰（以前は、そのタイムアウトで送信される即停止が、その間に無励磁になったモータを励磁していました）、サーボモードです。
 - **v2.3.0**: サーボモードでないモータへの`/enableServoMode 0`は、何もしません。以前は、モータを停止し、[`/homing`](homing.md#homing)を取り消していました。
 <!-- generated:end osc /enableServoMode -->
 
@@ -103,7 +103,7 @@ PID制御のゲインを調整します。
 
 #### エラー
 
-- `ArgumentOutOfRange`: 値がコマンドの範囲外である。何も適用されない。モータID 255で送ったときは、モータごとに1回送信される（`/setPositionListReportInterval`はモータID 255で1回）。v2.3.0で追加。
+- `ArgumentOutOfRange`: 値がコマンドの範囲外である。何も適用されない。モータID 255で送信したときは、モータごとに1回送信される（`/setPositionListReportInterval`はモータID 255で1回）。v2.3.0で追加。
 
 #### 初期値
 

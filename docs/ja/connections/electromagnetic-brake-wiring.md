@@ -68,7 +68,7 @@ STEP800のブレーキ出力（J2）には、8つのモータそれぞれの信�
 
 STEP800での対策は次のとおりです。
 
-- ボードが[`/booted`](../reference/automatically-sent-messages.md#booted)を送ってから、ブレーキの電源を入れる（`bootedMsgEnable`が有効で、Ethernetがつながっているとき）。
+- ボードが[`/booted`](../reference/automatically-sent-messages.md#booted)を送信してから、ブレーキの電源を入れる（`bootedMsgEnable`が有効で、Ethernetがつながっているとき）。
 - または、駆動回路を、電源を入れてから一定の時間はブレーキを解放しない構成にする。時間は、ガイドに書いた最も長い時間より長くします。
 
 ## 注意 {#notes}

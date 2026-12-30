@@ -40,7 +40,7 @@ LeonardoやMEGAでは、D11-D13にSPIの機能が割り当てられていない�
 
 ![](../../assets/images/image-1643342683554.jpg)![](../../assets/images/image-1643702336632.jpg)
 
-ファームウェアは、Wiznet W5500を使った[Arduino Ethernet Shield 2](https://docs.arduino.cc/hardware/ethernet-shield-rev2)で動作を確かめています。正式な名前は「Arduino Ethernet Shield 2」で、メーカーの品番は`A000024`です。大手の電子部品のディストリビューターで取り扱いがあります。
+ファームウェアは、Wiznet W5500を使った[Arduino Ethernet Shield 2](https://docs.arduino.cc/hardware/ethernet-shield-rev2)で動作を確認しています。正式な名前は「Arduino Ethernet Shield 2」で、メーカーの品番は`A000024`です。大手の電子部品のディストリビューターで取り扱いがあります。
 
 通販サイトなどには、W5100を使った古いタイプの互換品もたくさんあります。これは、実機でテストしたところ、STEP100（X-NUCLEO-IHM03A1）では動作しませんでした。STEP200（X-NUCLEO-IHM02A1）では動きます。
 

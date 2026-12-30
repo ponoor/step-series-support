@@ -12,9 +12,9 @@ DIPスイッチでボードのIDを設定します。このページでは、ID�
 
 ボード上のDIPスイッチでIDを設定します。IDはOSC（Open Sound Control）メッセージの返信に使われるほか、IPアドレス、送信先のポート番号、MACアドレスに加算されます（下記）。
 
-IDは8桁の2進数で、0から255です。ON側にスライドさせたスイッチを1として数えます。入力がGNDにつながり、ボードはLOWとして読みます。DIPスイッチに印刷された数字が読める向きにしたとき、DIPSW1は左にあります。DIPSW1が最も下の桁（1）、DIPSW8が最も上の桁（128）です。たとえばID 1にするには、一番左のスイッチだけをON側にスライドさせます。STEP400は8つのスイッチを直接読み、STEP800はシフトレジスタを通して読みます。スイッチの並びは、どちらのボードも同じです。DIPスイッチで2進数を設定する方法は、[ディップスイッチによるチャンネル設定](https://www.soundhouse.co.jp/howto/light/dmx-dip/)が参考になります。
+IDは8桁の2進数で、0から255です。ON側にスライドさせたスイッチを1として数えます。入力がGNDにつながり、ボードはLOWとして解釈し取ります。DIPスイッチに印刷された数字が読める向きにしたとき、DIPSW1は左にあります。DIPSW1が最も下の桁（1）、DIPSW8が最も上の桁（128）です。たとえばID 1にするには、一番左のスイッチだけをON側にスライドさせます。STEP400は8つのスイッチを直接読み取り、STEP800はシフトレジスタを通して読み取ります。スイッチの並びは、どちらのボードも同じです。DIPスイッチで2進数を設定する方法は、[ディップスイッチによるチャンネル設定](https://www.soundhouse.co.jp/howto/light/dmx-dip/)が参考になります。
 
-ボードがDIPスイッチを読むのは、起動時だけではありません。ボードが動いているときにIDを変えると、新しいIDでネットワークを設定し直します。ボードが読んだIDは、USBシリアルのコマンド`s`で確認できます。[USBシリアル診断](../maintenance/usb-serial-diagnosis.md#status)をご覧ください。
+ボードがDIPスイッチを読み取るのは、起動時だけではありません。ボードが動いているときにIDを変えると、新しいIDでネットワークを設定し直します。ボードが読み取ったIDは、USBシリアルのコマンド`s`で確認できます。[USBシリアル診断](../maintenance/usb-serial-diagnosis.md#status)をご覧ください。
 
 ## ネットワークの設定 {#network-settings}
 
@@ -44,7 +44,7 @@ IDは8桁の2進数で、0から255です。ON側にスライドさせたスイ�
 
 ### IPアドレスとポートへのIDの加算 {#adding-id}
 
-初期状態では、IPアドレスの最後の数、送信先（OSC送信）ポート、MACアドレスにIDが加算されます。これによって、同じファームウェアと同じ設定ファイルで、多くのボードを使えます。受信側でメッセージの送信元のIPアドレスを取り出せるときは、ポートへの加算をやめて、すべてのボードから同じポートに送ることもできます。
+初期状態では、IPアドレスの最後の数、送信先（OSC送信）ポート、MACアドレスにIDが加算されます。これによって、同じファームウェアと同じ設定ファイルで、多くのボードを使えます。受信側でメッセージの送信元のIPアドレスを取り出せるときは、ポートへの加算をやめて、すべてのボードから同じポートに送信することもできます。
 
 それぞれの加算は、設定でオフにできます。[`isMyIpAddId`](configuration-items.md#network-ismyipaddid)、[`isOutPortAddId`](configuration-items.md#network-isoutportaddid)、[`isMacAddId`](configuration-items.md#network-ismacaddid)です。
 
@@ -65,11 +65,11 @@ IDは8桁の2進数で、0から255です。ON側にスライドさせたスイ�
 
 ### 送信先 {#destination}
 
-ボードは、返信とメッセージを、送信先のIPアドレスに送ります。ボードに[`/setDestIp`](../reference/system-settings.md#setdestip)を送って設定します。いつ送るか、ネットワークで何が起きるかは、[通信とメッセージ](../guides/communication-and-messages.md#setdestip)で説明しています。
+ボードは、返信とメッセージを、送信先のIPアドレスに送信します。ボードに[`/setDestIp`](../reference/system-settings.md#setdestip)を送信して設定します。いつ送信するか、ネットワークで何が起きるかは、[通信とメッセージ](../guides/communication-and-messages.md#setdestip)で説明しています。
 
-### 設定が効くとき {#when}
+### 設定が有効になるとき {#when}
 
-設定に保存したIPアドレス、ポート、MACアドレスは、ボードを再起動すると効きます。使用中の値は変わりません。[設定の仕組み](how-settings-work.md#when)をご覧ください。
+設定に保存したIPアドレス、ポート、MACアドレスは、ボードを再起動すると有効になります。使用中の値は変わりません。[設定の仕組み](how-settings-work.md#when)をご覧ください。
 
 ## 関連するコマンド {#related}
 
@@ -79,5 +79,5 @@ IDは8桁の2進数で、0から255です。ON側にスライドさせたスイ�
 
 | コマンド | 引数 | 説明 |
 | --- | --- | --- |
-| [`/setDestIp`](../reference/system-settings.md#setdestip) | - | モータの状態に変化があったときに通知するメッセージや、問い合わせへ返信するメッセージなどの送り先IPアドレス（`destIp`）を指定します。このメッセージを送信したIPアドレスを`destIp`に設定します。このアドレスは保存されません。`/saveConfig`は、ファイルの`destIp`をそのまま残します。 |
+| [`/setDestIp`](../reference/system-settings.md#setdestip) | - | モータの状態に変化があったときに通知するメッセージや、問い合わせへ返信するメッセージなどの送信先IPアドレス（`destIp`）を指定します。このメッセージを送信したIPアドレスを`destIp`に設定します。このアドレスは保存されません。`/saveConfig`は、ファイルの`destIp`をそのまま残します。 |
 <!-- generated:end osc-related /setDestIp -->
