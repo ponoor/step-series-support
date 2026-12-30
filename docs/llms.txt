@@ -6,7 +6,7 @@ This file lists the pages of the English documentation. Every link is a path rel
 
 ## Overview
 
-- [STEP Series](en/): The STEP Series are stepper motor drivers that you control over Ethernet with OSC (Open Sound Control) messages.
+- [STEP Series](en/): The STEP Series are stepper motor drivers that you control with OSC (Open Sound Control).
 
 ## Getting started
 

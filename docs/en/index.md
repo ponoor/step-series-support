@@ -4,7 +4,7 @@ title: STEP Series
 
 # STEP Series
 
-The STEP Series are stepper motor drivers that you control over Ethernet with OSC (Open Sound Control) messages. The STEP400 drives 4 motors and the STEP800 drives 8 motors; the STEP100 and the STEP200 are do-it-yourself versions with 1 and 2 motors.
+The STEP Series are stepper motor drivers that you control with OSC (Open Sound Control). The STEP400 drives 4 motors and the STEP800 drives 8 motors; the STEP100 and the STEP200 are do-it-yourself versions with 1 and 2 motors.
 
 This documentation describes the firmware **v2.4.0**. If you use an older version, read the [Migration guide](maintenance/migration-guide.md) before you update.
 

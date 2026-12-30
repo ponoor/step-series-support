@@ -35,9 +35,9 @@ The STEP100 and the STEP200 are built from an Arduino Zero, an Ethernet shield a
 
 ## Software to send OSC {#software}
 
-The STEP Series communicate with the Open Sound Control (OSC) protocol, so you need an application or a program that sends and receives OSC. Many environments can do it. These example files are provided:
+The STEP Series communicate with the Open Sound Control (OSC) protocol, so you need an application or a program that sends and receives OSC. OSC is available in many environments. These example files are provided. The examples for Max and TouchDesigner cover the functions most completely:
 
-- [Max](https://github.com/ponoor/step-series-example-Max) (recommended: its example covers the functions most completely. [Download Max](https://cycling74.com/downloads))
+- [Max](https://github.com/ponoor/step-series-example-Max)
 - [Processing](https://github.com/yuskegoto/STEP400_Processing) (thanks [@yuskegoto](https://github.com/yuskegoto))
 - [openFrameworks](https://github.com/ponoor/step-series-example-openFrameworks) (thanks [@niimi](https://github.com/niimi))
 - [Unity](https://github.com/ponoor/step-series-example-Unity) (thanks [@niimi](https://github.com/niimi))
