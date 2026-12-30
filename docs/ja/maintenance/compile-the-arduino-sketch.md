@@ -25,12 +25,36 @@ PlatformIOでは、`platformio.ini`の**環境**でボードを選びます。`s
   default_envs = step800
   ```
 
-- または、そのたびに環境を選びます。`pio run -e step800 -t upload`、またはVS Codeの画面下部のバーの環境の選択で`env:step800`を選びます。
+- または、そのたびに環境を選びます。`pio run -e step800 -t upload`を実行するか、VS Codeの画面下部のバーで環境を選びます（[VS Codeで環境を選ぶ](#vscode-env)をご覧ください）。
 - `boardsDef.h`のボードの行は、すべてコメントアウトのままにしてください。両方でボードを指定しないでください。v2.3.0からは、2つ以上のボードが選ばれると（`boardsDef.h`と環境の両方、または複数の`-D`フラグ）、ビルドが`#error "More than one board is selected (boardsDef.h / -D flags): select one"`のエラーで停止します。
 - 以前のバージョンの環境`zeroUSB`は残してあり、STEP400用にビルドします。
 - 複数のボードをつないでいるときは、環境にポートを足してください。たとえば、`[env:step800]`の下に`upload_port = /dev/cu.usbmodem1101`と書きます。
 
 ドライバのライブラリは、`platformio.ini`のとおり、GitHubのタグのZIPから取得します。PlatformIOのレジストリからはインストールしないでください。
+
+### VS Codeで環境を選ぶ {#vscode-env}
+
+VS Codeでは、画面の一番下にあるバーで、ビルドする環境を選びます。
+
+1. バーの`Default (step-series-unified-firmware)`の部分（下の図で強調されている部分）をクリックします。
+
+    ![VS Codeの画面下部のバー。PlatformIOの環境の表示`Default (step-series-unified-firmware)`が強調されている](../../assets/images/vscode-platformio-status-bar.png)
+
+2. 環境の一覧が開きます。お使いのボードに合う環境をクリックします。
+
+    ![VS Codeの環境の一覧。`Default`、`env:step400`、`env:step800`などが並んでいる](../../assets/images/vscode-platformio-env-list.png)
+
+    | ボード | 選ぶ環境 |
+    | --- | --- |
+    | STEP400 | `env:step400` |
+    | STEP800 | `env:step800` |
+    | STEP100、STEP200 | `env:step100`、`env:step200`（Arduino M0のボードは`env:step100_m0`、`env:step200_m0`） |
+
+3. 選ぶと、バーの表示が、選んだ環境に変わります。ビルドは✓のアイコン（PlatformIO: Build）、書き込みは→のアイコン（PlatformIO: Upload）で行います。
+
+- `Default`を選ぶと、`platformio.ini`の`default_envs`にある環境をまとめてビルドします。v2.4.0では、`step400`と`step800`の両方です。ボードに書き込むときは、ボードに合う環境を1つ選んでください。
+- 一覧には、このほかの環境も並びます。`env:zeroUSB`は以前のバージョンの環境で、STEP400用にビルドします。`env:native`は試験用で、ボードには書き込めません。名前に`_devlib`が付く環境は開発者用、`_proto_`が付く環境は試作ボード用です。これらは選ばないでください。
+- 図の`step-series-unified-firmware`は、開いているフォルダの名前です。図を撮ったPCでのフォルダ名で、GitHubのリポジトリ名（`step-series-universal-firmware`）とは違います。リポジトリをクローンしたときのフォルダ名は、リポジトリ名になります。
 
 ## Arduino IDEでコンパイルする {#arduino-ide}
 

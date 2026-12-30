@@ -25,12 +25,36 @@ With PlatformIO, you select the board by the **environment** of `platformio.ini`
   default_envs = step800
   ```
 
-- Or choose the environment each time: `pio run -e step800 -t upload`, or `env:step800` in the environment selector of the status bar of VS Code.
+- Or choose the environment each time: run `pio run -e step800 -t upload`, or choose the environment in the status bar of VS Code (see [Selecting the environment in VS Code](#vscode-env)).
 - Leave every board line in `boardsDef.h` commented out. Do not select the board in both places: since v2.3.0, if two or more boards are selected (in `boardsDef.h` and by the environment, or by `-D` flags), the build stops with the error `#error "More than one board is selected (boardsDef.h / -D flags): select one"`.
 - The environment `zeroUSB` of the earlier versions is kept, and builds the STEP400.
 - With more than one board connected, add the port to the environment, for example `upload_port = /dev/cu.usbmodem1101` under `[env:step800]`.
 
 The libraries for the drivers are taken from the tag ZIPs on GitHub, as set in `platformio.ini`. Do not install them from the registry of PlatformIO.
+
+### Selecting the environment in VS Code {#vscode-env}
+
+In VS Code, you select the environment to build in the status bar at the bottom of the window.
+
+1. Click `Default (step-series-unified-firmware)` in the status bar (highlighted in the figure below).
+
+    ![The status bar of VS Code, with the PlatformIO environment `Default (step-series-unified-firmware)` highlighted](../../assets/images/vscode-platformio-status-bar.png)
+
+2. A list of environments opens. Click the environment for your board.
+
+    ![The list of environments in VS Code: `Default`, `env:step400`, `env:step800` and others](../../assets/images/vscode-platformio-env-list.png)
+
+    | Board | Environment to select |
+    | --- | --- |
+    | STEP400 | `env:step400` |
+    | STEP800 | `env:step800` |
+    | STEP100, STEP200 | `env:step100`, `env:step200` (for the Arduino M0 boards, `env:step100_m0`, `env:step200_m0`) |
+
+3. The status bar then shows the environment you selected. Build with the ✓ icon (PlatformIO: Build), and upload with the → icon (PlatformIO: Upload).
+
+- `Default` builds the environments in `default_envs` of `platformio.ini` together. In v2.4.0, these are `step400` and `step800`. When you upload to a board, select the one environment for that board.
+- The list also has other environments. `env:zeroUSB` is the environment of the earlier versions and builds the STEP400. `env:native` is for tests and cannot be uploaded to a board. The environments with `_devlib` in the name are for the developers, and those with `_proto_` are for the prototype boards. Do not select them.
+- `step-series-unified-firmware` in the figures is the name of the opened folder. It is the folder name on the PC where the figures were taken, and differs from the name of the GitHub repository (`step-series-universal-firmware`). When you clone the repository, the folder is named after the repository.
 
 ## Compiling with the Arduino IDE {#arduino-ide}
 
