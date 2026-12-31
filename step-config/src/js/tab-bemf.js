@@ -149,16 +149,27 @@ function bemfShowMotor(d) {
 }
 
 function bemfPlot(r) {
-  const w = 640, h = 200, left = 36, top = 8, right = 8, bottom = 24, lo = 60, hi = 140, xmax = r.speeds[r.speeds.length - 1];
-  const X = s => left + (w - left - right) * s / xmax, Y = p => top + (h - top - bottom) * (1 - (Math.min(hi, Math.max(lo, p)) - lo) / (hi - lo));
-  const ns = 'http://www.w3.org/2000/svg', n = (tag, a, text) => { const e = document.createElementNS(ns, tag); for (const k in a) e.setAttribute(k, a[k]); if (text) e.textContent = text; return e; };
-  const svg = n('svg', { viewBox: `0 0 ${w} ${h}`, class: 'curve-svg', role: 'img', 'aria-label': 'Calculated current over speed, in percent of the target' });
-  for (const p of [80, 100, 120]) {
-    svg.append(n('line', { x1: left, x2: w - right, y1: Y(p), y2: Y(p), stroke: 'var(--cds-border-subtle)', 'stroke-dasharray': p === 100 ? '' : '3 3' }),
-      n('text', { x: left - 4, y: Y(p) + 4, 'text-anchor': 'end', 'font-size': 11, fill: 'var(--cds-text-secondary)' }, p + '%'));
+  const w = 640, h = 240, left = 66, top = 12, right = 12, bottom = 44, lo = 60, hi = 140, xmax = r.speeds[r.speeds.length - 1];
+  const X = x => left + (w - left - right) * x / xmax, Y = p => top + (h - top - bottom) * (1 - (Math.min(hi, Math.max(lo, p)) - lo) / (hi - lo));
+  const ns = 'http://www.w3.org/2000/svg', n = (tag, a, text) => { const e = document.createElementNS(ns, tag); for (const k in a) e.setAttribute(k, a[k]); if (text != null) e.textContent = text; return e; };
+  const grey = { 'font-size': 12, fill: 'var(--cds-text-secondary)' };
+  const svg = n('svg', { viewBox: `0 0 ${w} ${h}`, class: 'curve-svg bemf-plot', role: 'img', 'aria-label': 'Calculated current over speed, in percent of the target' });
+  const step = xmax <= 600 ? 100 : xmax <= 1200 ? 200 : xmax <= 2400 ? 500 : 1000;
+  for (let x = 0; x <= xmax; x += step) {                      // x axis: speed
+    svg.append(n('line', { x1: X(x), x2: X(x), y1: top, y2: h - bottom, stroke: 'var(--cds-border-subtle)' }),
+      n('line', { x1: X(x), x2: X(x), y1: h - bottom, y2: h - bottom + 5, stroke: 'var(--cds-border-strong)' }),
+      n('text', { ...grey, x: X(x), y: h - bottom + 19, 'text-anchor': 'middle' }, String(x)));
   }
-  svg.append(n('polyline', { fill: 'none', stroke: 'var(--ponoor-brown, var(--cds-button-primary))', 'stroke-width': 2, points: r.speeds.map((s, k) => `${X(s)},${Y(r.percent[k])}`).join(' ') }),
-    n('text', { x: w - right, y: h - 6, 'text-anchor': 'end', 'font-size': 11, fill: 'var(--cds-text-secondary)' }, `speed 0–${xmax} step/s`));
+  for (const p of [60, 80, 100, 120, 140]) {                   // y axis: current in percent of the target
+    svg.append(n('line', { x1: left, x2: w - right, y1: Y(p), y2: Y(p), stroke: p === 100 ? 'var(--cds-border-strong)' : 'var(--cds-border-subtle)', 'stroke-dasharray': p === 100 ? '' : '3 3' }),
+      n('text', { ...grey, x: left - 6, y: Y(p) + 4, 'text-anchor': 'end' }, p + ' %'));
+  }
+  svg.append(n('line', { x1: left, x2: w - right, y1: h - bottom, y2: h - bottom, stroke: 'var(--cds-border-strong)' }),
+    n('line', { x1: left, x2: left, y1: top, y2: h - bottom, stroke: 'var(--cds-border-strong)' }),
+    n('polyline', { fill: 'none', stroke: 'var(--ponoor-brown, var(--cds-button-primary))', 'stroke-width': 2, points: r.speeds.map((s, k) => `${X(s)},${Y(r.percent[k])}`).join(' ') }),
+    ...r.speeds.map((s, k) => n('circle', { cx: X(s), cy: Y(r.percent[k]), r: 2.5, fill: 'var(--ponoor-brown, var(--cds-button-primary))' })),
+    n('text', { ...grey, x: (left + w - right) / 2, y: h - 6, 'text-anchor': 'middle' }, 'Speed [step/s]'),
+    n('text', { ...grey, x: 12, y: (top + h - bottom) / 2, 'text-anchor': 'middle', transform: `rotate(-90 12 ${(top + h - bottom) / 2})` }, 'Current [% of target]'));
   byId('bemf-plot-box').replaceChildren(svg);
 }
 
@@ -169,13 +180,25 @@ function bemfShowApply() {
   box.replaceChildren(...Array.from({ length: count }, (_, k) => el('label', { class: 'bemf-axis' },
     el('input', { type: 'checkbox', 'data-axis': k + 1, checked: bemf.axes.has(k + 1) }), ` ${k + 1}`)));
   if (count) box.prepend(el('span', {}, 'Motors '));
-  byId('bemf-apply').disabled = !ok || !bemf.axes.size;
-  byId('bemf-apply-note').textContent = ok ? '' : 'Load a file or connect a board to write the values into the Config tab. Without it the values can be copied.';
+  byId('bemf-apply').disabled = !bemf.result || !bemf.axes.size;
+  const note = byId('bemf-apply-note');
+  if (bemf.pending && !loadedCfgNow()) note.replaceChildren('Waiting for a configuration: load a file (Load JSON) or connect a board, and these values are written in.');
+  else if (!ok && !note.textContent) note.replaceChildren('To send these values to the Config tab, a configuration has to be loaded first (Load JSON, or Connect). Press → Config now and it is done as soon as one is loaded.');
 }
 
+const loadedCfgNow = () => typeof loadedCfg !== 'undefined' && loadedCfg != null;
 function bemfApply() {
   const r = bemf.result;
   if (!r) return;
+  if (!loadedCfgNow()) {                  // nothing to write into yet: do it when a configuration arrives
+    bemf.pending = true;
+    byId('bemf-apply-note').replaceChildren('No configuration is loaded yet, so there is nothing to write into. ',
+      el('button', { type: 'button', id: 'bemf-load', class: 'cds--btn cds--btn--tertiary cds--btn--sm cds--layout--size-sm' }, 'Load JSON…'),
+      ' (or Connect a board). The values are written in as soon as it is loaded.');
+    byId('bemf-load').addEventListener('click', () => byId('btn-load').click());
+    return;
+  }
+  bemf.pending = false;
   const done = [], problems = [];
   for (const n of [...bemf.axes].sort((a, b) => a - b)) {
     const values = [...BEMF_AXIS_SETTINGS.map(([key, from]) => [key, r[from]]), ['KVAL_HOLD', r.kval_hold]];
@@ -184,7 +207,7 @@ function bemfApply() {
       if (problem) problems.push(`motor ${n} ${key}: ${problem}`); else if (!done.includes(n)) done.push(n);
     }
   }
-  byId('bemf-apply-note').textContent = (done.length ? `Written into the Config tab for motor ${done.join(', ')}: Edited, not saved yet. ` : '') + problems.join('; ');
+  byId('bemf-apply-note').replaceChildren((done.length ? `Written into the Config tab for motor ${done.join(', ')}: Edited, not saved yet. ` : '') + problems.join('; '), ...(done.length ? [' ', el('a', { href: '#config' }, 'Open the Config tab')] : []));
   if (done.length) setStatus(`BEMF values written for motor ${done.join(', ')}. Save to SD to keep them.`);
 }
 
@@ -196,6 +219,7 @@ function bemfCopy() {
 }
 
 function renderBemf() {
+  if (bemf.pending && loadedCfgNow() && bemf.result) { bemfApply(); }
   if (!bemf.built) buildBemf();
   bemfUpdate();
 }
