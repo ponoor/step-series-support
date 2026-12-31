@@ -32,6 +32,8 @@ jobs:
         run: python tools/gen_htaccess.py --check
       - name: The command list of the browser tool is up to date
         run: python tools/gen_commands.py --check
+      - name: The motors of the browser tool are up to date
+        run: python tools/gen_motors.py --check
       - name: The browser tool is what its sources give
         run: python step-config/build.py --check
       - name: Tests

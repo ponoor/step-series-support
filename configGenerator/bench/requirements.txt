@@ -1,0 +1,6 @@
+# Tested with Python 3.14.4. numpy 2.5 requires Python 3.12 or later.
+pyserial==3.5
+numpy==2.5.4
+pytest==9.1.1
+python-osc==1.10.2
+dwfpy==1.2.0

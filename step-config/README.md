@@ -6,7 +6,7 @@ A single-file browser-based configuration tool for STEP100/200/400/800 stepper m
 
 - **This folder is the source of truth.** Edit the files in `src/`, then run `python3 step-config/build.py` (see Source below). `index.html` is generated, and committed.
 - The published tool is at **<https://ponoor.com/tools/step-config/>**. It is uploaded by hand: after a change here, upload `index.html` to that address.
-- Firmware: works with **v2.1.0 or later**. Checked against the source of **v2.4.0** (USB serial commands `G`, `T`, `{`, `F`, `R`, the configuration keys and their ranges, OSC over USB serial). The Test run and Commands tabs need **v2.4.0 or later**. Tool version: **2.3.0**.
+- Firmware: works with **v2.1.0 or later**. Checked against the source of **v2.4.0** (USB serial commands `G`, `T`, `{`, `F`, `R`, the configuration keys and their ranges, OSC over USB serial). The Test run and Commands tabs need **v2.4.0 or later**. Tool version: **2.4.0**.
 - The copy of `index.html` in the firmware repository (`step-series-unified-firmware`) was removed in firmware v2.3.0; the firmware README links to the URL above.
 
 ## Source
@@ -25,6 +25,9 @@ A single-file browser-based configuration tool for STEP100/200/400/800 stepper m
 | `js/app.js` | Versions, status line, tabs (`#config`, `#testrun`, `#commands`, `#commands/run`), toolbar, start |
 | `js/tab-config.js`, `js/tab-testrun.js`, `js/tab-commands.js` | One file per tab |
 | `js/run-values.js` | Test run tab: fields of the speed profile and the motor drive, sending them, the way into the Config tab |
+| `js/bemf-calc.js` | BEMF tab: the calculation of the registers (no DOM). A port of `configGenerator/bench/bench/registers.py`; `tests/fixtures/bemf_golden.json` (made by `python -m bench.golden`) holds the results of the Python code, and `tests/test_bemf_calc.py` wants the same from the port. Change both together |
+| `js/tab-bemf.js` | BEMF tab: motor, supply and current in, registers out, `→ Config` |
+| `motors.json` | The motors of the BEMF tab, made by `tools/gen_motors.py` from `configGenerator/motor_data/` (measured) and `configGenerator/motor_list.json` (estimated) |
 | `js/profile-curve.js` | Rounding of the driver registers, speed over time (calculation only, with the sources) |
 | `js/curve-view.js` | The drawing of the curve |
 | `js/command-text.js` | Commands tab: the descriptions as DOM nodes; they never go through `innerHTML` |
@@ -102,6 +105,15 @@ Needs firmware v2.4.0 or later (`board.oscSerial`); with an older one the tab is
 - An error that the board reports is shown with its meaning, if `reportError` is on in the settings (default); otherwise the board refuses silently. The board does not say which command it was, so the page names the last one sent to that motor ("Probably caused by /free").
 - Nothing in the tab moves when a motor starts or stops or a value is read: what comes and goes has its place all the time, or lies over the page. A field that cannot be changed now has a lock; its hint (mouse or keyboard focus) says why.
 - **Log**: what was sent and received, without the polling and the heartbeat. **Hide reports** is on in this tab and off in the Commands tab. Copy it as text, as messages for Max, or as a Python script (python-osc). The address in the script, 10.0.0.101, is the default of the board.
+
+### BEMF
+
+Calculates `KVAL_RUN/ACC/DEC/HOLD`, `INT_SPEED`, `ST_SLP` and `FN_SLP_ACC/DEC` of the voltage mode for a motor, a supply voltage and a target current (peak of the sine; run and hold separately). It needs no board and no firmware version. **→ Config** writes the values into the Config tab for the checked motors (Edited, then Save to SD); it is on only when a file is loaded or a board is connected.
+
+- The result is a **calculation**. The basis says how far it is covered by measurements: *measured*, *interpolated*, *extrapolated*, or *estimated* (the motor was not measured: values of the list, dead zone and driver resistance of the one motor that was measured). Only one motor was measured, with the STEP800 (L6470), and its data is still *provisional*.
+- A Ke of the list that is far from what the holding torque gives is marked, and the estimate from the torque is used instead.
+- A motor that is not in the list can be typed in (winding resistance, inductance, Ke, rated current).
+- KVAL_ACC and KVAL_DEC are the same as KVAL_RUN: the current during acceleration was not measured.
 
 ### Commands
 

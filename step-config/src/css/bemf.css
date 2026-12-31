@@ -1,0 +1,11 @@
+/* The BEMF tab. */
+.bemf-row{display:flex;flex-wrap:wrap;align-items:flex-end;gap:.75rem 1.25rem;padding:.5rem 0}
+.bemf-field{display:flex;flex-direction:column;gap:.25rem;font-size:.75rem;color:var(--cds-text-secondary)}
+.bemf-field .cds--text-input,.bemf-field .cds--select-input{min-width:9rem}
+.bemf-error{padding:.75rem 1rem;background:var(--cds-layer);border-left:3px solid var(--cds-support-error)}
+.bemf-table{border-collapse:collapse;margin:.5rem 0}
+.bemf-table th,.bemf-table td{padding:.25rem .75rem;text-align:right;border-bottom:1px solid var(--cds-border-subtle);font-size:.875rem}
+.bemf-table td{font-size:1.25rem;font-weight:600}
+.bemf-axes{display:flex;align-items:center;gap:.5rem}
+.bemf-axis{display:inline-flex;align-items:center;gap:.125rem}
+.bemf-axis input{accent-color:var(--cds-button-primary)}

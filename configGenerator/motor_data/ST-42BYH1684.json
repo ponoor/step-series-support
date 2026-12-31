@@ -1,0 +1,190 @@
+{
+  "format_version": 1,
+  "data_status": "provisional",
+  "motor": {
+    "mpn": "ST-42BYH1684",
+    "mpn_note": "Suffix not confirmed. Taken as the ST-42BYH1684-1612 of motor_list.json.",
+    "manufacturer": "MERCURY MOTOR",
+    "full_steps_per_rev": 400,
+    "rated_current_a": 1.68,
+    "rated_current_source": "motor_list.json (ST-42BYH1684-1612), not measured"
+  },
+  "measured_on": [
+    "2026-12-30"
+  ],
+  "conditions": {
+    "board": "STEP800 R1",
+    "driver": "L6470",
+    "firmware": "2.4.0",
+    "pwm_hz": 23400,
+    "microsteps": 128,
+    "low_speed_optimize": false,
+    "load": "none, except the released drive motor on the same shaft",
+    "current_sensor": "INA240A1 module, 0.1 ohm in series with phase A, 2.08 V/A (DC calibration)"
+  },
+  "model": {
+    "winding_resistance": {
+      "cold_ohm": 1.7,
+      "hot_ohm": null,
+      "method": "multimeter, phase A and B, motor disconnected"
+    },
+    "loop_resistance_ohm": 2.16,
+    "current_sensor_ohm": 0.1,
+    "ke_v_per_hz": 0.01722,
+    "inductance_h": 0.006267,
+    "dead_zone_kval": 3.77
+  },
+  "required_voltage": [
+    {
+      "supply_v": 11.95,
+      "current_a": 0.35,
+      "speed_step_s": [10, 20, 50, 100, 200, 300, 500, 700, 850, 1000, 1250, 1500],
+      "volts": [0.946, 0.972, 1.067, 1.272, 1.88, 2.552, 3.989, 5.492, 6.63, 7.744, 9.503, 11.375],
+      "end": "voltage limit below 1750 step/s"
+    },
+    {
+      "supply_v": 11.95,
+      "current_a": 0.5,
+      "speed_step_s": [10, 20, 50, 100, 200, 300, 500, 700, 850, 1000, 1250],
+      "volts": [1.277, 1.294, 1.378, 1.616, 2.281, 3.074, 4.805, 6.586, 7.917, 9.259, 11.426],
+      "end": "voltage limit below 1500 step/s"
+    },
+    {
+      "supply_v": 11.95,
+      "current_a": 0.7,
+      "speed_step_s": [10, 20, 50, 100, 200, 300, 500, 700, 850, 1000],
+      "volts": [1.716, 1.731, 1.83, 2.087, 2.846, 3.808, 5.825, 8.015, 9.581, 11.209],
+      "end": "voltage limit below 1250 step/s"
+    },
+    {
+      "supply_v": 23.91,
+      "current_a": 0.35,
+      "speed_step_s": [10, 20, 50, 100, 200, 300, 500, 700, 1000, 1500, 2000, 2500, 3000],
+      "volts": [1.099, 1.124, 1.203, 1.417, 2.044, 2.651, 4.109, 5.595, 7.804, 11.429, 15.145, 18.836, 22.489],
+      "end": "complete"
+    },
+    {
+      "supply_v": 23.91,
+      "current_a": 0.5,
+      "speed_step_s": [10, 20, 50, 100, 200, 300, 500, 700, 1000, 1500, 2000, 2500],
+      "volts": [1.441, 1.455, 1.536, 1.752, 2.401, 3.195, 4.848, 6.663, 9.29, 13.649, 18.125, 22.548],
+      "end": "voltage limit below 3000 step/s"
+    },
+    {
+      "supply_v": 23.91,
+      "current_a": 0.7,
+      "speed_step_s": [10, 20, 50, 100, 200, 300, 500, 700, 1000, 1500, 2000],
+      "volts": [1.868, 1.888, 1.985, 2.221, 2.968, 3.895, 5.93, 8.098, 11.262, 16.561, 21.945],
+      "end": "complete"
+    }
+  ],
+  "supplies": [
+    {
+      "nominal_v": 12,
+      "measured_v": 11.95,
+      "loop_resistance_ohm": 2.171,
+      "dead_zone_v": 0.183,
+      "dead_zone_kval": 3.93,
+      "ke_v_per_hz": 0.01717,
+      "inductance_h": 0.006291,
+      "model_max_error_percent": 4.4,
+      "registers": [
+        {
+          "current_a": 0.35,
+          "kval_run": 19,
+          "int_speed": 2517,
+          "st_slp": 22,
+          "fn_slp_acc": 40,
+          "fn_slp_dec": 40,
+          "verified": {
+            "speed_step_s": [10, 20, 50, 100, 200, 300, 500, 700, 1000, 1500],
+            "current_percent": [92.6, 95.4, 102.7, 105.9, 100.9, 109.3, 103.4, 107.8, 106.5, 108.2],
+            "max_deviation_percent": 9.3
+          }
+        },
+        {
+          "current_a": 0.5,
+          "kval_run": 26,
+          "int_speed": 2349,
+          "st_slp": 21,
+          "fn_slp_acc": 47,
+          "fn_slp_dec": 47,
+          "verified": {
+            "speed_step_s": [10, 20, 50, 100, 200, 300, 500, 700, 1000],
+            "current_percent": [94.3, 97.2, 101.8, 96.5, 100.7, 106.6, 107.9, 105.3, 104.2],
+            "max_deviation_percent": 7.9
+          }
+        },
+        {
+          "current_a": 0.7,
+          "kval_run": 35,
+          "int_speed": 2517,
+          "st_slp": 26,
+          "fn_slp_acc": 56,
+          "fn_slp_dec": 56,
+          "verified": {
+            "speed_step_s": [10, 20, 50, 100, 200, 300, 500, 700, 1000],
+            "current_percent": [97.6, 99.9, 102.5, 100.9, 102.3, 107.6, 107.5, 104.7, 104.1],
+            "max_deviation_percent": 7.6
+          }
+        }
+      ]
+    },
+    {
+      "nominal_v": 24,
+      "measured_v": 23.91,
+      "loop_resistance_ohm": 2.15,
+      "dead_zone_v": 0.336,
+      "dead_zone_kval": 3.6,
+      "ke_v_per_hz": 0.01728,
+      "inductance_h": 0.006244,
+      "model_max_error_percent": 7.3,
+      "registers": [
+        {
+          "current_a": 0.35,
+          "kval_run": 11,
+          "int_speed": 2852,
+          "st_slp": 12,
+          "fn_slp_acc": 20,
+          "fn_slp_dec": 20,
+          "verified": {
+            "speed_step_s": [10, 20, 50, 100, 200, 300, 500, 700, 1000, 1500, 2000, 2500, 3000],
+            "current_percent": [89.2, 86.6, 102.1, 98.4, 96.4, 108.1, 109.9, 108.0, 108.8, 110.2, 108.5, 108.6, 108.3],
+            "max_deviation_percent": 13.4
+          }
+        },
+        {
+          "current_a": 0.5,
+          "kval_run": 15,
+          "int_speed": 2685,
+          "st_slp": 10,
+          "fn_slp_acc": 24,
+          "fn_slp_dec": 24,
+          "verified": {
+            "speed_step_s": [10, 20, 50, 100, 200, 300, 500, 700, 1000, 1500, 2000, 2500],
+            "current_percent": [96.0, 95.0, 105.1, 101.7, 95.4, 105.5, 102.9, 106.9, 108.2, 108.5, 107.4, 107.2],
+            "max_deviation_percent": 8.5
+          }
+        },
+        {
+          "current_a": 0.7,
+          "kval_run": 20,
+          "int_speed": 2517,
+          "st_slp": 9,
+          "fn_slp_acc": 29,
+          "fn_slp_dec": 29,
+          "verified": {
+            "speed_step_s": [10, 20, 50, 100, 200, 300, 500, 700, 1000, 1500, 2000],
+            "current_percent": [99.7, 98.7, 98.7, 94.7, 96.5, 105.1, 109.9, 106.6, 107.9, 107.5, 107.2],
+            "max_deviation_percent": 9.9
+          }
+        }
+      ]
+    }
+  ],
+  "notes": [
+    "The INA240 module was faulty: it read wrong for 20-40 % of each period at high KVAL. The current was taken from the rest of the period. Swapping its two wires changed the amplitude by about 3 %.",
+    "The absolute current should be checked again with a good sensor.",
+    "Current while accelerating and decelerating was not measured."
+  ]
+}

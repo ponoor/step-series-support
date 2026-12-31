@@ -3,7 +3,7 @@
 
 // ── Versions ─────────────────────────────────────────────────────────────────
 // The tool has its own version, separate from the firmware (see README, Changelog).
-const TOOL_VERSION = '2.3.0';
+const TOOL_VERSION = '2.4.0';
 const MIN_FIRMWARE = '2.1.0';      // oldest firmware with the USB serial protocol the tool uses
 const TESTED_FIRMWARE = '2.4.0';   // firmware the tool was checked against
 
@@ -83,7 +83,7 @@ window.addEventListener('resize', closeTip);
 // The hash of the URL chooses the tab: #config, #testrun, #commands, and #commands/run for one command
 // (#commands/combine/run is /combine/run). An empty or unknown hash is Config. The connection, the
 // toolbar and the status line belong to all tabs; changing the tab does not touch the connection.
-const TABS = ['config', 'testrun', 'commands'];
+const TABS = ['config', 'testrun', 'commands', 'bemf'];
 function parseRoute(hash) {
   const [name, ...rest] = String(hash).replace(/^#/, '').split('/');
   const path = rest.filter(Boolean).join('/');
@@ -104,6 +104,7 @@ function showRoute() {
     if (name === route.tab) link.setAttribute('aria-current', 'page'); else link.removeAttribute('aria-current');
   }
   if (route.tab === 'commands') showCommand(route.address);
+  if (route.tab === 'bemf') renderBemf();
 }
 
 // The state of the test run on this connection, for the tabs that need it. When the gate is not open,
@@ -164,6 +165,7 @@ for (const [id, open] of [['btn-expand-all', true], ['btn-collapse-all', false]]
   renderStopBar();
   onGateChange(() => { renderStopBar(); renderTestrun(); renderCommands(); });
   configFields.onChange(updateValues);
+  configFields.onChange(() => { if (bemf.built && !byId('pane-bemf').hidden) renderBemf(); });
   Monitor.onChange(() => { renderRunning(); updateTestrun(); updateCommands(); });
   window.addEventListener('hashchange', showRoute);
   showRoute();

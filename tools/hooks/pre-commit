@@ -28,6 +28,10 @@ if ! "$py" tools/gen_commands.py --check >/dev/null; then
     echo "pre-commit: step-config/src/commands.json is out of date (spec/osc-commands.yaml changed). Run: python tools/gen_commands.py && python step-config/build.py" >&2
     exit 1
 fi
+if ! "$py" tools/gen_motors.py --check >/dev/null; then
+    echo "pre-commit: step-config/src/motors.json is out of date (configGenerator/motor_data or motor_list.json changed). Run: python tools/gen_motors.py && python step-config/build.py" >&2
+    exit 1
+fi
 if ! "$py" step-config/build.py --check >/dev/null; then
     echo "pre-commit: step-config/index.html is not what step-config/src/ gives. Edit src/, not index.html, then run: python step-config/build.py" >&2
     exit 1

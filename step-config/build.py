@@ -17,7 +17,7 @@ import sys
 HERE = pathlib.Path(__file__).resolve().parent
 SRC = HERE / 'src'
 OUT = HERE / 'index.html'
-CSS = ['css/ponoor-carbon.subset.css', 'css/base.css', 'css/tabs.css', 'css/testrun.css', 'css/values.css', 'css/commands.css']     # the first is made by tools/gen_carbon_css.sh
+CSS = ['css/ponoor-carbon.subset.css', 'css/base.css', 'css/tabs.css', 'css/testrun.css', 'css/values.css', 'css/commands.css', 'css/bemf.css']     # the first is made by tools/gen_carbon_css.sh
 # A file may use the functions of any other file, but while the page loads only what is above it.
 JS = [
     'js/i18n.js',
@@ -31,6 +31,8 @@ JS = [
     'js/tab-config.js',
     'js/stop-bar.js',
     'js/profile-curve.js',
+    'js/bemf-calc.js',
+    'js/tab-bemf.js',
     'js/tab-testrun.js',
     'js/run-values.js',
     'js/curve-view.js',
@@ -40,6 +42,7 @@ JS = [
     'js/app.js',
 ]
 COMMANDS = 'commands.json'      # made by tools/gen_commands.py
+MOTORS = 'motors.json'          # made by tools/gen_motors.py
 MODULE = re.compile(r'\s*(import\b\s*[\w*{\'"(]|export\b\s*[\w*{])')
 
 
@@ -72,6 +75,8 @@ def build():
         raise SystemExit('css: contains </style')
     commands = json.dumps(json.loads(read(COMMANDS)), ensure_ascii=False, separators=(',', ':'))
     js = "'use strict';\n\n// ===== commands.json =====\nconst OSC_COMMANDS = " + commands.replace('<', '\\u003c') + ';\n'
+    motors = json.dumps(json.loads(read(MOTORS)), ensure_ascii=False, separators=(',', ':'))
+    js += '\n// ===== motors.json =====\nconst BEMF_MOTORS = ' + motors.replace('<', '\\u003c') + ';\n'
     for p in JS:
         text = read(p)
         check_js(p, text)
