@@ -28,6 +28,21 @@ KE_OK = (0.7, 1.6)                      # list Ke / the estimate from the holdin
 UNIT_TO_NM = {'nm': 1.0, 'n.cm': 0.01, 'kgf.cm': 0.0980665, 'ncm': 0.01}
 
 
+# Full steps per revolution of the motors of the list, where a document says it. Everything else is assumed to be 200
+# (1.8 degrees) until it is checked. status: verified (the document names this model), series (names its series or
+# type, not this model), assumed.
+STEPS = {
+    'PKP213D05': (200, 'verified', 'Oriental Motor PKP series catalog 2018-2019: "D" models are the Standard Type, 200 steps/rev (1.8 deg); the 400-step High-resolution Type is "MD"'),
+    'PKP223D15': (200, 'verified', 'same catalog, Standard Type'),
+    'PKP243D23': (200, 'verified', 'same catalog, Standard Type'),
+    'PKP246D23': (200, 'verified', 'same catalog, Standard Type'),
+    'SM-42BYG011-25': (200, 'verified', 'Mercury Motor drawing SM-42BYG011-25-090327: STEP ANGLE 1.8 deg'),
+    '17HS2408S': (200, 'series', 'third-party listings of the 17HS2408 (MotionKing catalog, retailers): 1.8 deg; no sheet of the maker of this model'),
+    '17HS4023': (200, 'series', 'third-party datasheet page (Datasheetcafe, Usongshine): 1.8 deg, 200 steps/rev; its current and resistance disagree with the list'),
+    'TS3692N65': (200, 'series', 'Tamagawa Seiki stepping motor catalog: the TS3692 models listed (N1, N2, N41, N42, ...) are 1.8 deg; TS3692N65 itself is not in the table'),
+}
+
+
 def torque_nm(text):
     m = re.fullmatch(r'\s*([\d.]+)\s*([A-Za-z.]+)\s*', text or '')
     if not m or m.group(2).lower() not in UNIT_TO_NM:
@@ -40,7 +55,8 @@ def ke_estimate(torque, amps, steps):
     return torque / (math.sqrt(2) * amps) * 2 * math.pi / (steps / 4)
 
 
-def estimated(m, steps):
+def estimated(m):
+    steps, steps_status, steps_source = STEPS.get(m['MPN'], (200, 'assumed', 'assumed 1.8 degrees, not checked'))
     amps, ke_list = m['PhaseCurrent'], m['Ke']
     torque = torque_nm(m.get('HoldingTorque'))
     est = ke_estimate(torque, amps, steps) if torque else None
@@ -52,7 +68,7 @@ def estimated(m, steps):
         'data_status': 'estimated',
         'motor': {
             'mpn': m['MPN'], 'manufacturer': m['Manufacture'], 'size': m['Size'],
-            'full_steps_per_rev': steps, 'steps_source': 'assumed 1.8 degrees, not checked',
+            'full_steps_per_rev': steps, 'steps_status': steps_status, 'steps_source': steps_source,
             'rated_current_a': amps, 'rated_current_source': 'motor_list.json',
             'holding_torque_nm': round(torque, 4) if torque else None,
         },
@@ -77,6 +93,8 @@ def measured(path):
     d = {k: d[k] for k in keep if k in d}
     d['conditions'] = {k: d['conditions'][k] for k in ('board', 'driver', 'firmware', 'microsteps')}
     d['model']['ke_flag'] = 'measured'
+    d['motor']['steps_status'] = 'measured'
+    d['motor']['steps_source'] = 'turned one revolution with the encoder: 400 steps'
     d['model'].setdefault('data_status', None)
     del d['model']['data_status']
     return d
@@ -93,7 +111,7 @@ def build():
                     d['motor']['aliases'].append(m['MPN'])
                     d['model']['ke_list_v_per_hz'] = m['Ke']
             continue
-        motors.append(estimated(m, 200))
+        motors.append(estimated(m))
     return json.dumps({'motors': motors}, ensure_ascii=False, separators=(',', ':')) + '\n'
 
 

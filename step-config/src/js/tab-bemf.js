@@ -139,9 +139,12 @@ function bemfShowMotor(d) {
   const rwin = m.winding_resistance ? (m.winding_resistance.cold_ohm) : '';
   let text = `Rated ${mo.rated_current_a} A · ${mo.full_steps_per_rev} steps/rev · winding ${rwin || (m.loop_resistance_ohm - BEMF_DRIVER_OHM).toFixed(2)} Ω · L ${(m.inductance_h * 1e3).toFixed(2)} mH · Ke ${m.ke_v_per_hz} V/Hz`;
   if (m.ke_flag === 'suspect') {
-    text += ` — the Ke of the list (${m.ke_list_v_per_hz}) is ${m.ke_ratio_list_to_estimate} times what the holding torque gives; the estimate from the torque is used. Steps per revolution of this motor were assumed to be 200.`;
+    text += ` — the Ke of the list (${m.ke_list_v_per_hz}) is ${m.ke_ratio_list_to_estimate} times what the holding torque gives; the estimate from the torque is used.`;
   }
+  const how = { verified: 'checked in the maker\'s document', series: 'from the catalog of its series', measured: 'measured', assumed: 'assumed, not checked' }[mo.steps_status];
+  if (how) text += ` · steps/rev: ${how}`;
   byId('bemf-motor-info').textContent = text;
+  byId('bemf-motor-info').title = mo.steps_source || '';
   byId('bemf-rated-note').textContent = `Peak of the sine of the phase current, at most the rated ${mo.rated_current_a} A (as listed; the list does not say peak or RMS).`;
 }
 
