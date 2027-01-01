@@ -179,3 +179,15 @@ function bemfHoldKval(data, supply, amps) {
   const v = bemfUserR(data) * amps + bemfDead(data, supply);
   return Math.min(255, Math.max(0, bemfRoundEven(v / supply * 256)));
 }
+
+// Voltage and current over a speed grid for given registers ({kval, int_speed, st_slp, fn}), also edited ones.
+// needed: the voltage that keeps the target current; out: the output voltage of the registers (limited to the supply);
+// percent: the current they give, in percent of the target current. (No counterpart in registers.py: a view of it.)
+function bemfCurvesFor(data, supply, amps, regs, speed) {
+  const needed = bemfNeededVolts(data, supply, amps, speed, false);
+  const out = bemfOutputVolts(speed, supply, regs.kval, regs.int_speed, regs.st_slp, regs.fn);
+  const m = data.model;
+  const ampsOf = u => bemfCurrent(speed, u, bemfUserR(data), bemfDead(data, supply), m.ke_v_per_hz, m.inductance_h);
+  const got = ampsOf(out), want = ampsOf(needed);
+  return { speed, needed, out, percent: got.map((c, k) => want[k] > 0 ? 100 * c / want[k] : 0) };
+}

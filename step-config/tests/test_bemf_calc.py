@@ -61,3 +61,10 @@ def test_a_motor_that_was_not_measured_is_an_estimate(js):
 def test_the_hold_kval_has_the_dead_zone(js):
     half = js("[bemfHoldKval(BEMF_MOTORS.motors[0], 24, 0.25), bemfHoldKval(BEMF_MOTORS.motors[0], 24, 0.5)]")
     assert half[1] < 2 * half[0] and half[0] > 0
+
+
+def test_the_curves_of_the_registers_are_those_of_the_fit(js):
+    got = js("""() => { const d = BEMF_MOTORS.motors[0], r = bemfRegisters(d, 24, 0.5, 'L6470');
+      const c = bemfCurvesFor(d, 24, 0.5, { kval: r.kval_run, int_speed: r.int_speed, st_slp: r.st_slp, fn: r.fn_slp_acc }, r.speeds);
+      return { a: r.percent, b: c.percent }; }""")
+    assert got['a'] == pytest.approx(got['b'], abs=1e-9)

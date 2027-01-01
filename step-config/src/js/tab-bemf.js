@@ -13,7 +13,7 @@ const BEMF_BASIS_TAG = { measured: 'cds--tag--green', interpolated: 'cds--tag--b
 const BEMF_AXIS_SETTINGS = [['KVAL_RUN', 'kval_run'], ['KVAL_ACC', 'kval_run'], ['KVAL_DEC', 'kval_run'], ['INT_SPEED', 'int_speed'],
   ['ST_SLP', 'st_slp'], ['FN_SLP_ACC', 'fn_slp_acc'], ['FN_SLP_DEC', 'fn_slp_dec']];
 
-const bemf = { built: false, motor: '', runA: null, holdA: null, holdTouched: false, supply: 24, driver: 'L6470', driverTouched: false, axes: new Set([1]), manual: { r: 1.7, l: 4, ke: 0.015, rated: 1.0, steps: 200 }, result: null };
+const bemf = { built: false, motor: '', runA: null, holdA: null, holdTouched: false, supply: 24, driver: 'L6470', driverTouched: false, axes: new Set([1]), manual: { r: 1.7, l: 4, ke: 0.015, rated: 1.0, steps: 200 }, result: null, edit: null, effective: null, xmax: 1000 };
 
 const bemfNumber = (id, label, attrs = {}) => el('label', { class: 'bemf-field', for: id }, el('span', {}, label),
   el('input', { id, type: 'number', class: 'cds--text-input cds--text-input--sm', step: 'any', ...attrs }));
@@ -55,24 +55,38 @@ function buildBemf() {
     el('p', { id: 'bemf-rated-note', class: 'run-note' }),
     el('div', { id: 'bemf-error', class: 'bemf-error', role: 'alert', hidden: true }),
     el('div', { id: 'bemf-result', hidden: true },
-      el('table', { id: 'bemf-table', class: 'bemf-table mono' }),
+      el('div', { id: 'bemf-regs', class: 'bemf-regs' }),
+      el('div', { class: 'bemf-row' }, el('span', { id: 'bemf-edited', class: 'cds--tag cds--tag--sm cds--layout--size-sm', hidden: true }, 'Edited: not the calculated values'),
+        el('button', { type: 'button', id: 'bemf-reset', class: 'cds--btn cds--btn--ghost cds--btn--sm cds--layout--size-sm', hidden: true }, 'Back to the calculated values')),
       el('p', { id: 'bemf-summary' }),
       el('p', { id: 'bemf-basis' }),
       el('ul', { id: 'bemf-notes', class: 'run-note' }),
+      el('label', { class: 'bemf-field', for: 'bemf-xmax' }, el('span', {}, 'Speed range of the graphs'),
+        el('select', { id: 'bemf-xmax', class: 'cds--select-input cds--select-input--sm' },
+          ...[[500, '0–500 step/s'], [1000, '0–1000 step/s'], [3000, '0–3000 step/s']].map(([v, t]) => el('option', { value: v }, t)))),
+      el('h3', { class: 'bemf-h' }, 'What the registers do: output voltage over speed'),
+      el('p', { id: 'bemf-volt-note', class: 'run-note' }),
+      el('div', { id: 'bemf-volt-box', class: 'curve' }),
+      el('h3', { class: 'bemf-h' }, 'What it gives: phase current over speed'),
+      el('p', { class: 'run-note' }, 'Calculated with the model of the motor. 100 % is the target current. Change a register above and both graphs follow.'),
       el('div', { id: 'bemf-plot-box', class: 'curve' }),
       el('div', { class: 'bemf-row' },
         el('div', { id: 'bemf-axes', class: 'bemf-axes' }),
         el('button', { type: 'button', id: 'bemf-apply', class: 'cds--btn cds--btn--primary cds--btn--sm cds--layout--size-sm' }, '→ Config'),
         el('button', { type: 'button', id: 'bemf-copy', class: 'cds--btn cds--btn--tertiary cds--btn--sm cds--layout--size-sm' }, 'Copy values')),
       el('p', { id: 'bemf-apply-note', class: 'run-note', role: 'status' })));
-  select.addEventListener('change', () => { bemf.motor = select.value; bemf.holdTouched = false; bemfDefaultCurrents(); bemfUpdate(true); });
-  byId('bemf-driver').addEventListener('change', e => { bemf.driver = e.target.value; bemf.driverTouched = true; bemfUpdate(); });
-  byId('bemf-supply').addEventListener('input', e => { bemf.supply = e.target.valueAsNumber; bemfUpdate(); });
-  byId('bemf-run').addEventListener('input', e => { bemf.runA = e.target.valueAsNumber; bemfUpdate(); });
+  select.addEventListener('change', () => { bemf.motor = select.value; bemf.holdTouched = false; bemf.edit = null; bemfDefaultCurrents(); bemfUpdate(true); });
+  byId('bemf-driver').addEventListener('change', e => { bemf.driver = e.target.value; bemf.driverTouched = true; bemf.edit = null; bemfUpdate(); });
+  byId('bemf-supply').addEventListener('input', e => { bemf.supply = e.target.valueAsNumber; bemf.edit = null; bemfUpdate(); });
+  byId('bemf-run').addEventListener('input', e => { bemf.runA = e.target.valueAsNumber; bemf.edit = null; bemfUpdate(); });
   byId('bemf-hold').addEventListener('input', e => { bemf.holdA = e.target.valueAsNumber; bemf.holdTouched = true; bemfUpdate(); });
   for (const [id, key] of [['r', 'r'], ['l', 'l'], ['ke', 'ke'], ['rated', 'rated'], ['steps', 'steps']]) {
-    byId('bemf-' + id).addEventListener('input', e => { bemf.manual[key] = e.target.valueAsNumber; if (key === 'rated') bemfDefaultCurrents(); bemfUpdate(); });
+    byId('bemf-' + id).addEventListener('input', e => { bemf.manual[key] = e.target.valueAsNumber; if (key === 'rated') bemfDefaultCurrents(); bemf.edit = null; bemfUpdate(); });
   }
+  bemfBuildRegs();
+  byId('bemf-xmax').value = bemf.xmax;
+  byId('bemf-xmax').addEventListener('change', e => { bemf.xmax = +e.target.value; bemfUpdate(); });
+  byId('bemf-reset').addEventListener('click', () => { bemf.edit = null; bemfUpdate(); });
   byId('bemf-apply').addEventListener('click', bemfApply);
   byId('bemf-copy').addEventListener('click', bemfCopy);
   byId('bemf-axes').addEventListener('change', e => {
@@ -93,7 +107,7 @@ function bemfDefaultCurrents() {
   if (!bemf.holdTouched) bemf.holdA = Math.round(bemf.runA * 50) / 100;
 }
 
-function bemfUpdate(redrawInputs) {
+function bemfUpdate(redrawInputs, editedKey) {
   const d = bemfMotorData();
   if (!bemf.driverTouched && typeof loadedCfg !== 'undefined' && loadedCfg) bemf.driver = isL6470() ? 'L6470' : 'powerSTEP01';
   if (redrawInputs || !bemf.holdTouched) {
@@ -108,18 +122,18 @@ function bemfUpdate(redrawInputs) {
   bemfShowMotor(d);
 
   const r = bemfRegisters(d, bemf.supply, bemf.runA, bemf.driver);
-  bemf.result = r.error ? null : r;
+  bemf.result = null;
   byId('bemf-error').hidden = !r.error;
   byId('bemf-error').textContent = r.error || '';
   byId('bemf-result').hidden = !!r.error;
   if (r.error) return;
   const hold = bemf.holdA > 0 ? bemfHoldKval(d, bemf.supply, bemf.holdA) : 0;
   r.kval_hold = hold;
-  byId('bemf-table').replaceChildren(
-    el('tr', {}, ...['KVAL_RUN', 'KVAL_ACC', 'KVAL_DEC', 'KVAL_HOLD', 'INT_SPEED', 'ST_SLP', 'FN_SLP_ACC', 'FN_SLP_DEC'].map(k => el('th', {}, k))),
-    el('tr', {}, ...[r.kval_run, r.kval_run, r.kval_run, hold, r.int_speed, r.st_slp, r.fn_slp_acc, r.fn_slp_dec].map(v => el('td', {}, String(v)))));
-  const limit = r.limit_step_s === null ? 'The full current holds up to 3000 step/s and above.' : `The supply keeps the full current up to ${r.limit_step_s} step/s.`;
-  byId('bemf-summary').textContent = `${limit} Calculated current: ${r.predicted_percent[0].toFixed(0)}–${r.predicted_percent[1].toFixed(0)} % of ${bemf.runA} A.`;
+  bemf.result = { ...r };                 // as calculated; r goes on as what is shown and applied
+  const e = bemf.edit;
+  if (e) Object.assign(r, { kval_run: e.kval, int_speed: e.int_speed, st_slp: e.st_slp, fn_slp_acc: e.fn, fn_slp_dec: e.fn });
+  bemf.effective = r;
+  bemfShowRegs(r);
   byId('bemf-basis').replaceChildren(el('span', { class: `cds--tag cds--tag--sm cds--layout--size-sm ${BEMF_BASIS_TAG[r.basis]}` }, r.basis), ' ' + BEMF_BASIS_TEXT[r.basis]);
   const notes = [...r.reasons];
   if (r.data_status === 'provisional') notes.push('The measurement of this motor is provisional: its current sensor was faulty and is being replaced.');
@@ -127,7 +141,7 @@ function bemfUpdate(redrawInputs) {
   notes.push('KVAL_ACC and KVAL_DEC are the same as KVAL_RUN, FN_SLP_ACC and FN_SLP_DEC are the same value: the current during acceleration was not measured.');
   if (bemf.driver === 'powerSTEP01') notes.push('powerSTEP01 was not measured. In current mode (TVAL) the BEMF compensation is not used.');
   byId('bemf-notes').replaceChildren(...notes.map(n => el('li', {}, n)));
-  bemfPlot(r);
+  bemfPlots(d, r);
   bemfShowApply();
 }
 
@@ -148,29 +162,130 @@ function bemfShowMotor(d) {
   byId('bemf-rated-note').textContent = `Peak of the sine of the phase current, at most the rated ${mo.rated_current_a} A (as listed; the list does not say peak or RMS).`;
 }
 
-function bemfPlot(r) {
-  const w = 640, h = 240, left = 66, top = 12, right = 12, bottom = 44, lo = 60, hi = 140, xmax = r.speeds[r.speeds.length - 1];
-  const X = x => left + (w - left - right) * x / xmax, Y = p => top + (h - top - bottom) * (1 - (Math.min(hi, Math.max(lo, p)) - lo) / (hi - lo));
-  const ns = 'http://www.w3.org/2000/svg', n = (tag, a, text) => { const e = document.createElementNS(ns, tag); for (const k in a) e.setAttribute(k, a[k]); if (text != null) e.textContent = text; return e; };
-  const grey = { 'font-size': 12, fill: 'var(--cds-text-secondary)' };
-  const svg = n('svg', { viewBox: `0 0 ${w} ${h}`, class: 'curve-svg bemf-plot', role: 'img', 'aria-label': 'Calculated current over speed, in percent of the target' });
+// ── The registers: typed values, and what each of them does ─────────────────────
+const BEMF_REGS = [
+  { key: 'kval', name: 'KVAL_RUN', from: 'kval_run', max: 255 },
+  { key: 'int_speed', name: 'INT_SPEED', from: 'int_speed', max: 16383 },
+  { key: 'st_slp', name: 'ST_SLP', from: 'st_slp', max: 255 },
+  { key: 'fn', name: 'FN_SLP_ACC / DEC', from: 'fn_slp_acc', max: 255 },
+];
+
+function bemfBuildRegs() {
+  byId('bemf-regs').append(...BEMF_REGS.map(f => el('div', { class: 'bemf-reg' },
+    el('label', { for: 'bemf-reg-' + f.key, class: 'mono' }, f.name),
+    el('input', { id: 'bemf-reg-' + f.key, type: 'number', min: 0, max: f.max, step: 1, class: 'cds--text-input cds--text-input--sm' }),
+    el('span', { id: 'bemf-reg-' + f.key + '-what', class: 'run-note' }))),
+    el('div', { class: 'bemf-reg' }, el('label', { class: 'mono' }, 'KVAL_HOLD'), el('span', { id: 'bemf-hold-val', class: 'bemf-fixed mono' }),
+      el('span', { class: 'run-note' }, 'Motor standing: the voltage for the hold current. Not part of the graphs.')));
+  byId('bemf-regs').addEventListener('input', e => {
+    const f = BEMF_REGS.find(x => 'bemf-reg-' + x.key === e.target.id);
+    if (!f || !bemf.result) return;
+    const v = e.target.valueAsNumber;
+    if (!Number.isFinite(v)) return;
+    const r = bemf.result;
+    bemf.edit = bemf.edit || { kval: r.kval_run, int_speed: r.int_speed, st_slp: r.st_slp, fn: r.fn_slp_acc };
+    bemf.edit[f.key] = Math.min(f.max, Math.max(0, Math.round(v)));
+    bemfUpdate(false, f.key);
+  });
+}
+
+function bemfShowRegs(r) {
+  const S = bemf.supply, vtxt = x => x.toFixed(2);
+  const what = {
+    kval: `Voltage at speed 0: ${r.kval_run} / 256 × ${S} V = ${vtxt(r.kval_run / 256 * S)} V (where the line starts).`,
+    int_speed: `Speed where the slope changes: ${r.int_speed} × 0.0596 = ${(r.int_speed * 0.0596).toFixed(0)} step/s.`,
+    st_slp: `Slope below that speed: ${vtxt(r.st_slp / 65536 * S * 1000)} V per 1000 step/s.`,
+    fn: `Slope above that speed: ${vtxt(r.fn_slp_acc / 65536 * S * 1000)} V per 1000 step/s (acceleration and deceleration).`,
+  };
+  for (const f of BEMF_REGS) {
+    const input = byId('bemf-reg-' + f.key);
+    if (document.activeElement !== input) input.value = r[f.from];
+    byId('bemf-reg-' + f.key + '-what').textContent = what[f.key];
+  }
+  byId('bemf-hold-val').textContent = String(r.kval_hold);
+  byId('bemf-edited').hidden = byId('bemf-reset').hidden = !bemf.edit;
+}
+
+// ── The graphs ──────────────────────────────────────────────────────────────
+const BEMF_LINE = 'var(--ponoor-brown, var(--cds-button-primary))';
+const bemfNs = 'http://www.w3.org/2000/svg';
+const bemfNode = (tag, a, text) => { const e = document.createElementNS(bemfNs, tag); for (const k in a) e.setAttribute(k, a[k]); if (text != null) e.textContent = text; return e; };
+const bemfGrey = { 'font-size': 12, fill: 'var(--cds-text-secondary)' };
+const bemfNice = raw => [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000].find(s => s >= raw) || 1000;
+
+// Frame with both axes. Returns { svg, X, Y }.
+function bemfAxes({ label, xmax, ymin, ymax, ystep, yfmt, xlabel, ylabel }) {
+  const w = 640, h = 260, left = 66, top = 14, right = 14, bottom = 44;
+  const X = x => left + (w - left - right) * x / xmax, Y = y => top + (h - top - bottom) * (1 - (Math.min(ymax, Math.max(ymin, y)) - ymin) / (ymax - ymin));
+  const svg = bemfNode('svg', { viewBox: `0 0 ${w} ${h}`, class: 'curve-svg bemf-plot', role: 'img', 'aria-label': label });
   const step = xmax <= 600 ? 100 : xmax <= 1200 ? 200 : xmax <= 2400 ? 500 : 1000;
-  for (let x = 0; x <= xmax; x += step) {                      // x axis: speed
-    svg.append(n('line', { x1: X(x), x2: X(x), y1: top, y2: h - bottom, stroke: 'var(--cds-border-subtle)' }),
-      n('line', { x1: X(x), x2: X(x), y1: h - bottom, y2: h - bottom + 5, stroke: 'var(--cds-border-strong)' }),
-      n('text', { ...grey, x: X(x), y: h - bottom + 19, 'text-anchor': 'middle' }, String(x)));
+  for (let x = 0; x <= xmax; x += step) {
+    svg.append(bemfNode('line', { x1: X(x), x2: X(x), y1: top, y2: h - bottom, stroke: 'var(--cds-border-subtle)' }),
+      bemfNode('line', { x1: X(x), x2: X(x), y1: h - bottom, y2: h - bottom + 5, stroke: 'var(--cds-border-strong)' }),
+      bemfNode('text', { ...bemfGrey, x: X(x), y: h - bottom + 19, 'text-anchor': 'middle' }, String(x)));
   }
-  for (const p of [60, 80, 100, 120, 140]) {                   // y axis: current in percent of the target
-    svg.append(n('line', { x1: left, x2: w - right, y1: Y(p), y2: Y(p), stroke: p === 100 ? 'var(--cds-border-strong)' : 'var(--cds-border-subtle)', 'stroke-dasharray': p === 100 ? '' : '3 3' }),
-      n('text', { ...grey, x: left - 6, y: Y(p) + 4, 'text-anchor': 'end' }, p + ' %'));
+  for (let y = ymin; y <= ymax + 1e-9; y += ystep) {
+    const base = Math.abs(y - (ymin === 60 ? 100 : ymin)) < 1e-9;
+    svg.append(bemfNode('line', { x1: left, x2: w - right, y1: Y(y), y2: Y(y), stroke: base ? 'var(--cds-border-strong)' : 'var(--cds-border-subtle)', 'stroke-dasharray': base ? '' : '3 3' }),
+      bemfNode('text', { ...bemfGrey, x: left - 6, y: Y(y) + 4, 'text-anchor': 'end' }, yfmt(y)));
   }
-  svg.append(n('line', { x1: left, x2: w - right, y1: h - bottom, y2: h - bottom, stroke: 'var(--cds-border-strong)' }),
-    n('line', { x1: left, x2: left, y1: top, y2: h - bottom, stroke: 'var(--cds-border-strong)' }),
-    n('polyline', { fill: 'none', stroke: 'var(--ponoor-brown, var(--cds-button-primary))', 'stroke-width': 2, points: r.speeds.map((s, k) => `${X(s)},${Y(r.percent[k])}`).join(' ') }),
-    ...r.speeds.map((s, k) => n('circle', { cx: X(s), cy: Y(r.percent[k]), r: 2.5, fill: 'var(--ponoor-brown, var(--cds-button-primary))' })),
-    n('text', { ...grey, x: (left + w - right) / 2, y: h - 6, 'text-anchor': 'middle' }, 'Speed [step/s]'),
-    n('text', { ...grey, x: 12, y: (top + h - bottom) / 2, 'text-anchor': 'middle', transform: `rotate(-90 12 ${(top + h - bottom) / 2})` }, 'Current [% of target]'));
-  byId('bemf-plot-box').replaceChildren(svg);
+  svg.append(bemfNode('line', { x1: left, x2: w - right, y1: h - bottom, y2: h - bottom, stroke: 'var(--cds-border-strong)' }),
+    bemfNode('line', { x1: left, x2: left, y1: top, y2: h - bottom, stroke: 'var(--cds-border-strong)' }),
+    bemfNode('text', { ...bemfGrey, x: (left + w - right) / 2, y: h - 6, 'text-anchor': 'middle' }, xlabel),
+    bemfNode('text', { ...bemfGrey, x: 12, y: (top + h - bottom) / 2, 'text-anchor': 'middle', transform: `rotate(-90 12 ${(top + h - bottom) / 2})` }, ylabel));
+  return { svg, X, Y, w, h, left, right, top, bottom };
+}
+
+function bemfPlots(d, r) {
+  const S = bemf.supply, xmax = bemf.xmax, grid = [];
+  for (let s = 0; s <= xmax; s += xmax / 150) grid.push(s);
+  const regs = { kval: r.kval_run, int_speed: r.int_speed, st_slp: r.st_slp, fn: r.fn_slp_acc };
+  const c = bemfCurvesFor(d, S, bemf.runA, regs, grid);
+  const corner = r.int_speed * 0.0596;
+
+  // 1. The two-segment line of the data sheet: output voltage over speed, and the voltage the motor needs
+  const top = Math.min(S, Math.max(...c.needed, ...c.out) * 1.1), ystep = bemfNice(top / 4), ytop = Math.ceil(top / ystep) * ystep;
+  const v = bemfAxes({ label: 'Output voltage over speed: KVAL at speed 0, slope ST_SLP up to INT_SPEED, then slope FN_SLP', xmax, ymin: 0, ymax: ytop, ystep, yfmt: y => y + ' V', xlabel: 'Speed [step/s]', ylabel: 'Phase voltage, peak [V]' });
+  const { svg, X, Y } = v;
+  const pts = a => grid.map((s, k) => `${X(s)},${Y(a[k])}`).join(' ');
+  if (S <= ytop) svg.append(bemfNode('line', { x1: v.left, x2: v.w - v.right, y1: Y(S), y2: Y(S), stroke: 'var(--cds-support-error)', 'stroke-dasharray': '6 3' }),
+    bemfNode('text', { ...bemfGrey, x: v.w - v.right - 4, y: Y(S) - 5, 'text-anchor': 'end' }, `Supply ${S} V`));
+  svg.append(bemfNode('polyline', { fill: 'none', stroke: 'var(--cds-text-primary)', 'stroke-width': 1.5, 'stroke-dasharray': '5 3', points: pts(c.needed) }),
+    bemfNode('polyline', { fill: 'none', stroke: BEMF_LINE, 'stroke-width': 2.5, points: pts(c.out) }));
+  if (corner < xmax) {
+    const yc = bemfOutputVolts([corner], S, regs.kval, regs.int_speed, regs.st_slp, regs.fn)[0];
+    svg.append(bemfNode('line', { x1: X(corner), x2: X(corner), y1: v.top, y2: v.h - v.bottom, stroke: BEMF_LINE, 'stroke-dasharray': '2 3' }),
+      bemfNode('circle', { cx: X(corner), cy: Y(yc), r: 4.5, fill: BEMF_LINE }),
+      bemfNode('text', { ...bemfGrey, x: X(corner) + 6, y: v.top + 12 }, `INT_SPEED ${corner.toFixed(0)} step/s`));
+  }
+  const y0 = regs.kval / 256 * S, at = sp => bemfOutputVolts([sp], S, regs.kval, regs.int_speed, regs.st_slp, regs.fn)[0];
+  svg.append(bemfNode('circle', { cx: X(0), cy: Y(y0), r: 4.5, fill: BEMF_LINE }),
+    bemfNode('text', { ...bemfGrey, x: X(0) + 8, y: Y(y0) + 16 }, `KVAL ${regs.kval}`));
+  if (corner < xmax) {
+    const m1 = corner / 2, m2 = corner + (xmax - corner) / 2;
+    svg.append(bemfNode('text', { ...bemfGrey, x: X(m1), y: Y(at(m1)) - 10, 'text-anchor': 'middle' }, 'ST_SLP'),
+      bemfNode('text', { ...bemfGrey, x: X(m2), y: Y(at(m2)) - 10, 'text-anchor': 'middle' }, 'FN_SLP'));
+  } else svg.append(bemfNode('text', { ...bemfGrey, x: X(xmax / 2), y: Y(at(xmax / 2)) - 10, 'text-anchor': 'middle' }, 'ST_SLP (INT_SPEED is beyond this range)'));
+  const lx = v.w - v.right - 230, ly = v.h - v.bottom - 44;
+  svg.append(bemfNode('line', { x1: lx, x2: lx + 26, y1: ly, y2: ly, stroke: BEMF_LINE, 'stroke-width': 2.5 }),
+    bemfNode('text', { ...bemfGrey, x: lx + 32, y: ly + 4 }, 'Registers'),
+    bemfNode('line', { x1: lx, x2: lx + 26, y1: ly + 18, y2: ly + 18, stroke: 'var(--cds-text-primary)', 'stroke-dasharray': '5 3' }),
+    bemfNode('text', { ...bemfGrey, x: lx + 32, y: ly + 22 }, `Needed for ${bemf.runA} A (calculated)`));
+  byId('bemf-volt-box').replaceChildren(svg);
+  byId('bemf-volt-note').textContent = 'The driver adds KVAL + a slope times the speed to the supply fraction it applies: the line starts at KVAL, rises with ST_SLP up to INT_SPEED, then with FN_SLP. The dashed line is what the motor needs for the target current (resistance, inductance and back EMF). Where the two are apart the current is too low or too high. It stops at the supply voltage.';
+
+  // 2. The current that follows
+  const p = bemfAxes({ label: 'Calculated current over speed, in percent of the target', xmax, ymin: 60, ymax: 140, ystep: 20, yfmt: y => y + ' %', xlabel: 'Speed [step/s]', ylabel: 'Current [% of target]' });
+  p.svg.append(bemfNode('polyline', { fill: 'none', stroke: BEMF_LINE, 'stroke-width': 2.5, points: grid.map((s, k) => `${p.X(s)},${p.Y(c.percent[k])}`).join(' ') }));
+  if (r.limit_step_s !== null && r.limit_step_s < xmax) {
+    p.svg.append(bemfNode('line', { x1: p.X(r.limit_step_s), x2: p.X(r.limit_step_s), y1: p.top, y2: p.h - p.bottom, stroke: 'var(--cds-support-error)', 'stroke-dasharray': '6 3' }),
+      bemfNode('text', { ...bemfGrey, x: p.X(r.limit_step_s) - 6, y: p.top + 12, 'text-anchor': 'end' }, 'Supply limit'));
+  }
+  byId('bemf-plot-box').replaceChildren(p.svg);
+  const fine = [], pc = bemfCurvesFor(d, S, bemf.runA, regs, r.speeds).percent;
+  const within = pc;
+  bemf.shownPercent = [Math.min(...within), Math.max(...within)];
+  byId('bemf-summary').textContent = `${r.limit_step_s === null ? 'The full current holds up to 3000 step/s and above.' : `The supply keeps the full current up to ${r.limit_step_s} step/s.`} Calculated current: ${bemf.shownPercent[0].toFixed(0)}–${bemf.shownPercent[1].toFixed(0)} % of ${bemf.runA} A${bemf.edit ? ' with the edited values' : ''}.`;
 }
 
 function bemfShowApply() {
@@ -188,7 +303,7 @@ function bemfShowApply() {
 
 const loadedCfgNow = () => typeof loadedCfg !== 'undefined' && loadedCfg != null;
 function bemfApply() {
-  const r = bemf.result;
+  const r = bemf.effective;
   if (!r) return;
   if (!loadedCfgNow()) {                  // nothing to write into yet: do it when a configuration arrives
     bemf.pending = true;
@@ -212,7 +327,7 @@ function bemfApply() {
 }
 
 function bemfCopy() {
-  const r = bemf.result;
+  const r = bemf.effective;
   if (!r) return;
   const text = `KVAL_RUN ${r.kval_run}\nKVAL_ACC ${r.kval_run}\nKVAL_DEC ${r.kval_run}\nKVAL_HOLD ${r.kval_hold}\nINT_SPEED ${r.int_speed}\nST_SLP ${r.st_slp}\nFN_SLP_ACC ${r.fn_slp_acc}\nFN_SLP_DEC ${r.fn_slp_dec}\n`;
   navigator.clipboard?.writeText(text).then(() => { byId('bemf-apply-note').textContent = 'Copied.'; }, () => { byId('bemf-apply-note').textContent = 'Copying failed.'; });

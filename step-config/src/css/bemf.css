@@ -9,3 +9,10 @@
 .bemf-axes{display:flex;align-items:center;gap:.5rem}
 .bemf-axis{display:inline-flex;align-items:center;gap:.125rem}
 .bemf-axis input{accent-color:var(--cds-button-primary)}
+.bemf-regs{display:flex;flex-wrap:wrap;gap:.75rem 1.5rem;padding:.5rem 0}
+.bemf-reg{display:flex;flex-direction:column;gap:.25rem;width:15rem}
+.bemf-reg label{font-size:.875rem;font-weight:600}
+.bemf-reg .cds--text-input{width:8rem}
+.bemf-fixed{font-size:1rem;min-height:2rem;display:flex;align-items:center}
+.bemf-h{margin:1.5rem 0 .25rem;font-size:1rem;font-weight:600}
+.bemf-plot{max-width:52rem}
