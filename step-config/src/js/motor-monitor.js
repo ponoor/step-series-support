@@ -127,6 +127,7 @@ const REFUSALS = ['BrakeEngaged', 'InServoMode', 'HomeSwActivating', 'LimitSwAct
 // A motor of the session turns, or was told to and there is no status since then. The time of the answer is not enough:
 // one that was asked for before the command can arrive after it, and says that the motor stands.
 function sessionMoves() {
+  if ([...Session.motors.keys()].some(id => Servo.on.has(id))) return true;      // a motor in the servo mode is alive even when it stands
   for (const [id, { at }] of Session.motors) {
     const m = Monitor.motors[id - 1];
     if (!m?.status || m.askedAt < at || m.statusAt < at + 50 || !isStandingStatus(m.raw)) return true;

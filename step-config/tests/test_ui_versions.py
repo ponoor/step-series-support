@@ -12,7 +12,7 @@ NOTICE_NEW = 'This tool was checked with firmware v2.4.0. Some settings of firmw
 @pytest.mark.checklist('13.1')
 def test_version_text_in_the_heading(env400):
     env400.open()
-    assert env400.page.locator('#tool-ver').inner_text() == 'v2.3.0 · checked with firmware v2.4.0'
+    assert env400.page.locator('#tool-ver').inner_text() == 'v2.4.0 · checked with firmware v2.4.0'
     assert env400.page.locator('h1').inner_text().startswith('STEP Series Config Tool')
 
 

@@ -1,0 +1,23 @@
+/* The Servo tab. Colours only from the tokens; the lines of the charts are those of the curve of the Test run tab. */
+.servo-top{display:flex;flex-wrap:wrap;align-items:flex-end;gap:.75rem 1rem;margin:1rem 0}
+.servo-top .cds--tag{margin:0 0 .25rem}
+.servo-checks{margin:.5rem 0 1rem;padding:0;list-style:none}
+.servo-checks li{padding:.25rem .75rem;border-left:3px solid var(--cds-border-subtle);font-size:.875rem;line-height:1.25rem}
+.servo-checks .is-block{border-left-color:var(--cds-support-error);font-weight:600}
+.servo-checks .is-block::before{content:"✕ "}
+.servo-checks .is-warn{border-left-color:var(--cds-support-warning)}
+.servo-checks .is-warn::before{content:"▲ "}
+.servo-checks .is-info{color:var(--cds-text-secondary)}
+#servo-reports{display:flex;align-items:center;justify-content:space-between;gap:1rem;max-width:none;margin:.5rem 0 1rem}
+.servo-live{margin-bottom:.5rem}
+.servo-target{align-items:flex-start}
+.servo-slider{width:100%;max-width:52rem;margin:.75rem 0;accent-color:var(--cds-button-primary)}
+.servo-chart{max-width:52rem;margin:.5rem 0}
+.servo-chart svg{display:block;width:100%;height:auto}
+.servo-chart text{fill:var(--cds-text-secondary);font-size:11px}
+.cv-target-line{fill:none;stroke:var(--ponoor-black);stroke-width:1.5;stroke-dasharray:6 4}
+.cv-old{fill:none;stroke:var(--cds-border-strong);stroke-width:1.5}
+.servo-check{display:flex;align-items:center;gap:.375rem;margin-top:1.25rem;cursor:pointer}
+.servo-check input{accent-color:var(--cds-button-primary);width:1rem;height:1rem;margin:0}
+#pane-servo section{margin-top:1.5rem}
+#servo-tau{margin-left:1rem}
