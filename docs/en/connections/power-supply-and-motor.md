@@ -53,6 +53,10 @@ Use the screw terminal for a voltage or a current beyond the rating of the jack.
 - M3 screws
 - You can fasten the bare wire directly, but a wire terminal such as the `NICHIFU TMEX1.25-3N` is more secure.
 
+### Switching 24 V off and on {#switching-power}
+
+When you switch only 24 V off and on with USB connected, firmware v2.4.0 and earlier leave the drivers at their power-up values. Always reset the board afterwards. Firmware v2.4.1 and later set the drivers up again automatically. See [When 24 V is switched off and on with USB connected](../guides/alarms-and-protection.md#power-cycle).
+
 ## Connecting a motor {#motor}
 
 ### Choosing a motor {#choosing-motor}

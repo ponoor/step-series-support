@@ -27,6 +27,13 @@ UVLO happens when the supply voltage of the driver falls below the turn-off thre
 
 [`/enableUvloReport`](../reference/alarm-settings.md#enableuvloreport) turns the notification on (the message [`/uvlo`](../reference/automatically-sent-messages.md#uvlo) is sent when the state changes). [`/getUvlo`](../reference/alarm-settings.md#getuvlo) reads the state.
 
+#### When 24 V is switched off and on with USB connected {#power-cycle}
+
+When the motor supply (24 V) is off for a while, all the registers of the driver return to their power-up values, and the position (ABS_POS), MARK and EL_POS become 0. The microcontroller of the board keeps running on the USB power, so the settings that the board writes only at startup are not written to the driver again. A short drop of the voltage only causes the UVLO: the registers and the position are kept.
+
+- **Firmware v2.4.1 and later:** When the UVLO ends, the board checks the driver. If the driver is back at its power-up values, the board writes the values it holds (the settings at startup and the changes made by OSC) to the driver. The motor stays HiZ and nothing that was stopped is resumed. While the UVLO lasts, and until the driver has been checked, commands that start a motion are rejected with `CommandIgnored`. The servo mode, a homing in progress and a pending motion are cancelled as soon as the UVLO is detected (the servo mode with `ServoModeCancelledOnHiZ`). When the settings have been written again, [`/error/command DriverReinitialized`](../reference/automatically-sent-messages.md#error-command) is sent for each motor. The position, MARK and EL_POS are 0 again: set them again, for example with [`/setPosition`](../reference/position-management.md#setposition). Start the motor again with a motion command, as in [Resuming](#resuming).
+- **Firmware v2.4.0 and earlier:** The driver stays at its power-up values. For example, if the motor runs with the overcurrent threshold back at its default, an overcurrent can occur. When you switch 24 V off and on with USB connected, always reset the board (unplug and plug USB, or press the reset switch).
+
 ### Overtemperature {#thermal}
 
 The driver monitors its temperature. At the warning level, only a flag is set and the operation is not limited. At the shutdown level the outputs are turned off, so the motor is HiZ. The STEP400 has two shutdown levels (bridge shutdown and device shutdown); the STEP800 has one. The temperatures are listed at [`/thermalStatus`](../reference/automatically-sent-messages.md#thermalstatus).

@@ -65,6 +65,7 @@ ChromeまたはEdgeと、データ通信ができるUSBケーブルを使い、�
 - **USBだけをつないでいる。** USBでは、ドライバICに電源が入りません。モータの電源を入れてください。[接続](usb-serial-diagnosis.md#connection)をご覧ください。
 - **コマンドに`/error/command`が返ってくる。** エラーが理由を示します。たとえば、`BrakeEngaged`（ブレーキが解放されていない）、`MotorNotHiZ`、`MotorNotStopped`、`InServoMode`です。[`/error/command`](../reference/automatically-sent-messages.md#error-command)と[エラー](../guides/communication-and-messages.md#errors)をご覧ください。動作を始める条件は[動作開始条件](../reference/index.md#motion-start-condition)に、ブレーキの場合は[電磁ブレーキ](../guides/electromagnetic-brake.md#commands)にあります。エラーが届かないときは、[`/reportError`](../reference/system-settings.md#reporterror)で`/error/command`と`/error/osc`の送信をオフにしていないか確認してください。
 - **スイッチが動作を禁止している。** [スイッチによる動作の禁止](../guides/alarms-and-protection.md#switches)をご覧ください。
+- **USBをつないだまま24Vを入れ直した（ファームウェアv2.4.0以前）。** ドライバの設定が電源投入時の値に戻っています。ボードをリセットしてください。ファームウェアv2.4.1以降は、ボードが設定し直し、`DriverReinitialized`を送信します。[USBをつないだまま24Vを入れ直したとき](../guides/alarms-and-protection.md#power-cycle)をご覧ください。
 - **ドライバが自分で無励磁になった**（過電流、過熱、電源電圧の低下）。[ドライバが自分で無励磁になったとき](../guides/alarms-and-protection.md#hiz-by-itself)をご覧ください。
 
 ### Test runタブが開かない {#test-run}
