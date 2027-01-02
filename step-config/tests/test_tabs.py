@@ -63,7 +63,7 @@ def test_gate_is_shown_and_nothing_can_be_sent_unless_ready(make_env, pane):
     assert state(env) == ('Connect a board', True)
     env.board.fw = (2, 3, 0)
     env.connect()
-    assert state(env) == ('This board runs firmware v2.3.0. Test run and Commands need firmware v2.4.0 or later. Update the firmware to use them. Firmware update ↗', True)
+    assert state(env) == ('This board runs firmware v2.3.0. Test run, Commands and Servo need firmware v2.4.0 or later. Update the firmware to use them. Firmware update ↗', True)
 
 
 def test_the_tab_does_not_touch_the_connection_or_the_form(make_env):
