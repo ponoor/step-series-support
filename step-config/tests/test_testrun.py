@@ -253,7 +253,7 @@ def test_an_old_firmware_is_named_with_the_way_to_the_update(tab):
     for name in ('testrun', 'commands/run'):
         env.page.evaluate("h => { location.hash = '#' + h; }", name)
         line = env.page.locator('.gate:visible')
-        expect(line).to_contain_text('This board runs firmware v2.3.0. Test run and Commands need firmware v2.4.0 or later. Update the firmware to use them.')
+        expect(line).to_contain_text('This board runs firmware v2.3.0. Test run, Servo and Commands need firmware v2.4.0 or later. Update the firmware to use them.')
         link = line.locator('a')
         assert [link.get_attribute(a) for a in ('href', 'target', 'rel')] == [
             'https://ponoor.com/docs/step-series/en/maintenance/firmware-update/', '_blank', 'noopener']

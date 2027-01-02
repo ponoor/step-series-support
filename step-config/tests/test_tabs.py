@@ -63,7 +63,7 @@ def test_gate_is_shown_and_nothing_can_be_sent_unless_ready(make_env, pane):
     assert state(env) == ('Connect a board', True)
     env.board.fw = (2, 3, 0)
     env.connect()
-    assert state(env) == ('This board runs firmware v2.3.0. Test run and Commands need firmware v2.4.0 or later. Update the firmware to use them. Firmware update ↗', True)
+    assert state(env) == ('This board runs firmware v2.3.0. Test run, Servo and Commands need firmware v2.4.0 or later. Update the firmware to use them. Firmware update ↗', True)
 
 
 def test_the_tab_does_not_touch_the_connection_or_the_form(make_env):
@@ -81,8 +81,14 @@ def test_every_text_key_is_in_the_dictionary(env400):
     used = set(re.findall(r"\bt\('([^']+)'", ''.join(p.read_text() for p in (SRC / 'js').rglob('*.js') if p.name != 'i18n.js')))
     page = env400.open().page
     # t('val.' + name) and t('curve.' + part)
-    assert {k for k in used if k.endswith('.')} == {'val.', 'curve.'}
-    used -= {'val.', 'curve.'}
+    # t('servo.' + name), t('servo.tip.' + gain), t('servo.m.' + metric); the hints come back from stepHint() as keys
+    assert {k for k in used if k.endswith('.')} == {'val.', 'curve.', 'servo.', 'servo.tip.', 'servo.m.', 'servo.mtip.'}
+    used -= {'val.', 'curve.', 'servo.', 'servo.tip.', 'servo.m.', 'servo.mtip.'}
+    used |= set(re.findall(r"'(servo\.hint\.\w+)'", (SRC / 'js/servo-analysis.js').read_text()))
+    used |= {'servo.' + k for k in ('position', 'target', 'error', 'speed', 'rate')} | {'servo.tip.' + k for k in ('kP', 'kI', 'kD')}
+    used |= {'servo.m.' + k for k in ('overshoot', 'rise', 'settle', 'steady', 'oscillation', 'tau')}
+    used |= {'servo.mtip.' + k for k in ('overshoot', 'rise', 'settle', 'steady', 'oscillation', 'tau')}
+    used |= {'servo.tip.' + k for k in ('target', 'error', 'live', 'gains', 'step', 'here')}
     used |= set(re.findall(r"'(val\.(?:raise|lost)\w+|val\.lost)'", (SRC / 'js/run-values.js').read_text()))      # chosen with ? :
     used |= set(page.evaluate("[...Object.keys(VALUE_PARTS), ...RUN_VALUES.flatMap(f => [f.key, f.key + 'Tip'])].map(k => 'val.' + k).concat(CURVE_PARTS.map(p => 'curve.' + p))"))
     assert keys | used == set(page.evaluate('Object.keys(TEXTS.en)'))

@@ -6,7 +6,7 @@ A single-file browser-based configuration tool for STEP100/200/400/800 stepper m
 
 - **This folder is the source of truth.** Edit the files in `src/`, then run `python3 step-config/build.py` (see Source below). `index.html` is generated, and committed.
 - The published tool is at **<https://ponoor.com/tools/step-config/>**. It is uploaded by hand: after a change here, upload `index.html` to that address.
-- Firmware: works with **v2.1.0 or later**. Checked against the source of **v2.4.0** (USB serial commands `G`, `T`, `{`, `F`, `R`, the configuration keys and their ranges, OSC over USB serial). The Test run and Commands tabs need **v2.4.0 or later**. Tool version: **2.3.0**.
+- Firmware: works with **v2.1.0 or later**. Checked against the source of **v2.4.0** (USB serial commands `G`, `T`, `{`, `F`, `R`, the configuration keys and their ranges, OSC over USB serial). The Test run, Servo and Commands tabs need **v2.4.0 or later**. Tool version: **2.4.0**.
 - The copy of `index.html` in the firmware repository (`step-series-unified-firmware`) was removed in firmware v2.3.0; the firmware README links to the URL above.
 
 ## Source
@@ -17,13 +17,14 @@ A single-file browser-based configuration tool for STEP100/200/400/800 stepper m
 |------|----------|
 | `index.template.html` | The HTML; the CSS and the scripts are put in at `/*{{CSS}}*/` and `/*{{JS}}*/` |
 | `css/ponoor-carbon.subset.css` | IBM Carbon with the ponoor colours, only the parts used; made by `tools/gen_carbon_css.sh` |
-| `css/base.css`, `css/tabs.css`, `css/testrun.css`, `css/values.css`, `css/commands.css` | Styles of the page and the Config tab; of the tabs and the dialog; of the stop buttons, the Test run tab and the log; of the speed profile, the motor drive and the curve; of the Commands tab |
+| `css/base.css`, `css/tabs.css`, `css/testrun.css`, `css/values.css`, `css/servo.css`, `css/commands.css` | Styles of the page and the Config tab; of the tabs and the dialog; of the stop buttons, the Test run tab and the log; of the speed profile, the motor drive and the curve; of the Servo tab; of the Commands tab |
 | `js/serial-link.js` | Port, bytes to and from the board, the gate for OSC frames, heartbeat, test-run session, stop |
 | `js/motor-monitor.js` | Polling of the motors, the STATUS register |
 | `js/stop-bar.js` | Emergency stop, the other stop buttons of the header, the Space key |
 | `js/osc.js` | OSC messages, SLIP, splitting what is received into text and frames |
 | `js/app.js` | Versions, status line, tabs (`#config`, `#testrun`, `#commands`, `#commands/run`), toolbar, start |
-| `js/tab-config.js`, `js/tab-testrun.js`, `js/tab-commands.js` | One file per tab |
+| `js/tab-config.js`, `js/tab-testrun.js`, `js/tab-servo.js`, `js/tab-commands.js` | One file per tab |
+| `js/servo-analysis.js` | Servo tab: the numbers of a step response and the time constant of kP (no DOM, no board) |
 | `js/run-values.js` | Test run tab: fields of the speed profile and the motor drive, sending them, the way into the Config tab |
 | `js/profile-curve.js` | Rounding of the driver registers, speed over time (calculation only, with the sources) |
 | `js/curve-view.js` | The drawing of the curve |
@@ -169,6 +170,15 @@ Baud rate is specified as 9600 for Web Serial API compliance. The SAMD21 native 
 ## Changelog
 
 The version of the tool (`TOOL_VERSION` in `src/js/app.js`) is separate from the firmware version, because the tool is fixed and published at a different time. Major: the configuration file format changes. Minor: a feature is added. Patch: a fix only. The firmware it was checked with is `TESTED_FIRMWARE`; the oldest supported is `MIN_FIRMWARE`.
+
+### v2.4.0 (checked with firmware v2.4.0)
+
+- New tab **Servo**: start and end the servo mode of one motor, set the target (field, slider, jump by a step), and see the position, the error and the speed live. The position is read with `/getPositionList` (50 Hz; the reports of the board are not used, because they also go to the UDP hosts). Start and end are followed from the commands sent and the errors received, because the firmware has no query for the servo mode.
+- kP, kI and kD: sent with `/setServoParam` (edited/applied marks as in the Config tab), and **→ Config** copies the applied values to the Config tab. The board takes them into its saved copy too, so a later Save writes them.
+- Step response: the target moves once by a step, and the tool draws the position, and gives the overshoot, the rise and settling time, the error at the end, and the time constant (the last three runs are kept).
+- The servo mode switches off the BUSY, motor status and direction reports of the motor and does not switch them on again; the **Restore reports** button sends the saved values.
+- The graphs can be paused; **Hold here** sets the target to the present position. The headings, the buttons and the numbers of the step response have explanations (the ? marks) and a short introduction.
+- The motors in the servo mode stay in the test-run session (its heartbeat), so the board does not stop them.
 
 ### v2.3.0 (checked with firmware v2.4.0)
 

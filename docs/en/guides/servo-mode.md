@@ -63,6 +63,8 @@ The PID gains depend on the acceleration, the deceleration and the maximum speed
 
 ### Deciding the gains {#deciding}
 
+The Servo tab of the [browser configuration tool](../connections/browser-config-tool.md#servo) sends kP, kI and kD, and shows the response to one move of the target (the overshoot, the rise time and the settling time) in a graph.
+
 There are many methods to decide the best gains. They depend on the purpose of the motion and on how often the target changes. We recommend this approach, with trial and error on the real setup.
 
 #### 1. kP {#tune-kp}

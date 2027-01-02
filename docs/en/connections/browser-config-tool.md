@@ -8,14 +8,15 @@ The browser configuration tool reads the settings of the board over USB, lets yo
 
 The tool is at: <https://ponoor.com/tools/step-config/>
 
-It works with firmware v2.1.0 or later. The tool (v2.3.0) was checked with firmware v2.4.0. The version of the tool is separate from the version of the firmware: the tool shows `v2.3.0 · checked with firmware v2.4.0` beside its name. It works with firmware v2.1.0 to v2.3.0 too, but some of what is below depends on the firmware; each place says so. **The Test run and Commands tabs need firmware v2.4.0 or later** (see [Test run](#test-run)); the Config tab works as before with v2.1.0 or later.
+It works with firmware v2.1.0 or later. The tool (v2.4.0) was checked with firmware v2.4.0. The version of the tool is separate from the version of the firmware: the tool shows `v2.4.0 · checked with firmware v2.4.0` beside its name. It works with firmware v2.1.0 to v2.3.0 too, but some of what is below depends on the firmware; each place says so. **The Test run, Servo and Commands tabs need firmware v2.4.0 or later** (see [Test run](#test-run)); the Config tab works as before with v2.1.0 or later.
 
-The tool has three tabs:
+The tool has four tabs:
 
 | Tab | What it does | Firmware |
 | --- | --- | --- |
 | **Config** | Reads, edits and saves the settings of the board | v2.1.0 or later |
 | **Test run** | Moves the motors to try values, with an emergency stop | v2.4.0 or later |
+| **Servo** | Starts and ends the servo mode, sets the target position, adjusts the PID gains, and records a step response | v2.4.0 or later |
 | **Commands** | Shows every OSC command with its description, and sends it | v2.4.0 or later to send |
 
 ![The Config tab](../../assets/images/config-tool-config.png)
@@ -28,7 +29,7 @@ For what the settings mean and when they take effect, see [How the settings work
 
 - Google Chrome or Microsoft Edge (the Web Serial API is required). Firefox 151 or later also has the Web Serial API. Safari has no Web Serial API: the tool shows a banner, and only **Load JSON** and **Download JSON** work.
 - A USB cable (a cable for data, not only for charging) between the computer and the board.
-- Firmware v2.1.0 or later on the board. For Test run and Commands, v2.4.0 or later.
+- Firmware v2.1.0 or later on the board. For Test run, Servo and Commands, v2.4.0 or later.
 - To save to the card, a microSD card in the board; see [Configuration with a microSD card](microsd-card.md).
 
 ## Connecting to the board {#connecting}
@@ -180,6 +181,38 @@ When the board reports an error, the tool shows it with its meaning, if `reportE
 
 The **Log** at the bottom shows what the tool sent and received, without the polling and the light messages. **Hide reports** hides the messages that the board sends by itself; it is on in this tab. You can copy the log as OSC text, as messages for Max, or as a Python script (python-osc). The address in the script, 10.0.0.101, is the default address of the board.
 
+## Servo {#servo}
+
+The **Servo** tab starts and ends the servo mode of one motor, sets the target position, adjusts the PID gains, and records a step response. It needs firmware v2.4.0 or later. For the servo mode itself, see [Servo mode](../guides/servo-mode.md).
+
+![The Servo tab](../../assets/images/config-tool-servo.png)
+
+*The Servo tab with a step response recorded while the servo mode is on.*
+
+### Starting and ending the servo mode {#servo-start}
+
+Select a motor and click **Start servo mode**. Before you start, **Before you start** in the tab shows what the tool found about the alarms, the brake, the speed profile, the step mode and KVAL (TVAL in current mode). The servo mode cannot be started while an alarm is on or while the brake holds the motor. The tab warns you when the motor is running or when the run value of KVAL (TVAL) is 0.
+
+When the servo mode starts, the board stops the motor at once and makes the current position the target. The first time, a dialog tells you that the BUSY, motor status and direction reports are switched off. They do not come back when the servo mode ends. **Restore reports** sends the saved values of the Config tab to the board again.
+
+There is no command that reads whether the servo mode is on. The tool follows it from the commands that it sent and the errors that it received. While the servo mode is on, the motor stays in the test-run session, so the tool keeps sending its message about every 250 ms (see [Automatic stop of the motors](#session)).
+
+### Target position {#servo-target}
+
+Set the target with the field, the slider, or **−** and **+** (which move by the jump size). The unit is the microstep of the step mode of the motor. To keep a wrong value from moving the motor far away, the target is limited to **Target range** around the position where the servo mode started (±2 revolutions at first). **Full steps per revolution** (200 at first) is used only to show the revolutions. A jump beyond the range asks for confirmation in a dialog.
+
+**Position**, **Target position**, **Error** and **Speed** are updated about 50 times a second. The tool reads the position of the motor with `/getPositionList`, not with the `/positionList` reports of the board, because the board also sends the reports to the hosts connected over UDP. The graphs of the position and the target are drawn from the same readings. **Pause graphs** stops the graphs from scrolling (the numbers keep updating), and **Resume graphs** starts them again. **Hold here** next to the target sets the target to the present position, so the motor stays there.
+
+### Gains {#servo-gains}
+
+**kP**, **kI** and **kD** are shown with **Edited** and **Applied**, as in the Test run tab. **Send to board** sends [`/setServoParam`](../reference/servo-mode_reference.md#setservoparam). **→ Config** writes the applied values to the Config tab; then save them to the card with **Save to SD** in the Config tab. The board also puts the values of `/setServoParam` into its copy of the saved settings.
+
+Below kP, the tool shows the time constant (the time for the error to fall by 63 %) for kP alone. When neither the acceleration nor the maximum speed limits the motor, the error falls exponentially with the time constant `1 / (kP × microsteps per full step)`.
+
+### Step response {#servo-step}
+
+**Record step response** moves the target once by **Step** and records the position for the time in **Record**. Afterwards it returns to the start if **Return to the start afterwards** is on. The tool shows the overshoot, the rise time (10 % to 90 %), the settling time (±2 %), the error at the end, the number of times the position crossed the target, the time constant, and a hint for the adjustment. The last three runs are kept.
+
 ## Commands {#commands}
 
 The **Commands** tab lists every OSC command by category, with a search box and a page for each command. You can read the description, fill in the arguments and copy the message without a board. **Send** needs firmware v2.4.0 or later.
@@ -226,13 +259,13 @@ Do not edit `index.html` by hand. It is made from `src/`; a change in `src/` nee
 
 ### Opening it {#local-open}
 
-Open `index.html` in Chrome or Edge: double-click it (if the browser for `.html` is Chrome or Edge), drag it into a window of the browser, or use **File** → **Open File**. The address bar then shows `file:///…/index.html`. Everything works as with the published tool: **Connect** asks for the serial port in the dialog of the browser, and the three tabs (Config, Test run, Commands) work. Safari opens the file, but there is no Web Serial API, so only **Load JSON** and **Download JSON** work (see [Working without a board](#offline)).
+Open `index.html` in Chrome or Edge: double-click it (if the browser for `.html` is Chrome or Edge), drag it into a window of the browser, or use **File** → **Open File**. The address bar then shows `file:///…/index.html`. Everything works as with the published tool: **Connect** asks for the serial port in the dialog of the browser, and the four tabs (Config, Test run, Servo, Commands) work. Safari opens the file, but there is no Web Serial API, so only **Load JSON** and **Download JSON** work (see [Working without a board](#offline)).
 
-The tool needs no web server. Without a network connection the Config tab, the Test run tab and the Commands tab work as usual, including the descriptions of the commands. Only the links that lead to web pages (for example **Firmware update ↗** and the pages of this documentation) need a connection.
+The tool needs no web server. Without a network connection the Config tab, the Test run tab, the Servo tab and the Commands tab work as usual, including the descriptions of the commands. Only the links that lead to web pages (for example **Firmware update ↗** and the pages of this documentation) need a connection.
 
 ### Keeping it up to date {#local-update}
 
-The copy does not update itself. The version of the tool is shown beside its name at the top: `v2.3.0 · checked with firmware v2.4.0`. To see whether the published tool is newer, open <https://ponoor.com/tools/step-config/> and compare the version, or read the changes in [`step-config/README.md`](https://github.com/ponoor/step-series-support/blob/main/step-config/README.md) on GitHub. If it is newer, download the file again in the same way and replace your copy. A new firmware version can need a new tool (the tool says so after it reads the board, see [Firmware versions](#versions)), so update the copy when you update the firmware.
+The copy does not update itself. The version of the tool is shown beside its name at the top: `v2.4.0 · checked with firmware v2.4.0`. To see whether the published tool is newer, open <https://ponoor.com/tools/step-config/> and compare the version, or read the changes in [`step-config/README.md`](https://github.com/ponoor/step-series-support/blob/main/step-config/README.md) on GitHub. If it is newer, download the file again in the same way and replace your copy. A new firmware version can need a new tool (the tool says so after it reads the board, see [Firmware versions](#versions)), so update the copy when you update the firmware.
 
 Keep the copy together with the version of the firmware that you use, if you need to work with an older board later: the tool of that time works with it. The Config tab also works with firmware v2.1.0 or later in the newest tool.
 
@@ -263,7 +296,7 @@ After the tool reads a board, it shows a notice when the firmware is older than 
 
 The tool compares only the major and minor numbers, so a patch version such as v2.4.1 gives no notice. A board with firmware v2.1.0 to v2.3.0 gives no notice either. The notice is shown in a banner for about 9 s. The tool is not stopped by these notices.
 
-With firmware before v2.4.0, the Config tab works, and the **Test run** and **Commands** tabs show `This board runs firmware vX.Y.Z. Test run and Commands need firmware v2.4.0 or later. Update the firmware to use them.` with a link to [Updating the firmware](../maintenance/firmware-update.md#updating). The tool sends no OSC message to such a board.
+With firmware before v2.4.0, the Config tab works, and the **Test run**, **Servo** and **Commands** tabs show `This board runs firmware vX.Y.Z. Test run, Servo and Commands need firmware v2.4.0 or later. Update the firmware to use them.` with a link to [Updating the firmware](../maintenance/firmware-update.md#updating). The tool sends no OSC message to such a board.
 
 ## Troubleshooting {#troubleshooting}
 
@@ -319,5 +352,6 @@ For firmware before v2.1.0, use the configuration tools of the products; see [Ol
 
 - The pictures on this page were taken against a program that answers in place of the board, not against a real board.
 - The tool was checked in Google Chrome on macOS, including opening it as a file and connecting it to a board. Other combinations, such as Edge or Windows, have not been checked. Firefox has not been checked with a board.
+- The Servo tab was checked on a STEP800 with a motor without load: starting and ending the servo mode, the target, the gains and a step response. It has not been checked on a STEP400, with the brake, or with a move that reaches the maximum speed.
 - The automatic stop of the motors (including a motor with the electromagnetic brake enabled) was checked on a STEP400. It has not been checked on a STEP800.
 - With the USB cable pulled out and no Ethernet cable connected, a STEP400 stopped the motor within 1 s and did not restart. With the Ethernet cable connected, the STEP400 can restart when the USB cable is pulled out; see [STEP400](../hardware/step400.md#usb-unplug).

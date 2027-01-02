@@ -222,6 +222,9 @@ function deliverOsc(msg) {
 // finished (it would delay a stop).
 // To move a motor use sendMotion().
 const STOP_COMMANDS = ['/softStop', '/hardStop', '/softHiZ', '/hardHiZ'];
+const sendListeners = new Set();
+// f(address, args) for every frame that sendOsc() is about to write (the Servo tab follows the servo mode with it).
+function onOscSent(f) { sendListeners.add(f); return () => sendListeners.delete(f); }
 async function sendOsc(address, types = '', args = [], { heartbeat = false, quiet = heartbeat } = {}) {
   if (!writer || gate.state !== 'ready') return false;
   if (heartbeat && writer.desiredSize <= 0) return false;
@@ -231,6 +234,7 @@ async function sendOsc(address, types = '', args = [], { heartbeat = false, quie
   awaitReply(address, args, quiet);
   if (!quiet) msgLog.add({ dir: 'tx', address, types, args });
   if (STOP_COMMANDS.includes(address.replace('/combine', ''))) for (const id of address.startsWith('/combine') ? args : [args[0]]) Session.stopSent(id);
+  for (const f of sendListeners) f(address, args);
   await sendBytes(frame);
   return true;
 }
