@@ -460,8 +460,8 @@ p.run-note{padding:.75rem 0}
   <div class="cds--tab--list">
     <a id="tab-config" class="cds--tabs__nav-item cds--tabs__nav-link" href="#config">Config</a>
     <a id="tab-testrun" class="cds--tabs__nav-item cds--tabs__nav-link" href="#testrun">Test run</a>
-    <a id="tab-commands" class="cds--tabs__nav-item cds--tabs__nav-link" href="#commands">Commands</a>
     <a id="tab-servo" class="cds--tabs__nav-item cds--tabs__nav-link" href="#servo">Servo</a>
+    <a id="tab-commands" class="cds--tabs__nav-item cds--tabs__nav-link" href="#commands">Commands</a>
   </div>
 </nav>
 
@@ -620,7 +620,7 @@ const TEXTS = {
     'gate.none': 'Connect a board',
     'gate.checking': 'Firmware version not read',
     'gate.unsupported': 'Firmware does not support test run',
-    'gate.oldFirmware': 'This board runs firmware v{version}. Test run, Commands and Servo need firmware v2.4.0 or later. Update the firmware to use them.',
+    'gate.oldFirmware': 'This board runs firmware v{version}. Test run, Servo and Commands need firmware v2.4.0 or later. Update the firmware to use them.',
     'gate.update': 'Firmware update ↗',
     'gate.ready': 'Ready',
     'dialog.ok': 'OK',
@@ -5697,7 +5697,7 @@ window.addEventListener('resize', closeTip);
 // The hash of the URL chooses the tab: #config, #testrun, #servo, #commands, and #commands/run for one command
 // (#commands/combine/run is /combine/run). An empty or unknown hash is Config. The connection, the
 // toolbar and the status line belong to all tabs; changing the tab does not touch the connection.
-const TABS = ['config', 'testrun', 'commands', 'servo'];
+const TABS = ['config', 'testrun', 'servo', 'commands'];
 function parseRoute(hash) {
   const [name, ...rest] = String(hash).replace(/^#/, '').split('/');
   const path = rest.filter(Boolean).join('/');

@@ -8,7 +8,7 @@ The browser configuration tool reads the settings of the board over USB, lets yo
 
 The tool is at: <https://ponoor.com/tools/step-config/>
 
-It works with firmware v2.1.0 or later. The tool (v2.4.0) was checked with firmware v2.4.0. The version of the tool is separate from the version of the firmware: the tool shows `v2.4.0 · checked with firmware v2.4.0` beside its name. It works with firmware v2.1.0 to v2.3.0 too, but some of what is below depends on the firmware; each place says so. **The Test run, Commands and Servo tabs need firmware v2.4.0 or later** (see [Test run](#test-run)); the Config tab works as before with v2.1.0 or later.
+It works with firmware v2.1.0 or later. The tool (v2.4.0) was checked with firmware v2.4.0. The version of the tool is separate from the version of the firmware: the tool shows `v2.4.0 · checked with firmware v2.4.0` beside its name. It works with firmware v2.1.0 to v2.3.0 too, but some of what is below depends on the firmware; each place says so. **The Test run, Servo and Commands tabs need firmware v2.4.0 or later** (see [Test run](#test-run)); the Config tab works as before with v2.1.0 or later.
 
 The tool has four tabs:
 
@@ -16,8 +16,8 @@ The tool has four tabs:
 | --- | --- | --- |
 | **Config** | Reads, edits and saves the settings of the board | v2.1.0 or later |
 | **Test run** | Moves the motors to try values, with an emergency stop | v2.4.0 or later |
-| **Commands** | Shows every OSC command with its description, and sends it | v2.4.0 or later to send |
 | **Servo** | Starts and ends the servo mode, sets the target position, adjusts the PID gains, and records a step response | v2.4.0 or later |
+| **Commands** | Shows every OSC command with its description, and sends it | v2.4.0 or later to send |
 
 ![The Config tab](../../assets/images/config-tool-config.png)
 
@@ -29,7 +29,7 @@ For what the settings mean and when they take effect, see [How the settings work
 
 - Google Chrome or Microsoft Edge (the Web Serial API is required). Firefox 151 or later also has the Web Serial API. Safari has no Web Serial API: the tool shows a banner, and only **Load JSON** and **Download JSON** work.
 - A USB cable (a cable for data, not only for charging) between the computer and the board.
-- Firmware v2.1.0 or later on the board. For Test run, Commands and Servo, v2.4.0 or later.
+- Firmware v2.1.0 or later on the board. For Test run, Servo and Commands, v2.4.0 or later.
 - To save to the card, a microSD card in the board; see [Configuration with a microSD card](microsd-card.md).
 
 ## Connecting to the board {#connecting}
@@ -181,24 +181,6 @@ When the board reports an error, the tool shows it with its meaning, if `reportE
 
 The **Log** at the bottom shows what the tool sent and received, without the polling and the light messages. **Hide reports** hides the messages that the board sends by itself; it is on in this tab. You can copy the log as OSC text, as messages for Max, or as a Python script (python-osc). The address in the script, 10.0.0.101, is the default address of the board.
 
-## Commands {#commands}
-
-The **Commands** tab lists every OSC command by category, with a search box and a page for each command. You can read the description, fill in the arguments and copy the message without a board. **Send** needs firmware v2.4.0 or later.
-
-![The Commands tab](../../assets/images/config-tool-commands.png)
-
-*The Commands tab with `/run`.*
-
-- Each command has its description, the arguments with their ranges, and the replies. A value outside the range of the connected board is not sent. The reply is shown with the names of its arguments; an error is shown in red. A command without a reply shows `Sent`. For a command that switches on a report, the tool shows the last report and the number of the reports that came.
-- A command that starts a motion starts the same test run session as the Test run tab. The values that are filled in at first are small. There is no other limit than the range of the board.
-- A setting that you send runs on the board but is **not saved**. The Config tab and the Test run tab show that. Use [`/saveConfig`](../reference/system-settings.md#saveconfig) or **Save to SD** to keep it.
-- Some commands ask before they are sent: `/free` when the brake of the motor is enabled (the motor is switched off and the brake is released, so a load can fall), `/saveConfig` (it stops the motors of the test run first), `/resetDevice` and `/resetMotorDriver`, and a large KVAL or TVAL.
-- `/free` and `/activate` need the electromagnetic brake of the motor to be enabled: for a motor without it, the board replies `CommandIgnored`.
-- [`/setDestIp`](../reference/system-settings.md#setdestip) cannot be sent over USB. The list shows it dimmed.
-- For `/run`, `/move`, `/goTo` and `/goToDir` the tool draws the expected speed from the values that you entered.
-
-While the Commands tab is open, the tool asks the board about the state of the motors about every 0.1 s, and about the switches, the brake and the speed profile less often. The board also sends its reports over USB while it is asked, and the log of every tab takes them in.
-
 ## Servo {#servo}
 
 The **Servo** tab starts and ends the servo mode of one motor, sets the target position, adjusts the PID gains, and records a step response. It needs firmware v2.4.0 or later. For the servo mode itself, see [Servo mode](../guides/servo-mode.md).
@@ -226,6 +208,24 @@ Below kP, the tool shows the time constant (the time for the error to fall by 63
 ### Step response {#servo-step}
 
 **Record step response** moves the target once by **Step** and records the position for the time in **Record**. Afterwards it returns to the start if **Return to the start afterwards** is on. The tool shows the overshoot, the rise time (10 % to 90 %), the settling time (±2 %), the error at the end, the number of times the position crossed the target, the time constant, and a hint for the adjustment. The last three runs are kept.
+
+## Commands {#commands}
+
+The **Commands** tab lists every OSC command by category, with a search box and a page for each command. You can read the description, fill in the arguments and copy the message without a board. **Send** needs firmware v2.4.0 or later.
+
+![The Commands tab](../../assets/images/config-tool-commands.png)
+
+*The Commands tab with `/run`.*
+
+- Each command has its description, the arguments with their ranges, and the replies. A value outside the range of the connected board is not sent. The reply is shown with the names of its arguments; an error is shown in red. A command without a reply shows `Sent`. For a command that switches on a report, the tool shows the last report and the number of the reports that came.
+- A command that starts a motion starts the same test run session as the Test run tab. The values that are filled in at first are small. There is no other limit than the range of the board.
+- A setting that you send runs on the board but is **not saved**. The Config tab and the Test run tab show that. Use [`/saveConfig`](../reference/system-settings.md#saveconfig) or **Save to SD** to keep it.
+- Some commands ask before they are sent: `/free` when the brake of the motor is enabled (the motor is switched off and the brake is released, so a load can fall), `/saveConfig` (it stops the motors of the test run first), `/resetDevice` and `/resetMotorDriver`, and a large KVAL or TVAL.
+- `/free` and `/activate` need the electromagnetic brake of the motor to be enabled: for a motor without it, the board replies `CommandIgnored`.
+- [`/setDestIp`](../reference/system-settings.md#setdestip) cannot be sent over USB. The list shows it dimmed.
+- For `/run`, `/move`, `/goTo` and `/goToDir` the tool draws the expected speed from the values that you entered.
+
+While the Commands tab is open, the tool asks the board about the state of the motors about every 0.1 s, and about the switches, the brake and the speed profile less often. The board also sends its reports over USB while it is asked, and the log of every tab takes them in.
 
 ## Using the tool on your computer {#local}
 
@@ -255,9 +255,9 @@ Do not edit `index.html` by hand. It is made from `src/`; a change in `src/` nee
 
 ### Opening it {#local-open}
 
-Open `index.html` in Chrome or Edge: double-click it (if the browser for `.html` is Chrome or Edge), drag it into a window of the browser, or use **File** → **Open File**. The address bar then shows `file:///…/index.html`. Everything works as with the published tool: **Connect** asks for the serial port in the dialog of the browser, and the four tabs (Config, Test run, Commands, Servo) work. Safari opens the file, but there is no Web Serial API, so only **Load JSON** and **Download JSON** work (see [Working without a board](#offline)).
+Open `index.html` in Chrome or Edge: double-click it (if the browser for `.html` is Chrome or Edge), drag it into a window of the browser, or use **File** → **Open File**. The address bar then shows `file:///…/index.html`. Everything works as with the published tool: **Connect** asks for the serial port in the dialog of the browser, and the four tabs (Config, Test run, Servo, Commands) work. Safari opens the file, but there is no Web Serial API, so only **Load JSON** and **Download JSON** work (see [Working without a board](#offline)).
 
-The tool needs no web server. Without a network connection the Config tab, the Test run tab, the Commands tab and the Servo tab work as usual, including the descriptions of the commands. Only the links that lead to web pages (for example **Firmware update ↗** and the pages of this documentation) need a connection.
+The tool needs no web server. Without a network connection the Config tab, the Test run tab, the Servo tab and the Commands tab work as usual, including the descriptions of the commands. Only the links that lead to web pages (for example **Firmware update ↗** and the pages of this documentation) need a connection.
 
 ### Keeping it up to date {#local-update}
 
@@ -292,7 +292,7 @@ After the tool reads a board, it shows a notice when the firmware is older than 
 
 The tool compares only the major and minor numbers, so a patch version such as v2.4.1 gives no notice. A board with firmware v2.1.0 to v2.3.0 gives no notice either. The notice is shown in a banner for about 9 s. The tool is not stopped by these notices.
 
-With firmware before v2.4.0, the Config tab works, and the **Test run**, **Commands** and **Servo** tabs show `This board runs firmware vX.Y.Z. Test run, Commands and Servo need firmware v2.4.0 or later. Update the firmware to use them.` with a link to [Updating the firmware](../maintenance/firmware-update.md#updating). The tool sends no OSC message to such a board.
+With firmware before v2.4.0, the Config tab works, and the **Test run**, **Servo** and **Commands** tabs show `This board runs firmware vX.Y.Z. Test run, Servo and Commands need firmware v2.4.0 or later. Update the firmware to use them.` with a link to [Updating the firmware](../maintenance/firmware-update.md#updating). The tool sends no OSC message to such a board.
 
 ## Troubleshooting {#troubleshooting}
 

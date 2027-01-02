@@ -83,7 +83,7 @@ window.addEventListener('resize', closeTip);
 // The hash of the URL chooses the tab: #config, #testrun, #servo, #commands, and #commands/run for one command
 // (#commands/combine/run is /combine/run). An empty or unknown hash is Config. The connection, the
 // toolbar and the status line belong to all tabs; changing the tab does not touch the connection.
-const TABS = ['config', 'testrun', 'commands', 'servo'];
+const TABS = ['config', 'testrun', 'servo', 'commands'];
 function parseRoute(hash) {
   const [name, ...rest] = String(hash).replace(/^#/, '').split('/');
   const path = rest.filter(Boolean).join('/');
