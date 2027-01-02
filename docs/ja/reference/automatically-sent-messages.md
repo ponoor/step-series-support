@@ -116,6 +116,7 @@ title: 自動送信されるメッセージ
 | MotorNotHiZ | ドライバのレジスタのうち、出力が無励磁のときだけ書き込めるものをコマンドが書き込もうとしたが、モータが無励磁ではなかった。励磁して位置を保っているモータは無励磁ではない。先に`/softHiZ`か`/hardHiZ`を送信する。何も適用されない。v2.2.0で追加。 |
 | MotorNotStopped | 停止中か無励磁のときだけ書き込めるドライバのレジスタをコマンドが書き込もうとしたが、モータが回転していた。何も適用されない。v2.2.0で追加。 |
 | ArgumentOutOfRange | 値がコマンドの範囲外である。何も適用されない。モータID 255で送信したときは、モータごとに1回送信される（`/setPositionListReportInterval`はモータID 255で1回）。v2.3.0で追加。 |
+| DriverReinitialized | モータ電源（24V）を切って入れ直したため、USB給電で動いていたボードのドライバがレジスタを失っており、ボードが設定を書き込み直した。モータは無励磁のままで、動作は再開されない。ドライバの現在位置、MARK、EL_POSは0に戻っているため、設定し直す。v2.4.1で追加。 |
 
 #### 説明
 
@@ -132,6 +133,7 @@ title: 自動送信されるメッセージ
 - **v2.2.0**: `HomeSwActivating`は、HOMEスイッチがオンのときの`/goUntil`と`/goUntilRaw`が返します。以前は`HomeSwActivated`として送信され、今は他のコマンドのエラーと同じように`/reportError`に従います。
 - **v2.3.0**: 新しいエラー`ArgumentOutOfRange`を追加しました。値がコマンドの範囲外のときに返します。次のコマンドでは、`CommandIgnored`の代わりに返します: [`/setPositionReportInterval`](motor-driver-settings.md#setpositionreportinterval)、[`/setPositionListReportInterval`](motor-driver-settings.md#setpositionlistreportinterval)（モータIDは255のまま）、[`/setDecayModeParam`](voltage-and-current-mode-settings.md#setdecaymodeparam)、[`/setGoUntilTimeout`](homing.md#setgountiltimeout)、[`/setReleaseSwTimeout`](homing.md#setreleaseswtimeout)、[`/setServoParam`](servo-mode_reference.md#setservoparam)、[`/setElPos`](position-management.md#setelpos)、[`/setBrakeTransitionDuration`](brake.md#setbraketransitionduration)、電流モードで1/16より細かい[`/setMicrostepMode`](motor-driver-settings.md#setmicrostepmode)。モータID 255のときは、モータごとにそのモータIDで送信します（`CommandIgnored`は255で1回だけ送信していました。`/setMicrostepMode`は以前から、電流モードのモータごとに送信していました）。モータやドライバの状態がコマンドを拒否した場合は、これまでどおり`CommandIgnored`を返します。
 - **v2.3.0**: これまで別の値に置き換わっていた範囲外の値を、`ArgumentOutOfRange`で拒否します: 0〜7の範囲外の[`/setMicrostepMode`](motor-driver-settings.md#setmicrostepmode)、レジスタの範囲外の[`/setOverCurrentThreshold`](alarm-settings.md#setovercurrentthreshold)と[`/setStallThreshold`](alarm-settings.md#setstallthreshold)、レジスタの幅を超える値を指定した6つのRawのスピードプロファイルのコマンド、負の速度を指定した[`/setMaxSpeed`](speed-profile.md#setmaxspeed)、[`/setMinSpeed`](speed-profile.md#setminspeed)、[`/setFullstepSpeed`](speed-profile.md#setfullstepspeed)、[`/setLowSpeedOptimizeThreshold`](motor-driver-settings.md#setlowspeedoptimizethreshold)、[`/setSpeedProfile`](speed-profile.md#setspeedprofile)。
+- **v2.4.1**: 新しいエラー`DriverReinitialized`を追加しました。モータ電源を切って入れ直したためにドライバがレジスタを失い、ボードが設定を書き込み直したときに、モータごとに送信されます。
 <!-- generated:end osc-message /error/command -->
 
 ## 状態の通知 {#notification-of-state}

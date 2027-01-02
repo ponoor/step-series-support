@@ -188,6 +188,7 @@ Enables or disables the automatic message notification for [`/error/command`](au
 | MotorNotHiZ | The command writes a driver register that can be written only while the outputs are HiZ, and the motor is not HiZ. A motor holding its position is not HiZ: send `/softHiZ` or `/hardHiZ` first. Nothing is applied. Added in v2.2.0. |
 | MotorNotStopped | The command writes a driver register that can be written only while the motor is stopped or HiZ, and the motor is turning. Nothing is applied. Added in v2.2.0. |
 | ArgumentOutOfRange | A value is outside the range of the command. Nothing is applied. With the motor ID 255, it is sent once for each motor (`/setPositionListReportInterval` sends it once, with the motor ID 255). Added in v2.3.0. |
+| DriverReinitialized | The driver had lost its registers because the motor supply was switched off and on while the board ran on USB power, and the board has written its settings again. The motor stays HiZ and nothing is resumed. The position, MARK and EL_POS of the driver are 0 again: set them again. Added in v2.4.1. |
 
 [`/error/osc`](automatically-sent-messages.md#error-osc)
 
