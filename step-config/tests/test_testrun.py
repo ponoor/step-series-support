@@ -559,6 +559,16 @@ def test_a_refused_command_is_shown(run):
     assert env.page.evaluate("[...Session.motors.keys()]") == [2, 3]
 
 
+def test_driver_reinitialized_is_not_the_refusal_of_the_last_command(run):
+    env = run()
+    env.page.click('#btn-run')
+    env.backend.call(env.board.send_osc('/error/command', 'si', 'DriverReinitialized', 1))
+    note = env.page.locator('#run-refused')
+    expect(note).to_be_visible()
+    text = note.inner_text()
+    assert 'DriverReinitialized' in text and 'Probably caused by' not in text and 'The motor power was switched off and on' in text
+
+
 def test_a_move_of_a_turning_motor_and_the_servo_mode(run):
     env = run()
     env.page.click('#btn-run')

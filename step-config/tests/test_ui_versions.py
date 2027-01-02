@@ -6,13 +6,13 @@ from testlib import make_card
 
 
 NOTICE_OLD = 'This tool requires firmware v2.1.0 or later (this board: v{v}).'
-NOTICE_NEW = 'This tool was checked with firmware v2.4.0. Some settings of firmware v{v} may not be shown.'
+NOTICE_NEW = 'This tool was checked with firmware v2.4.1. Some settings of firmware v{v} may not be shown.'
 
 
 @pytest.mark.checklist('13.1')
 def test_version_text_in_the_heading(env400):
     env400.open()
-    assert env400.page.locator('#tool-ver').inner_text() == 'v2.4.0 · checked with firmware v2.4.0'
+    assert env400.page.locator('#tool-ver').inner_text() == 'v2.4.1 · checked with firmware v2.4.1'
     assert env400.page.locator('h1').inner_text().startswith('STEP Series Config Tool')
 
 
@@ -67,7 +67,7 @@ def test_notice_for_older_firmware(make_env, fw):
 @pytest.mark.parametrize('fw', [(2, 5, 0), (3, 0, 0)])
 def test_notice_for_newer_firmware_from_a_board(make_env, fw):
     env = make_env('STEP800', fw=fw).open().connect()
-    env.wait_err('This tool was checked with firmware v2.4.0')
+    env.wait_err('This tool was checked with firmware v2.4.1')
     assert NOTICE_NEW.format(v='.'.join(map(str, fw))) in env.err()
 
 

@@ -825,6 +825,7 @@ const TEXTS = {
     'err.BrakeReleaseFailed': 'The brake was not released, because the driver stays off. Is the motor power on?',
     'err.BrakeEngagedOnHiZ': 'The driver switched itself off, so the brake was engaged. See the alarms.',
     'err.ServoModeCancelledOnHiZ': 'The driver switched itself off, so the servo mode ended. See the alarms.',
+    'err.DriverReinitialized': 'The motor power was switched off and on, so the driver lost its settings. The board wrote them again. The motor is off (HiZ) and the position is 0: set it again.',
     'err.GoUntilTimeout': 'The motor did not reach the switch in time.',
     'err.ReleaseSwTimeout': 'The motor did not leave the switch in time.',
     'ignored.move': 'Works only while the motor stands.',
@@ -3875,7 +3876,7 @@ const ERROR_TEXT = {
   BrakeEngaged: () => t('err.BrakeEngaged'), InServoMode: () => t('err.InServoMode'), CommandIgnored: () => t('err.CommandIgnored'),
   HomeSwActivating: () => t('err.HomeSwActivating'), LimitSwActivating: () => t('err.LimitSwActivating'), MotorNotHiZ: () => t('err.MotorNotHiZ'),
   MotorNotStopped: () => t('err.MotorNotStopped'), MotorIdNotMatch: () => t('err.MotorIdNotMatch'), ArgumentOutOfRange: () => t('err.ArgumentOutOfRange'),
-  BrakeReleaseFailed: () => t('err.BrakeReleaseFailed'), BrakeEngagedOnHiZ: () => t('err.BrakeEngagedOnHiZ'), ServoModeCancelledOnHiZ: () => t('err.ServoModeCancelledOnHiZ'),
+  BrakeReleaseFailed: () => t('err.BrakeReleaseFailed'), BrakeEngagedOnHiZ: () => t('err.BrakeEngagedOnHiZ'), ServoModeCancelledOnHiZ: () => t('err.ServoModeCancelledOnHiZ'), DriverReinitialized: () => t('err.DriverReinitialized'),
   GoUntilTimeout: () => t('err.GoUntilTimeout'), ReleaseSwTimeout: () => t('err.ReleaseSwTimeout'),
 };
 // From `errors` and the descriptions of the specification and from oscListeners.cpp of the firmware.
@@ -3895,7 +3896,7 @@ function errorText(error, command = null) {
   const more = ERROR_MORE[error]?.[address]?.() ?? (error === 'HomeSwActivating' && HOME_SW_STOPS.includes(address) ? t('homeSw.prohibited') : '');
   return [ERROR_TEXT[error]?.() ?? plainText(inLang(OSC_ERRORS[error])), more].filter(Boolean).join(' ');
 }
-const NOT_AN_ANSWER = ['BrakeReleaseFailed', 'BrakeEngagedOnHiZ', 'ServoModeCancelledOnHiZ', 'GoUntilTimeout', 'ReleaseSwTimeout'];
+const NOT_AN_ANSWER = ['BrakeReleaseFailed', 'BrakeEngagedOnHiZ', 'ServoModeCancelledOnHiZ', 'DriverReinitialized', 'GoUntilTimeout', 'ReleaseSwTimeout'];
 
 // The board names the error and the motor, not the command: probably the last one sent to that motor, but no question.
 msgLog.onChange(e => {
@@ -5617,9 +5618,9 @@ function updateCommands() {
 
 // ── Versions ─────────────────────────────────────────────────────────────────
 // The tool has its own version, separate from the firmware (see README, Changelog).
-const TOOL_VERSION = '2.4.0';
+const TOOL_VERSION = '2.4.1';
 const MIN_FIRMWARE = '2.1.0';      // oldest firmware with the USB serial protocol the tool uses
-const TESTED_FIRMWARE = '2.4.0';   // firmware the tool was checked against
+const TESTED_FIRMWARE = '2.4.1';   // firmware the tool was checked against
 
 // ── UI helpers ────────────────────────────────────────────────────────────────
 function setConnected(on) {
