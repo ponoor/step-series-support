@@ -8,7 +8,7 @@ The browser configuration tool reads the settings of the board over USB, lets yo
 
 The tool is at: <https://ponoor.com/tools/step-config/>
 
-It works with firmware v2.1.0 or later. The tool (v2.4.0) was checked with firmware v2.4.0. The version of the tool is separate from the version of the firmware: the tool shows `v2.4.0 · checked with firmware v2.4.0` beside its name. It works with firmware v2.1.0 to v2.3.0 too, but some of what is below depends on the firmware; each place says so. **The Test run, Servo and Commands tabs need firmware v2.4.0 or later** (see [Test run](#test-run)); the Config tab works as before with v2.1.0 or later.
+It works with firmware v2.1.0 or later. The tool (v2.4.1) was checked with firmware v2.4.1. The version of the tool is separate from the version of the firmware: the tool shows `v2.4.1 · checked with firmware v2.4.1` beside its name. It works with firmware v2.1.0 to v2.3.0 too, but some of what is below depends on the firmware; each place says so. **The Test run, Servo and Commands tabs need firmware v2.4.0 or later** (see [Test run](#test-run)); the Config tab works as before with v2.1.0 or later.
 
 The tool has four tabs:
 
@@ -265,7 +265,7 @@ The tool needs no web server. Without a network connection the Config tab, the T
 
 ### Keeping it up to date {#local-update}
 
-The copy does not update itself. The version of the tool is shown beside its name at the top: `v2.4.0 · checked with firmware v2.4.0`. To see whether the published tool is newer, open <https://ponoor.com/tools/step-config/> and compare the version, or read the changes in [`step-config/README.md`](https://github.com/ponoor/step-series-support/blob/main/step-config/README.md) on GitHub. If it is newer, download the file again in the same way and replace your copy. A new firmware version can need a new tool (the tool says so after it reads the board, see [Firmware versions](#versions)), so update the copy when you update the firmware.
+The copy does not update itself. The version of the tool is shown beside its name at the top: `v2.4.1 · checked with firmware v2.4.1`. To see whether the published tool is newer, open <https://ponoor.com/tools/step-config/> and compare the version, or read the changes in [`step-config/README.md`](https://github.com/ponoor/step-series-support/blob/main/step-config/README.md) on GitHub. If it is newer, download the file again in the same way and replace your copy. A new firmware version can need a new tool (the tool says so after it reads the board, see [Firmware versions](#versions)), so update the copy when you update the firmware.
 
 Keep the copy together with the version of the firmware that you use, if you need to work with an older board later: the tool of that time works with it. The Config tab also works with firmware v2.1.0 or later in the newest tool.
 
@@ -292,7 +292,7 @@ Click **Start Status** to show the state of the board and the motors in **Real-t
 After the tool reads a board, it shows a notice when the firmware is older than v2.1.0, or newer than the version that the tool was checked with:
 
 - `This tool requires firmware v2.1.0 or later (this board: vX.Y.Z).`
-- `This tool was checked with firmware v2.4.0. Some settings of firmware vX.Y.Z may not be shown.`
+- `This tool was checked with firmware v2.4.1. Some settings of firmware vX.Y.Z may not be shown.`
 
 The tool compares only the major and minor numbers, so a patch version such as v2.4.1 gives no notice. A board with firmware v2.1.0 to v2.3.0 gives no notice either. The notice is shown in a banner for about 9 s. The tool is not stopped by these notices.
 
