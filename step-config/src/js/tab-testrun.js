@@ -334,7 +334,7 @@ const ERROR_TEXT = {
   BrakeEngaged: () => t('err.BrakeEngaged'), InServoMode: () => t('err.InServoMode'), CommandIgnored: () => t('err.CommandIgnored'),
   HomeSwActivating: () => t('err.HomeSwActivating'), LimitSwActivating: () => t('err.LimitSwActivating'), MotorNotHiZ: () => t('err.MotorNotHiZ'),
   MotorNotStopped: () => t('err.MotorNotStopped'), MotorIdNotMatch: () => t('err.MotorIdNotMatch'), ArgumentOutOfRange: () => t('err.ArgumentOutOfRange'),
-  BrakeReleaseFailed: () => t('err.BrakeReleaseFailed'), BrakeEngagedOnHiZ: () => t('err.BrakeEngagedOnHiZ'), ServoModeCancelledOnHiZ: () => t('err.ServoModeCancelledOnHiZ'),
+  BrakeReleaseFailed: () => t('err.BrakeReleaseFailed'), BrakeEngagedOnHiZ: () => t('err.BrakeEngagedOnHiZ'), ServoModeCancelledOnHiZ: () => t('err.ServoModeCancelledOnHiZ'), DriverReinitialized: () => t('err.DriverReinitialized'),
   GoUntilTimeout: () => t('err.GoUntilTimeout'), ReleaseSwTimeout: () => t('err.ReleaseSwTimeout'),
 };
 // From `errors` and the descriptions of the specification and from oscListeners.cpp of the firmware.
@@ -354,7 +354,7 @@ function errorText(error, command = null) {
   const more = ERROR_MORE[error]?.[address]?.() ?? (error === 'HomeSwActivating' && HOME_SW_STOPS.includes(address) ? t('homeSw.prohibited') : '');
   return [ERROR_TEXT[error]?.() ?? plainText(inLang(OSC_ERRORS[error])), more].filter(Boolean).join(' ');
 }
-const NOT_AN_ANSWER = ['BrakeReleaseFailed', 'BrakeEngagedOnHiZ', 'ServoModeCancelledOnHiZ', 'GoUntilTimeout', 'ReleaseSwTimeout'];
+const NOT_AN_ANSWER = ['BrakeReleaseFailed', 'BrakeEngagedOnHiZ', 'ServoModeCancelledOnHiZ', 'DriverReinitialized', 'GoUntilTimeout', 'ReleaseSwTimeout'];
 
 // The board names the error and the motor, not the command: probably the last one sent to that motor, but no question.
 msgLog.onChange(e => {

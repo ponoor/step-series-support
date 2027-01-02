@@ -210,6 +210,7 @@ const TEXTS = {
     'err.BrakeReleaseFailed': 'The brake was not released, because the driver stays off. Is the motor power on?',
     'err.BrakeEngagedOnHiZ': 'The driver switched itself off, so the brake was engaged. See the alarms.',
     'err.ServoModeCancelledOnHiZ': 'The driver switched itself off, so the servo mode ended. See the alarms.',
+    'err.DriverReinitialized': 'The motor power was switched off and on, so the driver lost its settings. The board wrote them again. The motor is off (HiZ) and the position is 0: set it again.',
     'err.GoUntilTimeout': 'The motor did not reach the switch in time.',
     'err.ReleaseSwTimeout': 'The motor did not leave the switch in time.',
     'ignored.move': 'Works only while the motor stands.',
