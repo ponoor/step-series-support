@@ -185,6 +185,10 @@ The **Log** at the bottom shows what the tool sent and received, without the pol
 
 The **Servo** tab starts and ends the servo mode of one motor, sets the target position, adjusts the PID gains, and records a step response. It needs firmware v2.4.0 or later. For the servo mode itself, see [Servo mode](../guides/servo-mode.md).
 
+![The Servo tab](../../assets/images/config-tool-servo.png)
+
+*The Servo tab with a step response recorded while the servo mode is on.*
+
 ### Starting and ending the servo mode {#servo-start}
 
 Select a motor and click **Start servo mode**. Before you start, **Before you start** in the tab shows what the tool found about the alarms, the brake, the speed profile, the step mode and KVAL (TVAL in current mode). The servo mode cannot be started while an alarm is on or while the brake holds the motor. The tab warns you when the motor is running or when the run value of KVAL (TVAL) is 0.
