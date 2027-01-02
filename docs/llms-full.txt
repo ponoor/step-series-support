@@ -3846,6 +3846,7 @@ Arguments:
   - `MotorNotHiZ`: The command writes a driver register that can be written only while the outputs are HiZ, and the motor is not HiZ. A motor holding its position is not HiZ: send `/softHiZ` or `/hardHiZ` first. Nothing is applied. Added in v2.2.0.
   - `MotorNotStopped`: The command writes a driver register that can be written only while the motor is stopped or HiZ, and the motor is turning. Nothing is applied. Added in v2.2.0.
   - `ArgumentOutOfRange`: A value is outside the range of the command. Nothing is applied. With the motor ID 255, it is sent once for each motor (`/setPositionListReportInterval` sends it once, with the motor ID 255). Added in v2.3.0.
+  - `DriverReinitialized`: The driver had lost its registers because the motor supply was switched off and on while the board ran on USB power, and the board has written its settings again. The motor stays HiZ and nothing is resumed. The position, MARK and EL_POS of the driver are 0 again: set them again. Added in v2.4.1.
 - `motorID` (int, range 1-4 (STEP400), 1-8 (STEP800)): The motor's ID
 
 Description:
@@ -3863,6 +3864,7 @@ Changes:
 - v2.2.0: `HomeSwActivating` is replied by `/goUntil` and `/goUntilRaw` for an activated home switch. It was sent as `HomeSwActivated`, and it now follows `/reportError` like the other command errors.
 - v2.3.0: New error: `ArgumentOutOfRange`, for a value outside the range of a command. It replaces `CommandIgnored` for `/setPositionReportInterval`, `/setPositionListReportInterval` (the motor ID stays 255), `/setDecayModeParam`, `/setGoUntilTimeout`, `/setReleaseSwTimeout`, `/setServoParam`, `/setElPos`, `/setBrakeTransitionDuration` and `/setMicrostepMode` finer than 1/16 in the current mode. With the motor ID 255, it is sent once for each motor with its ID, where `CommandIgnored` was sent once with 255 (`/setMicrostepMode` already sent the error once for each motor in the current mode). `CommandIgnored` remains for commands that the state of the motor or the driver refuses.
 - v2.3.0: Values that wrapped around or were masked are now refused with `ArgumentOutOfRange`: `/setMicrostepMode` outside 0-7, `/setOverCurrentThreshold` and `/setStallThreshold` outside the register, the six Raw speed profile commands outside the register width, and negative speeds of `/setMaxSpeed`, `/setMinSpeed`, `/setFullstepSpeed`, `/setLowSpeedOptimizeThreshold` and `/setSpeedProfile`.
+- v2.4.1: New error: `DriverReinitialized`. Sent for each motor when the driver had lost its registers because the motor supply was switched off and on, and the board has written its settings again.
 
 ## Configuration file
 
@@ -4842,6 +4844,13 @@ The PowerSTEP01 of the STEP400 and the L6470 of the STEP800 differ in the detail
 UVLO happens when the supply voltage of the driver falls below the turn-off threshold. The driver turns off all the outputs at once, so the motor is HiZ and cannot be operated while the condition lasts. The condition ends when the voltage is above the turn-on threshold; then see Resuming. The thresholds are different on the STEP400 and on the STEP800; see the datasheets of the driver ICs.
 
 `/enableUvloReport` turns the notification on (the message `/uvlo` is sent when the state changes). `/getUvlo` reads the state.
+
+###### When 24 V is switched off and on with USB connected
+
+When the motor supply (24 V) is off for a while, all the registers of the driver return to their power-up values, and the position (ABS_POS), MARK and EL_POS become 0. The microcontroller of the board keeps running on the USB power, so the settings that the board writes only at startup are not written to the driver again. A short drop of the voltage only causes the UVLO: the registers and the position are kept.
+
+- **Firmware v2.4.1 and later:** When the UVLO ends, the board checks the driver. If the driver is back at its power-up values, the board writes the values it holds (the settings at startup and the changes made by OSC) to the driver. The motor stays HiZ and nothing that was stopped is resumed. While the UVLO lasts, and until the driver has been checked, commands that start a motion are rejected with `CommandIgnored`. The servo mode, a homing in progress and a pending motion are cancelled as soon as the UVLO is detected (the servo mode with `ServoModeCancelledOnHiZ`). When the settings have been written again, `/error/command DriverReinitialized` is sent for each motor. The position, MARK and EL_POS are 0 again: set them again, for example with `/setPosition`. Start the motor again with a motion command, as in Resuming.
+- **Firmware v2.4.0 and earlier:** The driver stays at its power-up values. For example, if the motor runs with the overcurrent threshold back at its default, an overcurrent can occur. When you switch 24 V off and on with USB connected, always reset the board (unplug and plug USB, or press the reset switch).
 
 ##### Overtemperature
 

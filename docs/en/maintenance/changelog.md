@@ -6,6 +6,20 @@ title: Firmware changelog
 
 This page summarizes what changed in each version of the firmware, from the point of view of the people who write OSC clients, make configuration files, use the board, or build the firmware. The full text is in the [CHANGELOG](https://github.com/ponoor/step-series-universal-firmware/blob/main/CHANGELOG.md) of the repository, and each version has a [Release](https://github.com/ponoor/step-series-universal-firmware/releases) on GitHub. The releases carry the source of the Arduino sketch only; there are no ready-made binary files, so you build the firmware yourself ([Compiling the firmware](compile-the-arduino-sketch.md)).
 
+## v2.4.1 {#v2-4-1}
+
+The release date is not decided yet. The OSC addresses and the format of the configuration file (`configVersion` 1.2) are the same as in v2.4.0, and the driver libraries v1.2.0 are still required.
+
+### Behavior changes {#v2-4-1-behavior}
+
+- **The board sets the drivers up again when 24 V is switched off and on with USB connected.** Up to v2.4.0, the drivers stayed at their power-up values (for example the overcurrent threshold at its default), and a motion could end in an overcurrent until the board was reset.
+    - When the UVLO is detected, the servo mode, a homing in progress and a pending motion are cancelled, and commands that start a motion are rejected with `CommandIgnored`. While the UVLO lasts, no false notifications of HiZ, overcurrent, overtemperature and so on are sent.
+    - When the UVLO ends, the board checks the driver. If it is back at its power-up values, the board writes the values it holds (including the changes made by OSC). The motor stays HiZ and nothing is resumed.
+    - The position, MARK and EL_POS are 0 again. The board sends [`/error/command DriverReinitialized`](../reference/automatically-sent-messages.md#error-command) for each motor. Clients should set the position again.
+    - When a short drop of the voltage kept the registers, the motions are only cancelled: the position is kept and `DriverReinitialized` is not sent.
+    - See [When 24 V is switched off and on with USB connected](../guides/alarms-and-protection.md#power-cycle).
+- Tested: on the STEP400 and the STEP800, with 24 V switched off for about 2 s and on again, the overcurrent threshold is kept, the position is 0 and `DriverReinitialized` is received. Also with a motor connected, in the servo mode and during a constant-speed run (the motor does not start by itself and then moves normally). Not tested: a drop of 0.1 s or less, a homing in progress, a motor with the electromagnetic brake enabled.
+
 ## v2.4.0 {#v2-4-0}
 
 Released 2026-12-29. The OSC addresses and the format of the configuration file (`configVersion` 1.2) are the same as in v2.3.0, and the driver libraries v1.2.0 are still required. The board now accepts OSC messages on USB serial. **Do not send the frames to firmware v2.3.0 or earlier: it takes their bytes for diagnosis commands. Check `oscSerial` in the reply of `T` or `G` first** (see [OSC over USB serial](../guides/osc-over-usb-serial.md#check)). If you do not use the new feature, nothing changes for you.

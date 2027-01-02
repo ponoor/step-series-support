@@ -27,6 +27,13 @@ STEP400のPowerSTEP01とSTEP800のL6470では、細かい点が異なります�
 
 [`/enableUvloReport`](../reference/alarm-settings.md#enableuvloreport)で通知を有効にします（状態が変わると[`/uvlo`](../reference/automatically-sent-messages.md#uvlo)が送信されます）。[`/getUvlo`](../reference/alarm-settings.md#getuvlo)で状態を読み出せます。
 
+#### USBをつないだまま24Vを入れ直したとき {#power-cycle}
+
+モータ電源（24V）を長く切ると、ドライバのレジスタはすべて電源投入時の値に戻り、現在位置（ABS_POS）、MARK、EL_POSも0になります。ボードのMCUはUSBの電力で動き続けているため、起動時にしか書き込まない設定は、ドライバに書き込まれないままになります。短い電圧低下では、UVLOが起きるだけで、レジスタと位置は保たれます。
+
+- **ファームウェアv2.4.1以降:** UVLOが終わると、ボードはドライバを確認します。電源投入時の値に戻っていれば、ボードが持っている値（起動時の設定と、OSCで変更した値）をドライバに書き込みます。モータは無励磁のままで、止まっていた動作は再開しません。UVLOの間と、ドライバを確認するまでの間は、モータを動かすコマンドを`CommandIgnored`で拒否します。サーボモード、原点復帰の途中、実行待ちの動作は、UVLOを検出した時点で取り消されます（サーボモードの取り消しは`ServoModeCancelledOnHiZ`）。ドライバに書き込み直したときは、モータごとに[`/error/command DriverReinitialized`](../reference/automatically-sent-messages.md#error-command)が送信されます。現在位置、MARK、EL_POSは0に戻っているため、[`/setPosition`](../reference/position-management.md#setposition)などで設定し直してください。[再開](#resuming)と同じように、動作コマンドでモータをもう一度動かします。
+- **ファームウェアv2.4.0以前:** ドライバは電源投入時の値のままになります。たとえば、過電流の閾値が初期値に戻ったままでモータを動かすと、過電流が起きることがあります。USBをつないだまま24Vを入れ直したときは、必ずボードをリセットしてください（USBの抜き差し、またはRESETスイッチ）。
+
 ### 過熱 {#thermal}
 
 ドライバは自分の温度を監視しています。警告のレベルでは、フラグが立つだけで、動作は制限されません。遮断のレベルでは、出力が停止し、モータは無励磁になります。STEP400には遮断のレベルが2つ（ブリッジの遮断とデバイスの遮断）あり、STEP800には1つあります。温度は[`/thermalStatus`](../reference/automatically-sent-messages.md#thermalstatus)に載せています。
