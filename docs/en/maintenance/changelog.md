@@ -8,7 +8,7 @@ This page summarizes what changed in each version of the firmware, from the poin
 
 ## v2.4.1 {#v2-4-1}
 
-The release date is not decided yet. The OSC addresses and the format of the configuration file (`configVersion` 1.2) are the same as in v2.4.0, and the driver libraries v1.2.0 are still required.
+Released 2027-01-02. The OSC addresses and the format of the configuration file (`configVersion` 1.2) are the same as in v2.4.0, and the driver libraries v1.2.0 are still required.
 
 ### Behavior changes {#v2-4-1-behavior}
 
