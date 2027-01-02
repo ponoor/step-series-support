@@ -462,6 +462,12 @@ function paintStep() {
 // ── The state on the screen ──────────────────────────────────────────────────
 function updateServo() {
   if (!byId('servo-body').childElementCount) return;
+  const picker = byId('servo-motor');                 // the number of motors is known only after the connection
+  if (picker.options.length !== gate.numMotors) {
+    picker.innerHTML = allMotors().map(n => `<option value="${n}">${t('run.motor', { n })}</option>`).join('');
+    if (Servo.id > gate.numMotors) Servo.id = 1;
+  }
+  picker.value = String(Servo.id);
   const id = Servo.id, on = Servo.on.has(id), m = Monitor.motors[id - 1];
   const tag = byId('servo-state');
   tag.className = 'cds--tag cds--layout--size-sm ' + (on ? 'cds--tag--green' : 'cds--tag--gray');

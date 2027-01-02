@@ -123,3 +123,12 @@ def test_metrics_of_a_swinging_response(servo):
     m = env.page.evaluate(ANALYSE, [600, 1])
     assert m['overshoot'] > 10 and m['oscillation'] > 0
     assert env.page.evaluate('stepHint', m).startswith('servo.hint.')
+
+
+def test_motor_picker_lists_the_motors_and_switches(servo):
+    env = servo('STEP800')
+    assert env.page.locator('#servo-motor option').count() == 8
+    env.page.select_option('#servo-motor', '7')
+    assert env.page.evaluate('Servo.id') == 7
+    enable(env)
+    assert env.board.motors[6]['isServoMode'] and not env.board.motors[0]['isServoMode']
