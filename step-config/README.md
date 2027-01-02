@@ -5,7 +5,7 @@ A single-file browser-based configuration tool for STEP100/200/400/800 stepper m
 ## Where this tool lives
 
 - **This folder is the source of truth.** Edit the files in `src/`, then run `python3 step-config/build.py` (see Source below). `index.html` is generated, and committed.
-- The published tool is at **<https://ponoor.com/tools/step-config/>**. It is uploaded by hand: after a change here, upload `index.html` to that address.
+- The published tool is at **<https://ponoor.com/tools/step-config/>**. It is uploaded by hand: after a change here, upload `index.html` to that address. The folder `web/ponoor.com/tools/step-config/` on the server also holds a `.htaccess` (`deploy/htaccess/step-config.htaccess`: `Cache-Control: no-cache`), so that browsers check for a new `index.html` every time; upload only `index.html` and leave the `.htaccess` there. Keep a copy of the old `index.html` on the server (for example `index.html.bak-YYYYMMDD`) before you replace it.
 - Firmware: works with **v2.1.0 or later**. Checked against the source of **v2.4.0** (USB serial commands `G`, `T`, `{`, `F`, `R`, the configuration keys and their ranges, OSC over USB serial). The Test run, Servo and Commands tabs need **v2.4.0 or later**. Tool version: **2.4.0**.
 - The copy of `index.html` in the firmware repository (`step-series-unified-firmware`) was removed in firmware v2.3.0; the firmware README links to the URL above.
 

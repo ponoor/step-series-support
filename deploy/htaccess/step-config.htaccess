@@ -1,0 +1,5 @@
+# The browser asks the server every time whether index.html has changed (304 when it has not),
+# so that a new version of the tool is shown at once after a publication.
+<IfModule mod_headers.c>
+  Header set Cache-Control "no-cache"
+</IfModule>
