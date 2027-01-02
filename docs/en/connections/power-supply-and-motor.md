@@ -30,12 +30,12 @@ The board has two power inputs: a DC barrel jack (4) and a screw terminal (5).
 
 The jack and the screw terminal are connected in parallel on the board. **Never connect a power supply to both of them. It damages the board.**
 
-| Board | Supply voltage | DC barrel jack | Screw terminal |
+| Board | Supply voltage | DC barrel jack | Input current limit of the screw terminal |
 | --- | --- | --- | --- |
-| STEP400 | 12 V to 76 V @ 20 A | 24 V @ 5 A | 76 V @ 20 A |
-| STEP800 | 9 V to 36 V @ 16 A | 24 V @ 5 A | 36 V @ 16 A |
+| STEP400 | 12 V to 76 V | 24 V @ 5 A | 20 A |
+| STEP800 | 9 V to 36 V | 24 V @ 5 A | 16 A |
 
-The currents are the sum of the phase currents of all the motors, not the current capacity that the power supply needs; see [Current capacity](#current-capacity). One motor can draw at most 5 A on the STEP400 and 2 A on the STEP800. Keep these limits in mind when you choose a motor.
+The input current limit of the screw terminal is the limit of the current that the power input of the board can carry. It is not the current capacity that the power supply needs. To choose a power supply, see [Current capacity](#current-capacity).
 
 #### DC barrel jack {#dc-jack}
 
@@ -114,4 +114,38 @@ A STEP400 supplied with 48 V from two 24 V power supplies in series.
 
 ### Current capacity {#current-capacity}
 
-The current capacity of the power supply is as important as its voltage. When a motor stalls, a large current can flow. If the capacity is not enough, the protection of the power supply works and the supply shuts down. A few amperes are enough for a small motor at a low speed, but a large motor or a high speed often needs a capacity of 10 A to 20 A. It depends on the number of motors, how you move them and the protection of the power supply, so choose one with as much margin as possible.
+The current capacity of the power supply is as important as its voltage. However, the current from the power supply is not the sum of the phase currents of the motors.
+
+The driver lowers the voltage of the power supply by PWM to drive the current in the windings, like a buck converter. While the PWM is off, the phase current does not go through the power supply: it circulates in the winding and the driver. So the current from the power supply is smaller than the phase current. You can estimate it from the balance of power:
+
+> Current from the power supply ≈ (heat in the windings + mechanical output of the motor + losses in the driver and others) ÷ supply voltage
+
+- The heat in the windings is `phase current² × winding resistance`. With microstepping, the two coils together give this value. The winding resistance and the rated current are in the datasheet of the motor.
+- The mechanical output is the torque times the rotational speed: `torque [N·m] × 2π × speed [rpm] ÷ 60`, in W.
+- For the same phase current, the higher the supply voltage, the smaller the current from the power supply.
+
+Example: a rough estimate for a motor with a rated current of 1.7 A and a winding resistance of 1.5 Ω, driven from a 24 V power supply (the losses in the driver are not included).
+
+| Operation | Breakdown | Current from the power supply |
+| --- | --- | --- |
+| Holding at a stop | Heat 1.7² × 1.5 ≈ 4.3 W | About 0.2 A |
+| Turning at 0.2 N·m, 300 rpm | Heat 4.3 W + mechanical output about 6.3 W | About 0.45 A |
+
+To choose a power supply:
+
+1. Choose the supply voltage from the guide in [Power supply voltage](#voltage).
+2. For each motor, find the heat at a stop (holding the position) from the rated current and the rated voltage (or the winding resistance) in the datasheet: `rated current × rated voltage`, or `rated current² × winding resistance`.
+3. When the motor turns, add the mechanical output to the heat. Find the power of each motor in its most demanding operation, and add them up.
+4. Divide the total power by the supply voltage to estimate the current from the power supply.
+5. A larger current than the estimate flows when the motor accelerates or decelerates, at the inrush current when it starts, and when it stalls. If the protection of the power supply works, the supply shuts down. As a general rule for choosing a power supply, choose one with a margin of about twice the estimate.
+6. When you supply the power from the DC barrel jack, keep the current within 5 A. Use the screw terminal for more.
+
+The table below estimates the current from the power supply while holding the position, for motors with typical specifications. The actual values depend on the specifications of the motor and how you move it. Calculate again with the values in the datasheet of your motor.
+
+| Example motor | Rated current | Winding resistance | Heat | Current at 24 V | Current at 48 V |
+| --- | --- | --- | --- | --- | --- |
+| NEMA17 | 1.7 A | 1.5 Ω | About 4.3 W | About 0.18 A | About 0.09 A |
+| NEMA23 | 2.8 A | 0.9 Ω | About 7.1 W | About 0.29 A | About 0.15 A |
+| NEMA34 | 5 A | 0.5 Ω | About 12.5 W | About 0.52 A | About 0.26 A |
+
+The mechanical output when the motor turns and the losses in the driver are added to these values. Add up the motors, and apply the margin in step 5 above.
