@@ -177,6 +177,7 @@ The version of the tool (`TOOL_VERSION` in `src/js/app.js`) is separate from the
 - kP, kI and kD: sent with `/setServoParam` (edited/applied marks as in the Config tab), and **→ Config** copies the applied values to the Config tab. The board takes them into its saved copy too, so a later Save writes them.
 - Step response: the target moves once by a step, and the tool draws the position, and gives the overshoot, the rise and settling time, the error at the end, and the time constant (the last three runs are kept).
 - The servo mode switches off the BUSY, motor status and direction reports of the motor and does not switch them on again; the **Restore reports** button sends the saved values.
+- The graphs can be paused; **Hold here** sets the target to the present position. The headings, the buttons and the numbers of the step response have explanations (the ? marks) and a short introduction.
 - The motors in the servo mode stay in the test-run session (its heartbeat), so the board does not stop them.
 
 ### v2.3.0 (checked with firmware v2.4.0)

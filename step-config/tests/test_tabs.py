@@ -82,11 +82,13 @@ def test_every_text_key_is_in_the_dictionary(env400):
     page = env400.open().page
     # t('val.' + name) and t('curve.' + part)
     # t('servo.' + name), t('servo.tip.' + gain), t('servo.m.' + metric); the hints come back from stepHint() as keys
-    assert {k for k in used if k.endswith('.')} == {'val.', 'curve.', 'servo.', 'servo.tip.', 'servo.m.'}
-    used -= {'val.', 'curve.', 'servo.', 'servo.tip.', 'servo.m.'}
+    assert {k for k in used if k.endswith('.')} == {'val.', 'curve.', 'servo.', 'servo.tip.', 'servo.m.', 'servo.mtip.'}
+    used -= {'val.', 'curve.', 'servo.', 'servo.tip.', 'servo.m.', 'servo.mtip.'}
     used |= set(re.findall(r"'(servo\.hint\.\w+)'", (SRC / 'js/servo-analysis.js').read_text()))
     used |= {'servo.' + k for k in ('position', 'target', 'error', 'speed', 'rate')} | {'servo.tip.' + k for k in ('kP', 'kI', 'kD')}
     used |= {'servo.m.' + k for k in ('overshoot', 'rise', 'settle', 'steady', 'oscillation', 'tau')}
+    used |= {'servo.mtip.' + k for k in ('overshoot', 'rise', 'settle', 'steady', 'oscillation', 'tau')}
+    used |= {'servo.tip.' + k for k in ('target', 'error', 'live', 'gains', 'step', 'here')}
     used |= set(re.findall(r"'(val\.(?:raise|lost)\w+|val\.lost)'", (SRC / 'js/run-values.js').read_text()))      # chosen with ? :
     used |= set(page.evaluate("[...Object.keys(VALUE_PARTS), ...RUN_VALUES.flatMap(f => [f.key, f.key + 'Tip'])].map(k => 'val.' + k).concat(CURVE_PARTS.map(p => 'curve.' + p))"))
     assert keys | used == set(page.evaluate('Object.keys(TEXTS.en)'))

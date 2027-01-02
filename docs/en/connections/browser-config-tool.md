@@ -215,7 +215,7 @@ There is no command that reads whether the servo mode is on. The tool follows it
 
 Set the target with the field, the slider, or **−** and **+** (which move by the jump size). The unit is the microstep of the step mode of the motor. To keep a wrong value from moving the motor far away, the target is limited to **Target range** around the position where the servo mode started (±2 revolutions at first). **Full steps per revolution** (200 at first) is used only to show the revolutions. A jump beyond the range asks for confirmation in a dialog.
 
-**Position**, **Target position**, **Error** and **Speed** are updated about 50 times a second. The tool reads the position of the motor with `/getPositionList`, not with the `/positionList` reports of the board, because the board also sends the reports to the hosts connected over UDP. The graphs of the position and the target are drawn from the same readings.
+**Position**, **Target position**, **Error** and **Speed** are updated about 50 times a second. The tool reads the position of the motor with `/getPositionList`, not with the `/positionList` reports of the board, because the board also sends the reports to the hosts connected over UDP. The graphs of the position and the target are drawn from the same readings. **Pause graphs** stops the graphs from scrolling (the numbers keep updating), and **Resume graphs** starts them again. **Hold here** next to the target sets the target to the present position, so the motor stays there.
 
 ### Gains {#servo-gains}
 

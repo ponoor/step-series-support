@@ -132,3 +132,17 @@ def test_motor_picker_lists_the_motors_and_switches(servo):
     assert env.page.evaluate('Servo.id') == 7
     enable(env)
     assert env.board.motors[6]['isServoMode'] and not env.board.motors[0]['isServoMode']
+
+
+def test_pause_freezes_the_graphs(servo):
+    env = servo()
+    enable(env)
+    env.page.click('#btn-servo-pause')
+    assert env.page.evaluate('Servo.frozen') is not None
+    env.page.wait_for_timeout(300)
+    a = env.page.inner_html('#servo-chart')
+    env.page.wait_for_timeout(500)
+    assert env.page.inner_html('#servo-chart') == a
+    assert env.page.inner_text('#btn-servo-pause') == 'Resume graphs'
+    env.page.click('#btn-servo-pause')
+    assert env.page.evaluate('Servo.frozen') is None

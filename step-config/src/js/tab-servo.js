@@ -25,6 +25,7 @@ const Servo = {
   typed: new Map(),                    // 'id/kP' -> text in the field
   traces: [],                          // step responses: {id, delta, samples, metrics, gains}
   recording: null,
+  frozen: null,                         // the graphs stand still at this time (ms) while it is set
 };
 const GAIN_KEYS = ['kP', 'kI', 'kD'];
 const REPORT_COMMANDS = [['/enableBusyReport', 'alarmAndReport.reportBUSY'], ['/enableMotorStatusReport', 'alarmAndReport.reportMotorStatus'], ['/enableDirReport', 'alarmAndReport.reportDir']];
@@ -62,7 +63,7 @@ onOsc(({ address, args }) => {
   else if (address === '/positionList') Poll.position(args);
 });
 onGateChange(() => {
-  if (gate.state !== 'ready') { Servo.on.clear(); Servo.target.clear(); Servo.centre.clear(); Servo.reportsOff.clear(); Servo.gains.clear(); Servo.sentGains.clear(); Servo.typed.clear(); Samples.length = 0; Servo.recording = null; }
+  if (gate.state !== 'ready') { Servo.on.clear(); Servo.target.clear(); Servo.centre.clear(); Servo.reportsOff.clear(); Servo.gains.clear(); Servo.sentGains.clear(); Servo.typed.clear(); Samples.length = 0; Servo.recording = null; Servo.frozen = null; }
 });
 
 // ── The positions ────────────────────────────────────────────────────────────
@@ -121,21 +122,23 @@ function buildServo() {
     <div id="servo-reports" class="note cds--inline-notification cds--inline-notification--low-contrast cds--inline-notification--info" hidden>
       <div class="cds--inline-notification__details"><div class="cds--inline-notification__text-wrapper"><div class="cds--inline-notification__subtitle" id="servo-reports-text"></div></div></div>
       ${runButton('btn-servo-reports', t('servo.restoreReports'), 'tertiary')}</div></section>
-  <section aria-labelledby="servo-target-title"><h2 class="cds--type-heading-02" id="servo-target-title">${t('servo.target')}</h2>
-    <dl class="run-status servo-live">${['position', 'target', 'error', 'speed', 'rate'].map(k => `<div><dt>${t('servo.' + k)}</dt><dd id="sv-${k}">—</dd></div>`).join('')}</dl>
+  <section aria-labelledby="servo-target-title"><h2 class="cds--type-heading-02" id="servo-target-title">${t('servo.target')}${tipHtml(t('servo.tip.target'), t('servo.target'))}</h2>
+    <p class="run-note">${t('servo.intro.target')}</p>
+    <dl class="run-status servo-live">${['position', 'target', 'error', 'speed', 'rate'].map(k => `<div><dt>${t('servo.' + k)}${k === 'error' ? tipHtml(t('servo.tip.error'), t('servo.error')) : ''}</dt><dd id="sv-${k}">—</dd></div>`).join('')}</dl>
     <div class="run-ctl servo-target">
       ${runField('servo-target', t('servo.targetLabel'), 0)}
       ${runButton('btn-servo-go', t('servo.go'), 'primary')}
-      ${runButton('btn-servo-here', t('servo.here'), 'tertiary')}
+      ${runButton('btn-servo-here', t('servo.here'), 'tertiary', `title="${escAttr(t('servo.tip.here'))}"`)}
       ${runField('servo-jump', t('servo.jump'), 3200, 'min="1" step="1"')}
       ${runButton('btn-servo-minus', t('move.minus'), 'secondary')}${runButton('btn-servo-plus', t('move.plus'), 'secondary')}
     </div>
     <input type="range" id="servo-slider" class="servo-slider" aria-label="${t('servo.targetLabel')}" min="0" max="0" step="1" value="0">
     <p class="run-note">${t('servo.targetNote')}</p>
   </section>
-  <section aria-labelledby="servo-live-title"><h2 class="cds--type-heading-02" id="servo-live-title">${t('servo.live')}</h2>
+  <section aria-labelledby="servo-live-title"><h2 class="cds--type-heading-02" id="servo-live-title">${t('servo.live')}${tipHtml(t('servo.tip.live'), t('servo.live'))}</h2>
+    <div class="run-ctl">${runButton('btn-servo-pause', t('servo.pause'), 'tertiary')}</div>
     <div id="servo-chart" class="servo-chart"></div><div id="servo-chart-err" class="servo-chart"></div></section>
-  <section aria-labelledby="servo-gains-title"><div class="val-head"><h2 class="cds--type-heading-02" id="servo-gains-title">${t('servo.gains')}</h2>
+  <section aria-labelledby="servo-gains-title"><div class="val-head"><h2 class="cds--type-heading-02" id="servo-gains-title">${t('servo.gains')}${tipHtml(t('servo.tip.gains'), t('servo.gains'))}</h2>
       <span id="servo-gains-count" class="cds--tag cds--tag--sm cds--tag--blue val-count" role="status" hidden></span></div>
     <div class="val-grid">${GAIN_KEYS.map(k => `<div class="run-val" data-gain="${k}">
       <div class="val-label"><label for="sg-${k}">${k}</label>${tipHtml(t('servo.tip.' + k), k)}</div>
@@ -144,12 +147,13 @@ function buildServo() {
       <div class="val-note" id="sg-${k}-note"><div class="val-line"><span class="val-tag" hidden></span></div><div class="val-line"><span class="val-saved"></span></div><div class="fld-err" role="alert"></div></div></div>`).join('')}</div>
     <div class="run-ctl">${runButton('btn-servo-send', t('servo.send'), 'primary')}${runButton('btn-servo-reflect', t('val.reflectAll'), 'tertiary')}
       <span class="run-note" id="servo-tau"></span></div></section>
-  <section aria-labelledby="servo-step-title"><h2 class="cds--type-heading-02" id="servo-step-title">${t('servo.step')}</h2>
+  <section aria-labelledby="servo-step-title"><h2 class="cds--type-heading-02" id="servo-step-title">${t('servo.step')}${tipHtml(t('servo.tip.step'), t('servo.step'))}</h2>
+    <p class="run-note">${t('servo.intro.step')}</p>
     <div class="run-ctl">${runField('servo-delta', t('servo.delta'), 3200)}${runField('servo-dur', t('servo.dur'), 3, 'min="0.5" max="20" step="any"')}
       <label class="servo-check"><input type="checkbox" id="servo-return" checked> ${t('servo.return')}</label>
       ${runButton('btn-servo-step', t('servo.record'), 'primary')}${runButton('btn-servo-clear', t('servo.clear'), 'ghost')}</div>
     <div id="servo-step-chart" class="servo-chart"></div>
-    <dl class="curve-numbers" id="servo-metrics">${['overshoot', 'rise', 'settle', 'steady', 'oscillation', 'tau'].map(k => `<div><dt>${t('servo.m.' + k)}</dt><dd id="sm-${k}">—</dd></div>`).join('')}</dl>
+    <dl class="curve-numbers" id="servo-metrics">${['overshoot', 'rise', 'settle', 'steady', 'oscillation', 'tau'].map(k => `<div><dt>${t('servo.m.' + k)}${tipHtml(t('servo.mtip.' + k), t('servo.m.' + k))}</dt><dd id="sm-${k}">—</dd></div>`).join('')}</dl>
     <p class="run-note" id="servo-hint"></p></section>
   <section id="servo-log" aria-label="${t('log.title')}"></section>`;
   new LogView(byId('servo-log'), msgLog);
@@ -182,6 +186,7 @@ function buildServo() {
   on('btn-servo-send', sendGains);
   on('btn-servo-reflect', reflectGains);
   on('btn-servo-step', recordStep);
+  on('btn-servo-pause', () => { Servo.frozen = Servo.frozen === null ? (Samples.length ? Samples[Samples.length - 1].t : performance.now()) : null; updateServo(); schedulePaint(); });
   on('btn-servo-clear', () => { Servo.traces.length = 0; updateServo(); });
   on('btn-servo-reports', restoreReports);
   servoInputsEdited();
@@ -416,8 +421,8 @@ function schedulePaint() { if (!paintQueued) { paintQueued = true; requestAnimat
 const WINDOW_S = 10;
 function paintServo() {
   if (gate.state !== 'ready' || byId('pane-servo').hidden || !byId('servo-chart')) return;
-  const id = Servo.id, now = Samples.length ? Samples[Samples.length - 1].t : performance.now();
-  const view = Samples.filter(s => now - s.t <= WINDOW_S * 1000);
+  const id = Servo.id, last = Samples.length ? Samples[Samples.length - 1].t : performance.now(), now = Servo.frozen ?? last;
+  const view = Samples.filter(s => s.t <= now && now - s.t <= WINDOW_S * 1000);
   const rel = s => +((s.t - now) / 1000).toFixed(3);
   byId('servo-chart').innerHTML = lineChart({
     xMin: -WINDOW_S, xMax: 0, yLabel: t('servo.chart.pos'), xLabel: t('servo.chart.time'),
@@ -427,7 +432,7 @@ function paintServo() {
     xMin: -WINDOW_S, xMax: 0, yLabel: t('servo.chart.err'), xLabel: t('servo.chart.time'),
     series: [{ cls: 'cv-line', pts: view.filter(s => s.tgt[id - 1] !== undefined).map(s => [rel(s), s.tgt[id - 1] - s.pos[id - 1]]) }],
   });
-  const p = view.length ? view[view.length - 1] : null, pos = p?.pos[id - 1], tgt = p?.tgt[id - 1];
+  const p = Samples.length ? Samples[Samples.length - 1] : null, pos = p?.pos[id - 1], tgt = p?.tgt[id - 1];
   setText(byId('sv-position'), pos === undefined ? '—' : num(pos) + fmtRev(id, pos));
   setText(byId('sv-target'), tgt === undefined ? '—' : num(tgt) + fmtRev(id, tgt));
   setText(byId('sv-error'), tgt === undefined || pos === undefined ? '—' : num(tgt - pos));
@@ -475,6 +480,7 @@ function updateServo() {
   const checks = servoChecks(id);
   const btn = byId('btn-servo-enable');
   setText(btn, on ? t('servo.disable') : t('servo.enable'));
+  setText(byId('btn-servo-pause'), Servo.frozen === null ? t('servo.pause') : t('servo.resume'));
   btn.className = btnClass(on ? 'secondary' : 'primary');
   btn.disabled = !on && checks.block.length > 0 || Servo.recording !== null;
   const li = (cls, list) => list.map(x => `<li class="${cls}">${escHtml(x)}</li>`).join('');
